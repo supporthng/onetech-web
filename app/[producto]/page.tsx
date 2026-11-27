@@ -67,6 +67,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
                 <div key={r.nombre} className="tarjeta" style={{ padding: 24, gap: 8, borderTop: `3px solid ${p.color}` }}>
                   <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}</h3>
                   <p style={{ margin: 0, fontSize: 14 }} className="suave">{r.texto}</p>
+                  {r.edicion && <Link href={`/comprar?p=${p.slug}&e=${r.edicion}`} style={{ marginTop: "auto", paddingTop: 6, fontSize: 14, fontWeight: 600, color: p.color, textDecoration: "none" }}>Comprar esta edición →</Link>}
                 </div>
               ))}
             </div>

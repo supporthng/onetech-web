@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PERIODOS, PRODUCTOS, TASA_DOP, type Periodo } from "@/lib/datos";
+import { PERIODOS, PRODUCTOS, TASA_DOP, tarifa, type Periodo } from "@/lib/datos";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
@@ -27,8 +27,10 @@ function cargarSDK(modo: "orden" | "suscripcion"): Promise<PayPalSDK> {
   });
 }
 
-export default function Comprar({ inicial }: { inicial?: string }) {
-  const [slug, setSlug] = useState(PRODUCTOS.some((p) => p.slug === inicial) ? inicial! : PRODUCTOS[0].slug);
+export default function Comprar({ inicial, edicionInicial }: { inicial?: string; edicionInicial?: string }) {
+  const [slug, setSlugBase] = useState(PRODUCTOS.some((p) => p.slug === inicial) ? inicial! : PRODUCTOS[0].slug);
+  const [edicion, setEdicion] = useState<string | null>(edicionInicial ?? null);
+  const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); };
   const [periodo, setPeriodo] = useState<Periodo>("mensual");
   const [moneda, setMoneda] = useState<"usd" | "dop">("usd");
   const [n, setN] = useState(1);
@@ -37,8 +39,11 @@ export default function Comprar({ inicial }: { inicial?: string }) {
 
   const p = PRODUCTOS.find((x) => x.slug === slug)!;
   const per = PERIODOS.find((x) => x.id === periodo)!;
-  const precio = p.precios[periodo];
-  const plan = periodo === "unico" ? null : p.planes[periodo];
+  const t = tarifa(p, edicion);
+  const precio = t.precios[periodo];
+  const plan = periodo === "unico" ? null : t.planes[periodo];
+  const edicionId = t.edicion?.id ?? null;
+  const k = p.ediciones ? 1 : 0;
   const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
   const fmt = (usd: number) => moneda === "dop" && TASA_DOP ? `RD$ ${(usd * TASA_DOP).toLocaleString("es-DO", { maximumFractionDigits: 0 })}` : `US$ ${usd.toLocaleString("es-DO", { minimumFractionDigits: 2 })}`;
 
@@ -58,7 +63,7 @@ export default function Comprar({ inicial }: { inicial?: string }) {
         ? pp.Buttons({
             ...comunes,
             createOrder: async () => {
-              const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, sucursales: n }) });
+              const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, sucursales: n }) });
               const d = await r.json();
               if (!r.ok) throw new Error(d.error);
               return d.id;
@@ -72,13 +77,13 @@ export default function Comprar({ inicial }: { inicial?: string }) {
         : pp.Buttons({
             ...comunes,
             createSubscription: (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) =>
-              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${periodo}|${n}` }),
+              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${periodo}|${n}` }),
             onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
           });
       botones.render(el).catch(() => {});
     }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
     return () => { vivo = false; botones?.close().catch(() => {}); };
-  }, [slug, periodo, n, sePuede, plan]);
+  }, [slug, edicionId, periodo, n, sePuede, plan]);
 
   const Seg = <T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { id: T; nombre: string }[]; cambiar: (v: T) => void; etiqueta: string }) => (
     <div className="seg" role="group" aria-label={etiqueta}>
@@ -89,13 +94,18 @@ export default function Comprar({ inicial }: { inicial?: string }) {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
       <div style={{ flex: "2 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 28 }}>
-        <Paso n="1. Sistema"><Seg etiqueta="Sistema" valor={slug} cambiar={setSlug} opciones={PRODUCTOS.map((x) => ({ id: x.slug, nombre: x.nombre }))} /></Paso>
-        <Paso n="2. Forma de pago de la licencia"><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>
-        <Paso n="3. Moneda">
+        <Paso n={`1. Sistema`}><Seg etiqueta="Sistema" valor={slug} cambiar={setSlug} opciones={PRODUCTOS.map((x) => ({ id: x.slug, nombre: x.nombre }))} /></Paso>
+        {p.ediciones && (
+          <Paso n="2. Edición">
+            <Seg etiqueta="Edición" valor={edicionId ?? p.ediciones[0].id} cambiar={setEdicion} opciones={p.ediciones.map((e) => ({ id: e.id, nombre: e.nombre.replace(`${p.nombre} `, "") }))} />
+          </Paso>
+        )}
+        <Paso n={`${k + 2}. Forma de pago de la licencia`}><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>
+        <Paso n={`${k + 3}. Moneda`}>
           <Seg etiqueta="Moneda" valor={moneda} cambiar={setMoneda} opciones={[{ id: "usd", nombre: "USD" }, { id: "dop", nombre: "DOP" }]} />
           {moneda === "dop" && <p style={{ margin: 0, fontSize: 14 }} className="suave">{TASA_DOP ? "Precio en pesos como referencia. PayPal cobra en US$." : "PayPal cobra en US$. Pronto mostraremos el precio de referencia en pesos."}</p>}
         </Paso>
-        <Paso n="4. Sucursales">
+        <Paso n={`${k + 4}. Sucursales`}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
             <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Quitar una sucursal" onClick={() => setN(Math.max(1, n - 1))}>−</button>
             <output aria-live="polite" style={{ minWidth: 40, textAlign: "center", fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24 }}>{n}</output>
@@ -115,7 +125,7 @@ export default function Comprar({ inicial }: { inicial?: string }) {
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={p.logo} alt="" width={40} height={40} style={{ borderRadius: 11 }} />
-          <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24, color: p.color }}>{p.nombre}</p>
+          <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22, lineHeight: 1.15, color: p.color }}>{t.nombre}</p>
         </div>
         <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
         <Linea a="Sucursales" b={`× ${n}`} />

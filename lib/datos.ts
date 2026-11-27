@@ -20,6 +20,15 @@ export const PERIODOS: { id: Periodo; nombre: string; nota: string }[] = [
   { id: "unico", nombre: "Pago único", nota: "un solo pago" },
 ];
 
+export type Edicion = {
+  id: string;
+  nombre: string;
+  precios: Record<Periodo, number | null>;
+  planes: { mensual: string | null; anual: string | null };
+};
+
+const SIN_PRECIO = () => ({ precios: { mensual: null, anual: null, unico: null }, planes: { mensual: null, anual: null } });
+
 export type Producto = {
   slug: "factpos" | "fumipos" | "prezcio";
   nombre: string;
@@ -33,7 +42,9 @@ export type Producto = {
   funciones: string[];
   dominio: string;
   /** Ediciones o tipos de negocio que el sistema maneja (tomado de su código). */
-  ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string }[] };
+  ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string; edicion?: string }[] };
+  /** Ediciones con precio propio. Si existen, el precio y el plan salen de la edición elegida. */
+  ediciones?: Edicion[];
   /** Precio en US$ por sucursal. null = por definir (no se puede comprar todavía). */
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
@@ -60,13 +71,21 @@ export const PRODUCTOS: Producto[] = [
       titulo: "Ediciones de FactPOS",
       nota: "Un solo sistema y un solo instalador: la edición se activa con tu licencia y enciende las funciones de tu tipo de negocio.",
       items: [
-        { nombre: "FactPOS", texto: "La base: abarrotes, supermercados, colmados, licorerías y comercios parecidos." },
-        { nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
-        { nombre: "FactPOS Mueblería", texto: "Venta a plazos, cobranza y entregas para mueblerías y tiendas de electrodomésticos." },
-        { nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
-        { nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
+        { edicion: "base", nombre: "FactPOS", texto: "La base: abarrotes, supermercados, colmados, licorerías y comercios parecidos." },
+        { edicion: "farmacia", nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
+        { edicion: "muebleria", nombre: "FactPOS Mueblería", texto: "Venta a plazos, cobranza y entregas para mueblerías y tiendas de electrodomésticos." },
+        { edicion: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
+        { edicion: "auto-detailing", nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
       ],
     },
+    // Precio de cada edición en US$ por sucursal (null = por definir) y su plan de PayPal.
+    ediciones: [
+      { id: "base", nombre: "FactPOS", ...SIN_PRECIO() },
+      { id: "farmacia", nombre: "FactPOS Farmacia", ...SIN_PRECIO() },
+      { id: "muebleria", nombre: "FactPOS Mueblería", ...SIN_PRECIO() },
+      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...SIN_PRECIO() },
+      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...SIN_PRECIO() },
+    ],
     dominio: "factpos.app",
     precios: { mensual: null, anual: null, unico: null },
     planes: { mensual: null, anual: null },
@@ -128,6 +147,12 @@ export const PRODUCTOS: Producto[] = [
 export const TASA_DOP: number | null = null;
 
 export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug);
+
+/** Precio y plan que aplican: los de la edición si el sistema tiene ediciones, si no los del sistema. */
+export function tarifa(p: Producto, edicion: string | null | undefined) {
+  const e = p.ediciones?.find((x) => x.id === edicion) ?? p.ediciones?.[0];
+  return { edicion: e ?? null, precios: e?.precios ?? p.precios, planes: e?.planes ?? p.planes, nombre: e?.nombre ?? p.nombre };
+}
 
 export const EQUIPOS = [
   { icono: "laptop", titulo: "Computadoras y laptops", texto: "Equipos para oficina, administración y punto de venta." },

@@ -3,8 +3,8 @@ import Comprar from "@/components/Comprar";
 
 export const metadata: Metadata = { title: "Comprar software", description: "Compra FactPOS, FumiPOS o Prezcio y paga en línea con PayPal." };
 
-export default async function PaginaComprar({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  const { p } = await searchParams;
+export default async function PaginaComprar({ searchParams }: { searchParams: Promise<{ p?: string; e?: string }> }) {
+  const { p, e } = await searchParams;
   return (
     <section className="seccion" style={{ paddingTop: 64 }}>
       <div className="contenedor">
@@ -12,7 +12,7 @@ export default async function PaginaComprar({ searchParams }: { searchParams: Pr
           <p className="ceja">Comprar software</p>
           <h1 className="h2">Elige tu sistema y paga en línea.</h1>
         </div>
-        <Comprar key={p ?? "inicio"} inicial={p} />
+        <Comprar key={`${p ?? "inicio"}-${e ?? ""}`} inicial={p} edicionInicial={e} />
       </div>
     </section>
   );

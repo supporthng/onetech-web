@@ -1,5 +1,5 @@
 import "server-only";
-import { PRODUCTOS, type Periodo } from "./datos";
+import { PRODUCTOS, tarifa, type Periodo } from "./datos";
 
 const BASE = process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
@@ -17,16 +17,18 @@ async function token(): Promise<string> {
 }
 
 /** El precio sale siempre del servidor, nunca del navegador. */
-export function calcular(slug: string, periodo: Periodo, sucursales: number) {
+export function calcular(slug: string, edicion: string | null, periodo: Periodo, sucursales: number) {
   const p = PRODUCTOS.find((x) => x.slug === slug);
-  const precio = p?.precios[periodo];
-  if (!p || precio == null) return null;
+  if (!p) return null;
+  const t = tarifa(p, edicion);
+  const precio = t.precios[periodo];
+  if (precio == null) return null;
   const n = Math.max(1, Math.min(50, Math.floor(sucursales)));
-  return { producto: p, n, total: (precio * n).toFixed(2) };
+  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", n, total: (precio * n).toFixed(2) };
 }
 
-export async function crearOrden(slug: string, sucursales: number) {
-  const c = calcular(slug, "unico", sucursales);
+export async function crearOrden(slug: string, edicion: string | null, sucursales: number) {
+  const c = calcular(slug, edicion, "unico", sucursales);
   if (!c) throw new Error("Este producto todavía no tiene precio.");
   const r = await fetch(`${BASE}/v2/checkout/orders`, {
     method: "POST",
@@ -34,8 +36,8 @@ export async function crearOrden(slug: string, sucursales: number) {
     body: JSON.stringify({
       intent: "CAPTURE",
       purchase_units: [{
-        description: `${c.producto.nombre} · licencia pago único · ${c.n} sucursal(es)`,
-        custom_id: `${c.producto.slug}|unico|${c.n}`,
+        description: `${c.nombre} · licencia pago único · ${c.n} sucursal(es)`,
+        custom_id: `${c.producto.slug}|${c.edicion}|unico|${c.n}`,
         amount: { currency_code: "USD", value: c.total },
       }],
     }),
