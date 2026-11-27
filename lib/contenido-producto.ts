@@ -86,6 +86,8 @@ export const PREGUNTAS: Record<Producto["slug"], [string, string][]> = {
     ["¿Puedo pasar mis productos desde otro sistema?", "Sí. Importas tu inventario desde Excel o CSV: indicas qué columna es cada dato y el sistema lo revisa antes de cargarlo."],
     ["¿Puedo tener varias sucursales?", "Sí. Cada sucursal tiene su inventario, sus precios y sus cajas, y desde la administración las ves juntas o por separado."],
     ["¿Mis datos están seguros?", "Cada usuario tiene sus permisos, las acciones delicadas piden el PIN de un supervisor, hay verificación en 2 pasos y los respaldos van cifrados."],
+    ["¿Sirve para un restaurante, un bar o una discoteca?", "Sí, con la edición Bar y Restaurante: cuentas por mesa con división de cuenta, comandas a la barra y la cocina, propina legal, botellas y tragos, entradas con aforo y control de cortesías."],
+    ["¿Pueden vender mis vendedores desde su celular o su PC?", "Sí. Con FactPOS Vendedor (Windows y Android) cada vendedor arma la venta con los precios del cliente y la envía a la caja, donde se cobra y se emite el comprobante."],
   ],
   fumipos: [
     ["¿Sirve solo para fumigación?", "No. También para mantenimiento de equipos, limpieza, instalaciones, servicio a vehículos, talleres y cualquier negocio que envía técnicos al cliente."],
@@ -102,5 +104,30 @@ export const PREGUNTAS: Record<Producto["slug"], [string, string][]> = {
     ["¿Qué pasa si se vence el pago?", "El panel avisa 15 días antes. Al vencer hay 7 días de gracia; después los verificadores dejan de mostrar precios hasta renovar. Tus datos se conservan."],
     ["¿Puedo cancelar?", "Sí, sin penalidad: el servicio sigue hasta el final del período pagado."],
     ["¿De quién son mis datos?", "Del negocio. Ni Onetech ni otros clientes pueden verlos, y puedes descargar un respaldo cuando quieras."],
+  ],
+};
+
+/** Facturación electrónica de FactPOS (resumen de factpos.app/facturacion-electronica). */
+export const ECF = {
+  pasos: [
+    ["Se cobra la venta", "La caja toma el siguiente e-NCF del bloque de su sucursal: nunca se repite, aunque no haya internet."],
+    ["Se firma el e-CF", "El servidor de la tienda arma el XML y lo firma con el certificado digital de tu empresa."],
+    ["Se envía a la DGII", "Va a una cola con reintentos. Sin internet se sigue facturando y se envía al volver la conexión."],
+    ["El ticket lleva el QR", "Sale con el código de seguridad y el QR para que el cliente verifique el comprobante en la DGII."],
+  ],
+  certificacion: [
+    ["Preparar", "Oficina Virtual, certificado cargado, postulación y firmador de XML de la DGII incluido."],
+    ["Pruebas y simulación", "Subes los Excel de la DGII: FactPOS arma, firma y envía cada comprobante del set y la simulación."],
+    ["Recepción y URLs", "Te muestra las direcciones que la DGII debe llamar y comprueba que respondan."],
+    ["Declaración jurada", "Firma del archivo de la declaración con el certificado del representante."],
+    ["Producción", "Rangos reales, cambio de ambiente y primera factura verificada."],
+  ],
+  extras: [
+    "Los 10 tipos de comprobante de la DGII; en caja, los de mayor uso",
+    "Notas de crédito (E34) al anular, con motivo y PIN del supervisor",
+    "Resumen de consumo menor de RD$ 250,000 (RFCE)",
+    "Validador «¿Puedo facturar?»: revisa todo antes de emitir",
+    "Directo a la DGII o por un proveedor autorizado",
+    "Modo de práctica para capacitar sin enviar nada",
   ],
 };

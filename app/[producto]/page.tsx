@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { CampoPixeles } from "@/components/ui";
 import { Pantalla } from "@/components/Pantalla";
 import Precios from "@/components/Precios";
-import { PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
+import { ECF, PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
 import Contacto from "@/components/Contacto";
 import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto } from "@/lib/datos";
 
@@ -46,6 +46,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
               <a href="#precios" className="btn" style={{ background: p.color, color: p.paleta[0] }}>Ver planes y precios</a>
               <a href="#descargas" className="btn btn-borde">Descargar prueba gratis</a>
+              {p.slug === "factpos" && <a href="https://factpos.app/demo" className="btn btn-borde" rel="noopener">Ver la demo ↗</a>}
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
             </div>
             {desde(p) && <p style={{ margin: 0, fontSize: 14 }} className="suave"><b style={{ color: p.color }}>{desde(p)}</b> · pago en línea con PayPal</p>}
@@ -63,7 +64,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       </div>
 
       <div className="cuerpo-producto">
-      <section className="seccion">
+      <section className="seccion" id="funciones">
         <div className="contenedor">
           <div className="cabeza-seccion"><div><p className="ceja">Qué incluye</p><h2 className="h2">Lo que hace {p.nombre}.</h2></div></div>
           <div className="rejilla funciones">
@@ -99,6 +100,33 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {p.slug === "factpos" && (
+        <section className="seccion" id="ecf">
+          <div className="contenedor">
+            <div className="cabeza-seccion">
+              <div><p className="ceja">Facturación electrónica</p><h2 className="h2">De la venta a la DGII, sin que el cajero haga nada extra.</h2></div>
+              <p>FactPOS genera, firma y envía tus e-CF desde tu propio servidor, te guía en la certificación y revisa que todo esté en orden antes de dejarte facturar.</p>
+            </div>
+            <ol className="pasos-inicio" style={{ ["--c" as string]: p.color }}>
+              {ECF.pasos.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+            </ol>
+            <div className="ecf-dos">
+              <div className="tarjeta" style={{ padding: 24 }}>
+                <h3 className="h3" style={{ fontSize: 18 }}>Certificación ante la DGII, paso por paso</h3>
+                <ol className="etapas" style={{ ["--c" as string]: p.color }}>
+                  {ECF.certificacion.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+                </ol>
+                <p className="suave" style={{ margin: 0, fontSize: 13 }}>La autorización como emisor la otorga la DGII. FactPOS la prepara y la acompaña.</p>
+              </div>
+              <div className="tarjeta" style={{ padding: 24 }}>
+                <h3 className="h3" style={{ fontSize: 18 }}>Lo que ya viene resuelto</h3>
+                <ul className="lista-check" style={{ ["--c" as string]: p.color }}>{ECF.extras.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
             </div>
           </div>
         </section>

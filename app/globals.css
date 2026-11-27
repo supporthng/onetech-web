@@ -225,3 +225,9 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .preguntas details[open] summary::after { content: "−"; }
 .preguntas details p { margin: 0 0 18px; color: var(--texto-2); font-size: 15px; line-height: 1.6; }
 @media (max-width: 480px) { .descargas { grid-template-columns: 1fr; } .grupo-descarga { padding: 16px; } }
+
+.ecf-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-top: 16px; }
+.etapas { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; counter-reset: et; }
+.etapas li { counter-increment: et; display: grid; grid-template-columns: 30px 1fr; column-gap: 10px; font-size: 14px; }
+.etapas li::before { content: counter(et); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.etapas b { font-size: 15px; } .etapas span { color: var(--texto-3); }
