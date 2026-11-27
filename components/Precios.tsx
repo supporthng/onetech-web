@@ -1,0 +1,66 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import type { Producto } from "@/lib/datos";
+
+const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO")}`;
+
+/** Tarjetas de precios: se elige la edición (FactPOS) y mensual/anual; el nivel del medio va destacado. */
+export default function Precios({ p }: { p: Producto }) {
+  const ediciones = (p.ediciones ?? []).filter((e) => e.niveles);
+  const [ed, setEd] = useState(ediciones[0]?.id ?? "");
+  const [anual, setAnual] = useState(false);
+  const e = ediciones.find((x) => x.id === ed);
+  const niveles = e?.niveles ?? p.niveles ?? [];
+  if (!niveles.length) return null;
+  const destacado = niveles.length >= 3 ? 1 : -1;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
+        {ediciones.length > 0 ? (
+          <div className="seg" role="group" aria-label="Edición">
+            {ediciones.map((x) => (
+              <button key={x.id} type="button" aria-pressed={x.id === ed} onClick={() => setEd(x.id)}
+                style={x.id === ed ? { background: p.color, color: p.paleta[0] } : undefined}>
+                {x.nombre === p.nombre ? "Estándar" : x.nombre.replace(`${p.nombre} `, "")}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+        <div className="seg" role="group" aria-label="Forma de pago">
+          {[false, true].map((a) => (
+            <button key={String(a)} type="button" aria-pressed={anual === a} onClick={() => setAnual(a)}
+              style={anual === a ? { background: p.color, color: p.paleta[0] } : undefined}>
+              {a ? "Anual" : "Mensual"}{a && <small style={{ marginLeft: 6, opacity: 0.8 }}>{p.porNegocio ? "−10%" : "2 meses gratis"}</small>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="planes" style={{ ["--c" as string]: p.color }}>
+        {niveles.map((n, i) => {
+          const v = anual ? n.precios.anual : n.precios.mensual;
+          const dest = i === destacado;
+          const items = n.incluye.split(/ · |\. /).map((s) => s.replace(/\.$/, "")).map((s) => s.charAt(0).toUpperCase() + s.slice(1)).filter(Boolean);
+          return (
+            <article key={n.id} className={`plan${dest ? " dest" : ""}`}>
+              {dest && <span className="insignia" style={{ background: p.color, color: p.paleta[0] }}>Más elegido</span>}
+              <h3 className="h3">{n.nombre}</h3>
+              <div className="monto">
+                {v != null ? <><b>{rd(v)}</b><span>{anual ? "/ año" : "/ mes"}</span></> : <b style={{ fontSize: 28 }}>A medida</b>}
+              </div>
+              <p className="suave" style={{ margin: 0, fontSize: 13 }}>{v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
+              <ul>{items.map((it) => <li key={it}>{it}</li>)}</ul>
+              {v != null
+                ? <Link className="btn" href={`/comprar?p=${p.slug}${e ? `&e=${e.id}` : ""}&n=${n.id}`}
+                    style={dest ? { background: p.color, color: p.paleta[0] } : { border: `1px solid ${p.color}`, color: p.color, background: "transparent" }}>Elegir {n.nombre}</Link>
+                : <a className="btn" href="#contacto" style={{ border: `1px solid ${p.color}`, color: p.color }}>Pedir cotización</a>}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

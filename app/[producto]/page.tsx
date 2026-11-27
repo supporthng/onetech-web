@@ -2,8 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CampoPixeles } from "@/components/ui";
+import { Pantalla } from "@/components/Pantalla";
+import Precios from "@/components/Precios";
 import Contacto from "@/components/Contacto";
-import { PRODUCTOS, SOPORTE_ANUAL, desde, producto } from "@/lib/datos";
+import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto } from "@/lib/datos";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -18,122 +20,139 @@ export async function generateMetadata({ params }: { params: Promise<{ producto:
 export default async function PaginaProducto({ params }: { params: Promise<{ producto: string }> }) {
   const p = producto((await params).producto);
   if (!p) notFound();
+  // Colores de la marca que se leen bien sobre fondo oscuro
+  const luz = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+  const vivos = p.paleta.slice(1).filter((c) => luz(c) > 0.45);
+  const ventajas = VENTAJAS[p.slug];
   return (
     <>
-      <section className="portada" style={{ borderTop: `4px solid ${p.paleta[1]}` }}>
+      <section className="portada portada-producto" style={{ ["--c" as string]: p.color, ["--c1" as string]: p.paleta[1], ["--c2" as string]: p.paleta[2] ?? p.paleta[1] }}>
+        <div className="brillo" aria-hidden="true" />
         <CampoPixeles ancho={560} alto={460} colores={[p.paleta[2], p.paleta[1]]} />
-        <div className="contenedor">
-          <div className="texto" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 22, maxWidth: 760 }}>
+        <div className="contenedor interior">
+          <div className="texto" style={{ position: "relative", gap: 20 }}>
             <p className="ceja">Software by Onetech</p>
-            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.logo} alt="" width={88} height={88} style={{ borderRadius: 22, flex: "none" }} />
+              <img src={p.logo} alt="" width={72} height={72} style={{ borderRadius: 18, flex: "none", boxShadow: `0 10px 40px ${p.color}55` }} />
               <h1 className="h1" style={{ color: p.color }}>{p.nombre}</h1>
             </div>
-            <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(20px, 2.4vw, 26px)", lineHeight: 1.15 }}>{p.titulo}</p>
+            <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(22px, 2.6vw, 30px)", lineHeight: 1.15 }}>{p.titulo}</p>
             <p className="lead">{p.para}</p>
-            {desde(p) && <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: p.color }}>{desde(p)}</p>}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
-              <Link href={`/comprar?p=${p.slug}`} className="btn" style={{ background: p.color, color: p.paleta[0] }}>Comprar {p.nombre}</Link>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+              <a href="#precios" className="btn" style={{ background: p.color, color: p.paleta[0] }}>Ver planes y precios</a>
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
-              <a href={`https://${p.dominio}`} className="btn btn-borde">{p.dominio} ↗</a>
             </div>
+            {desde(p) && <p style={{ margin: 0, fontSize: 14 }} className="suave"><b style={{ color: p.color }}>{desde(p)}</b> · pago en línea con PayPal</p>}
           </div>
+          <Pantalla p={p} />
         </div>
       </section>
 
-      <section className="seccion seccion-alt">
+      <div className="ventajas" style={{ ["--c" as string]: p.color }}>
+        <div className="contenedor">
+          {ventajas.map(([t, d], i) => (
+            <div key={t}><b style={{ color: vivos[i % vivos.length] }}>{t}</b><span>{d}</span></div>
+          ))}
+        </div>
+      </div>
+
+      <section className="seccion">
         <div className="contenedor">
           <div className="cabeza-seccion"><div><p className="ceja">Qué incluye</p><h2 className="h2">Lo que hace {p.nombre}.</h2></div></div>
-          <div className="rejilla">
-            {p.funciones.map((f, i) => (
-              <div key={f} className="tarjeta" style={{ padding: 26, ["--c" as string]: p.color }}>
-                <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.2em", color: p.color }}>{String(i + 1).padStart(2, "0")}</span>
-                <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{f}</p>
-              </div>
-            ))}
+          <div className="rejilla funciones">
+            {p.funciones.map((f, i) => {
+              const c = vivos[i % vivos.length];
+              return (
+                <div key={f} className="tarjeta funcion" style={{ ["--c" as string]: c }}>
+                  <span className="icono-color"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{ICONOS[p.slug][i % ICONOS[p.slug].length]}</svg></span>
+                  <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{f}</p>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
       {p.ramas && (
-        <section className="seccion">
+        <section className="seccion seccion-alt">
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Para tu tipo de negocio</p><h2 className="h2">{p.ramas.titulo}</h2></div>
               <p>{p.ramas.nota}</p>
             </div>
             <div className="rejilla">
-              {p.ramas.items.map((r) => (
-                <div key={r.nombre} className="tarjeta" style={{ padding: 24, gap: 8, borderTop: `3px solid ${p.color}` }}>
-                  <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}</h3>
-                  <p style={{ margin: 0, fontSize: 14 }} className="suave">{r.texto}</p>
-                  {r.edicion && <Link href={`/comprar?p=${p.slug}&e=${r.edicion}`} style={{ marginTop: "auto", paddingTop: 6, fontSize: 14, fontWeight: 600, color: p.color, textDecoration: "none" }}>Comprar esta edición →</Link>}
-                </div>
-              ))}
+              {p.ramas.items.map((r, i) => {
+                const c = vivos[i % vivos.length];
+                return (
+                  <div key={r.nombre} className="tarjeta rama" style={{ ["--c" as string]: c }}>
+                    <span className="punto" />
+                    <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}</h3>
+                    <p style={{ margin: 0, fontSize: 14 }} className="suave">{r.texto}</p>
+                    {r.edicion && <Link href={`/comprar?p=${p.slug}&e=${r.edicion}`} style={{ marginTop: "auto", paddingTop: 6, fontSize: 14, fontWeight: 600, color: c, textDecoration: "none" }}>Comprar esta edición →</Link>}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
       )}
 
-      {(() => {
-        const filas = (p.ediciones ?? [{ id: "", nombre: p.nombre, niveles: p.niveles, precios: p.precios }]).filter((e) => e.niveles);
-        if (!filas.length) return null;
-        const niv = filas[0].niveles!;
-        const rd = (v: number | null) => (v == null ? "A medida" : `RD$ ${v.toLocaleString("es-DO")}`);
-        return (
-          <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="precios">
-            <div className="contenedor">
-              <div className="cabeza-seccion">
-                <div><p className="ceja">Precios</p><h2 className="h2">Elige el nivel que necesitas.</h2></div>
-                <p>{p.porNegocio ? "Precio mensual por negocio. Todas las funciones vienen en todos los planes; cambian los lectores, las sucursales y los usuarios incluidos." : `Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian ${p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.`}</p>
-              </div>
-              <div className="rejilla" style={{ marginBottom: 24 }}>
-                {niv.map((n) => (
-                  <div key={n.id} className="tarjeta" style={{ padding: 20, gap: 6, borderTop: `3px solid ${p.color}` }}>
-                    <h3 className="h3" style={{ fontSize: 17 }}>{n.nombre}</h3>
-                    <p style={{ margin: 0, fontSize: 14 }} className="suave">{n.incluye}</p>
-                  </div>
-                ))}
-              </div>
-              <div style={{ overflowX: "auto", border: "1px solid var(--borde)", borderRadius: 16 }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15, minWidth: 520 }}>
-                  <thead>
-                    <tr>
-                      <th style={{ textAlign: "left", padding: "12px 16px" }}>{p.ediciones ? "Edición" : "Sistema"}</th>
-                      {niv.map((n) => <th key={n.id} style={{ textAlign: "right", padding: "12px 16px", color: p.color }}>{n.nombre}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filas.map((e) => (
-                      <tr key={e.id || "sistema"} style={{ borderTop: "1px solid var(--borde)" }}>
-                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{e.nombre}</td>
-                        {e.niveles!.map((n) => (
-                          <td key={n.id} style={{ padding: "12px 16px", textAlign: "right" }}>
-                            <Link href={`/comprar?p=${p.slug}${e.id ? `&e=${e.id}` : ""}&n=${n.id}`} style={{ color: "inherit" }}>{rd(n.precios.mensual)}</Link>
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p style={{ margin: "16px 0 0", fontSize: 14 }} className="suave">{p.notaPrecios ?? `Pago anual: 2 meses gratis. También hay licencia de pago único con el primer año de soporte incluido; luego ${rd(SOPORTE_ANUAL)} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.`}</p>
+      {(p.niveles || p.ediciones?.some((e) => e.niveles)) && (
+        <section className={p.ramas ? "seccion" : "seccion seccion-alt"} id="precios">
+          <div className="contenedor">
+            <div className="cabeza-seccion">
+              <div><p className="ceja">Precios</p><h2 className="h2">Elige el plan que necesitas.</h2></div>
+              <p>{p.porNegocio ? "Todas las funciones en todos los planes; cambian los lectores, las sucursales y los usuarios." : `Todas las funciones en todos los niveles; cambian ${p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.`}</p>
             </div>
-          </section>
-        );
-      })()}
+            <Precios p={p} />
+            <p style={{ margin: "20px 0 0", fontSize: 13 }} className="suave">{p.notaPrecios ?? `También hay licencia de pago único con el primer año de soporte incluido; luego RD$ ${SOPORTE_ANUAL.toLocaleString("es-DO")} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.`}</p>
+          </div>
+        </section>
+      )}
 
-      <section className={p.ramas ? "seccion" : "seccion seccion-alt"} id="contacto">
+      <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>
             <h2 className="h2">Míralo funcionando en tu negocio.</h2>
             <p style={{ margin: 0 }} className="suave">Déjanos tus datos y te mostramos {p.nombre} con tus propios productos y procesos.</p>
+            <ul className="lista-check" style={{ ["--c" as string]: p.color }}>
+              <li>Demostración con los datos de tu negocio</li>
+              <li>Te recomendamos {p.ediciones ? "la edición y el nivel" : "el plan"} que te conviene</li>
+              <li>Instalación y capacitación por Onetech</li>
+              <li>Soporte local en República Dominicana</li>
+            </ul>
           </div>
-          <Contacto interesInicial={p.nombre} />
+          <Contacto interesInicial={p.nombre} color={p.color} colorTexto={p.paleta[0]} />
         </div>
       </section>
     </>
   );
 }
+
+const VENTAJAS: Record<Producto["slug"], [string, string][]> = {
+  factpos: [["e-CF", "Facturación electrónica DGII"], ["Sin internet", "Cada caja sigue vendiendo"], ["Multisucursal", "Todo desde una administración"], ["5 ediciones", "Para tu tipo de negocio"]],
+  fumipos: [["En ruta", "Agenda y rutas por técnico"], ["Sin internet", "App del técnico offline"], ["e-CF", "Facturación electrónica DGII"], ["7 tipos", "De negocios de servicios"]],
+  prezcio: [["Al instante", "Precios desde tu sistema o Excel"], ["Sin internet", "El verificador sigue mostrando"], ["Ofertas", "En pantalla, por día y hora"], ["QR", "Consulta desde el celular"]],
+};
+
+const I = {
+  caja: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M7 20h10M12 16v4" /></>,
+  factura: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>,
+  inventario: <><path d="M3 7l9-4 9 4-9 4z" /><path d="M3 7v10l9 4 9-4V7" /><path d="M12 11v10" /></>,
+  dinero: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="3" /></>,
+  nube: <><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z" /><path d="M12 12v5M10 15l2 2 2-2" /></>,
+  ruta: <><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8" /></>,
+  telefono: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
+  herramienta: <><path d="M14 7a4 4 0 0 0 5 5l-8 8a2 2 0 0 1-3-3l8-8a4 4 0 0 0-2-2z" /></>,
+  grafica: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
+  escaner: <><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M8 8v8M11 8v8M14 8v8M17 8v8" /></>,
+  etiqueta: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
+  qr: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v7M14 20h3" /></>,
+};
+const ICONOS: Record<Producto["slug"], React.ReactNode[]> = {
+  factpos: [I.caja, I.factura, I.inventario, I.dinero, I.nube],
+  fumipos: [I.ruta, I.telefono, I.factura, I.herramienta, I.grafica],
+  prezcio: [I.escaner, I.nube, I.etiqueta, I.grafica, I.qr, I.telefono],
+};
