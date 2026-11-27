@@ -27,9 +27,10 @@ function cargarSDK(modo: "orden" | "suscripcion"): Promise<PayPalSDK> {
   });
 }
 
-export default function Comprar({ inicial, edicionInicial }: { inicial?: string; edicionInicial?: string }) {
+export default function Comprar({ inicial, edicionInicial, nivelInicial }: { inicial?: string; edicionInicial?: string; nivelInicial?: string }) {
   const [slug, setSlugBase] = useState(PRODUCTOS.some((p) => p.slug === inicial) ? inicial! : PRODUCTOS[0].slug);
   const [edicion, setEdicion] = useState<string | null>(edicionInicial ?? null);
+  const [nivel, setNivel] = useState<string | null>(nivelInicial ?? null);
   const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); };
   const [periodo, setPeriodo] = useState<Periodo>("mensual");
   const [moneda, setMoneda] = useState<"usd" | "dop">("dop");
@@ -39,11 +40,12 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
 
   const p = PRODUCTOS.find((x) => x.slug === slug)!;
   const per = PERIODOS.find((x) => x.id === periodo)!;
-  const t = tarifa(p, edicion);
+  const t = tarifa(p, edicion, nivel);
   const precio = t.precios[periodo];
   const plan = periodo === "unico" ? null : t.planes[periodo];
   const edicionId = t.edicion?.id ?? null;
-  const k = p.ediciones ? 1 : 0;
+  const nivelId = t.nivel?.id ?? null;
+  const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
   const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
   const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
   const us = (v: number) => `US$ ${aUSD(v).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -65,7 +67,7 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
         ? pp.Buttons({
             ...comunes,
             createOrder: async () => {
-              const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, sucursales: n }) });
+              const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, sucursales: n }) });
               const d = await r.json();
               if (!r.ok) throw new Error(d.error);
               return d.id;
@@ -79,13 +81,13 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
         : pp.Buttons({
             ...comunes,
             createSubscription: (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) =>
-              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${periodo}|${n}` }),
+              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}` }),
             onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
           });
       botones.render(el).catch(() => {});
     }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
     return () => { vivo = false; botones?.close().catch(() => {}); };
-  }, [slug, edicionId, periodo, n, sePuede, plan]);
+  }, [slug, edicionId, nivelId, periodo, n, sePuede, plan]);
 
   const Seg = <T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { id: T; nombre: string }[]; cambiar: (v: T) => void; etiqueta: string }) => (
     <div className="seg" role="group" aria-label={etiqueta}>
@@ -100,6 +102,23 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
         {p.ediciones && (
           <Paso n="2. Edición">
             <Seg etiqueta="Edición" valor={edicionId ?? p.ediciones[0].id} cambiar={setEdicion} opciones={p.ediciones.map((e) => ({ id: e.id, nombre: e.nombre.replace(`${p.nombre} `, "") }))} />
+          </Paso>
+        )}
+        {t.niveles && (
+          <Paso n={`${(p.ediciones ? 1 : 0) + 2}. Nivel`}>
+            <div className="rejilla" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
+              {t.niveles.map((x) => {
+                const activo = x.id === nivelId;
+                return (
+                  <button key={x.id} type="button" aria-pressed={activo} onClick={() => setNivel(x.id)}
+                    style={{ textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6, background: activo ? "rgba(96,165,250,.10)" : "transparent", border: `1.5px solid ${activo ? p.color : "var(--borde)"}`, color: "inherit", font: "inherit" }}>
+                    <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 16, color: activo ? p.color : "#fff" }}>{x.nombre}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "Por definir"}</span>
+                    <span style={{ fontSize: 13, lineHeight: 1.4 }} className="suave">{x.incluye}</span>
+                  </button>
+                );
+              })}
+            </div>
           </Paso>
         )}
         <Paso n={`${k + 2}. Forma de pago de la licencia`}><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>

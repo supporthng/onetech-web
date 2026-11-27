@@ -17,18 +17,18 @@ async function token(): Promise<string> {
 }
 
 /** El precio sale siempre del servidor, nunca del navegador. */
-export function calcular(slug: string, edicion: string | null, periodo: Periodo, sucursales: number) {
+export function calcular(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number) {
   const p = PRODUCTOS.find((x) => x.slug === slug);
   if (!p) return null;
-  const t = tarifa(p, edicion);
+  const t = tarifa(p, edicion, nivel);
   const precio = t.precios[periodo];
   if (precio == null) return null;
   const n = Math.max(1, Math.min(50, Math.floor(sucursales)));
-  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", n, total: aUSD(precio * n).toFixed(2) };
+  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", nivel: t.nivel?.id ?? "", n, total: aUSD(precio * n).toFixed(2) };
 }
 
-export async function crearOrden(slug: string, edicion: string | null, sucursales: number) {
-  const c = calcular(slug, edicion, "unico", sucursales);
+export async function crearOrden(slug: string, edicion: string | null, nivel: string | null, sucursales: number) {
+  const c = calcular(slug, edicion, nivel, "unico", sucursales);
   if (!c) throw new Error("Este producto todavía no tiene precio.");
   const r = await fetch(`${BASE}/v2/checkout/orders`, {
     method: "POST",
@@ -37,7 +37,7 @@ export async function crearOrden(slug: string, edicion: string | null, sucursale
       intent: "CAPTURE",
       purchase_units: [{
         description: `${c.nombre} · licencia pago único · ${c.n} sucursal(es)`,
-        custom_id: `${c.producto.slug}|${c.edicion}|unico|${c.n}`,
+        custom_id: `${c.producto.slug}|${c.edicion}|${c.nivel}|unico|${c.n}`,
         amount: { currency_code: "USD", value: c.total },
       }],
     }),

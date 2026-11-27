@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CampoPixeles } from "@/components/ui";
 import Contacto from "@/components/Contacto";
-import { PRODUCTOS, desde, producto } from "@/lib/datos";
+import { PRODUCTOS, SOPORTE_ANUAL, desde, producto } from "@/lib/datos";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -76,7 +76,55 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </section>
       )}
 
-      <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="contacto">
+      {(() => {
+        const filas = (p.ediciones ?? [{ id: "", nombre: p.nombre, niveles: p.niveles, precios: p.precios }]).filter((e) => e.niveles);
+        if (!filas.length) return null;
+        const niv = filas[0].niveles!;
+        const rd = (v: number | null) => (v == null ? "—" : `RD$ ${v.toLocaleString("es-DO")}`);
+        return (
+          <section className="seccion seccion-alt" id="precios">
+            <div className="contenedor">
+              <div className="cabeza-seccion">
+                <div><p className="ceja">Precios</p><h2 className="h2">Elige el nivel que necesitas.</h2></div>
+                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian las {p.slug === "fumipos" ? "cantidades de técnicos" : "cajas"}, los usuarios y el soporte.</p>
+              </div>
+              <div className="rejilla" style={{ marginBottom: 24 }}>
+                {niv.map((n) => (
+                  <div key={n.id} className="tarjeta" style={{ padding: 20, gap: 6, borderTop: `3px solid ${p.color}` }}>
+                    <h3 className="h3" style={{ fontSize: 17 }}>{n.nombre}</h3>
+                    <p style={{ margin: 0, fontSize: 14 }} className="suave">{n.incluye}</p>
+                  </div>
+                ))}
+              </div>
+              <div style={{ overflowX: "auto", border: "1px solid var(--borde)", borderRadius: 16 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15, minWidth: 520 }}>
+                  <thead>
+                    <tr>
+                      <th style={{ textAlign: "left", padding: "12px 16px" }}>{p.ediciones ? "Edición" : "Sistema"}</th>
+                      {niv.map((n) => <th key={n.id} style={{ textAlign: "right", padding: "12px 16px", color: p.color }}>{n.nombre}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filas.map((e) => (
+                      <tr key={e.id || "sistema"} style={{ borderTop: "1px solid var(--borde)" }}>
+                        <td style={{ padding: "12px 16px", fontWeight: 600 }}>{e.nombre}</td>
+                        {e.niveles!.map((n) => (
+                          <td key={n.id} style={{ padding: "12px 16px", textAlign: "right" }}>
+                            <Link href={`/comprar?p=${p.slug}${e.id ? `&e=${e.id}` : ""}&n=${n.id}`} style={{ color: "inherit" }}>{rd(n.precios.mensual)}</Link>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ margin: "16px 0 0", fontSize: 14 }} className="suave">Pago anual: 2 meses gratis. También hay licencia de pago único con el primer año de soporte incluido; luego {rd(SOPORTE_ANUAL)} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.</p>
+            </div>
+          </section>
+        );
+      })()}
+
+      <section className="seccion" id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>

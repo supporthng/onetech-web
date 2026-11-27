@@ -20,15 +20,39 @@ export const PERIODOS: { id: Periodo; nombre: string; nota: string }[] = [
   { id: "unico", nombre: "Pago único", nota: "un solo pago" },
 ];
 
+type Planes = { mensual: string | null; anual: string | null };
+
+/** Nivel de un plan (Básico, Pro, Empresarial): cambia límites y soporte, no las funciones. */
+export type Nivel = { id: string; nombre: string; incluye: string; precios: Record<Periodo, number | null>; planes: Planes };
+
 export type Edicion = {
   id: string;
   nombre: string;
   precios: Record<Periodo, number | null>;
-  planes: { mensual: string | null; anual: string | null };
+  planes: Planes;
+  niveles?: Nivel[];
 };
 
 /** Precio en RD$ por sucursal: mensual, anual y pago único. Los planes de PayPal se agregan cuando existan. */
-const P = (mensual: number, anual: number, unico: number) => ({ precios: { mensual, anual, unico }, planes: { mensual: null, anual: null } });
+const P = (mensual: number, anual: number, unico: number) => ({ precios: { mensual, anual, unico }, planes: { mensual: null, anual: null } as Planes });
+
+/** Redondea a precios que terminan en 90 (RD$ 2,890) o en 900 para el pago único (RD$ 66,900). */
+const r90 = (v: number) => Math.round(v / 100) * 100 - 10;
+const r900 = (v: number) => Math.round(v / 1000) * 1000 - 100;
+
+/** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 10 meses. */
+function niveles(mensual: number, unico: number, unidad: string, usuarios: [number, number]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
+  const nivel = (id: string, nombre: string, f: number, incluye: string): Nivel => {
+    const m = f === 1 ? mensual : r90(mensual * f);
+    return { id, nombre, incluye, precios: { mensual: m, anual: m * 10, unico: f === 1 ? unico : r900(unico * f) }, planes: { mensual: null, anual: null } };
+  };
+  const lista = [
+    nivel("basico", "Básico", 1, `1 ${unidad} · hasta ${usuarios[0]} usuarios · soporte por WhatsApp y correo en horario laboral`),
+    nivel("pro", "Pro", 1.6, `Hasta 3 ${unidad}s · hasta ${usuarios[1]} usuarios · soporte prioritario`),
+    nivel("empresarial", "Empresarial", 2.2, `${unidad[0].toUpperCase() + unidad.slice(1)}s y usuarios ilimitados · soporte prioritario y capacitación de tu personal`),
+  ];
+  return { precios: lista[0].precios, planes: lista[0].planes, niveles: lista };
+}
 
 export type Producto = {
   slug: "factpos" | "fumipos" | "prezcio";
@@ -49,7 +73,9 @@ export type Producto = {
   /** Precio en RD$ por sucursal. null = por definir (no se puede comprar todavía). */
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
-  planes: { mensual: string | null; anual: string | null };
+  planes: Planes;
+  /** Niveles del sistema cuando no tiene ediciones (FumiPOS). */
+  niveles?: Nivel[];
 };
 
 export const PRODUCTOS: Producto[] = [
@@ -79,13 +105,13 @@ export const PRODUCTOS: Producto[] = [
         { edicion: "auto-detailing", nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
       ],
     },
-    // Precio de cada edición en US$ por sucursal (null = por definir) y su plan de PayPal.
+    // Precio de cada edición en RD$ por sucursal, con sus niveles Básico, Pro y Empresarial.
     ediciones: [
-      { id: "base", nombre: "FactPOS", ...P(1790, 17900, 41900) },
-      { id: "farmacia", nombre: "FactPOS Farmacia", ...P(2690, 26900, 59900) },
-      { id: "muebleria", nombre: "FactPOS Mueblería", ...P(2390, 23900, 53900) },
-      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...P(2990, 29900, 65900) },
-      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...P(2090, 20900, 47900) },
+      { id: "base", nombre: "FactPOS", ...niveles(1790, 41900, "caja", [2, 6]) },
+      { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2690, 59900, "caja", [2, 6]) },
+      { id: "muebleria", nombre: "FactPOS Mueblería", ...niveles(2390, 53900, "caja", [2, 6]) },
+      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2990, 65900, "caja", [2, 6]) },
+      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, "caja", [2, 6]) },
     ],
     dominio: "factpos.app",
     precios: { mensual: 1790, anual: 17900, unico: 41900 },
@@ -120,8 +146,7 @@ export const PRODUCTOS: Producto[] = [
       ],
     },
     dominio: "fumipos.app",
-    precios: { mensual: 2390, anual: 23900, unico: 53900 },
-    planes: { mensual: null, anual: null },
+    ...niveles(2390, 53900, "técnico", [3, 8]),
   },
   {
     slug: "prezcio",
@@ -152,16 +177,26 @@ export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;
 
 /** Precio mensual más bajo del sistema (entre sus ediciones), para mostrar "Desde RD$ …". */
 export function desde(p: Producto) {
-  const v = [p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual)].filter((x): x is number => x != null);
+  const v = [p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => x != null);
   return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes por sucursal` : null;
 }
 
 export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug);
 
 /** Precio y plan que aplican: los de la edición si el sistema tiene ediciones, si no los del sistema. */
-export function tarifa(p: Producto, edicion: string | null | undefined) {
+export function tarifa(p: Producto, edicion: string | null | undefined, nivel?: string | null) {
   const e = p.ediciones?.find((x) => x.id === edicion) ?? p.ediciones?.[0];
-  return { edicion: e ?? null, precios: e?.precios ?? p.precios, planes: e?.planes ?? p.planes, nombre: e?.nombre ?? p.nombre };
+  const lista = e?.niveles ?? (e ? undefined : p.niveles);
+  const n = lista?.find((x) => x.id === nivel) ?? lista?.[0];
+  const base = e?.nombre ?? p.nombre;
+  return {
+    edicion: e ?? null,
+    niveles: lista ?? null,
+    nivel: n ?? null,
+    precios: n?.precios ?? e?.precios ?? p.precios,
+    planes: n?.planes ?? e?.planes ?? p.planes,
+    nombre: n ? `${base} ${n.nombre}` : base,
+  };
 }
 
 export const EQUIPOS = [
