@@ -40,16 +40,28 @@ const P = (mensual: number, anual: number, unico: number) => ({ precios: { mensu
 const r90 = (v: number) => Math.round(v / 100) * 100 - 10;
 const r900 = (v: number) => Math.round(v / 1000) * 1000 - 100;
 
+/** Lo que limita cada nivel. FactPOS cuenta cajas por sucursal; FumiPOS cuenta equipos (PC, teléfonos de técnicos). */
+const NIVELES_FACTPOS: [string, string, string] = [
+  "1 caja por sucursal · soporte por WhatsApp y correo en horario laboral",
+  "Hasta 3 cajas por sucursal · soporte prioritario",
+  "Cajas sin límite · soporte prioritario y capacitación de tu personal",
+];
+const NIVELES_FUMIPOS: [string, string, string] = [
+  "Hasta 2 equipos (PC o teléfonos de técnicos) · soporte por WhatsApp y correo en horario laboral",
+  "Hasta 5 equipos · soporte prioritario",
+  "Equipos sin límite · soporte prioritario y capacitación de tu personal",
+];
+
 /** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 10 meses. */
-function niveles(mensual: number, unico: number, unidad: string, usuarios: [number, number]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
+function niveles(mensual: number, unico: number, textos: [string, string, string]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
   const nivel = (id: string, nombre: string, f: number, incluye: string): Nivel => {
     const m = f === 1 ? mensual : r90(mensual * f);
     return { id, nombre, incluye, precios: { mensual: m, anual: m * 10, unico: f === 1 ? unico : r900(unico * f) }, planes: { mensual: null, anual: null } };
   };
   const lista = [
-    nivel("basico", "Básico", 1, `1 ${unidad} · hasta ${usuarios[0]} usuarios · soporte por WhatsApp y correo en horario laboral`),
-    nivel("pro", "Pro", 1.6, `Hasta 3 ${unidad}s · hasta ${usuarios[1]} usuarios · soporte prioritario`),
-    nivel("empresarial", "Empresarial", 2.2, `${unidad[0].toUpperCase() + unidad.slice(1)}s y usuarios ilimitados · soporte prioritario y capacitación de tu personal`),
+    nivel("basico", "Básico", 1, textos[0]),
+    nivel("pro", "Pro", 1.6, textos[1]),
+    nivel("empresarial", "Empresarial", 2.2, textos[2]),
   ];
   return { precios: lista[0].precios, planes: lista[0].planes, niveles: lista };
 }
@@ -107,11 +119,11 @@ export const PRODUCTOS: Producto[] = [
     },
     // Precio de cada edición en RD$ por sucursal, con sus niveles Básico, Pro y Empresarial.
     ediciones: [
-      { id: "base", nombre: "FactPOS", ...niveles(1790, 41900, "caja", [2, 6]) },
-      { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2690, 59900, "caja", [2, 6]) },
-      { id: "muebleria", nombre: "FactPOS Mueblería", ...niveles(2390, 53900, "caja", [2, 6]) },
-      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2990, 65900, "caja", [2, 6]) },
-      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, "caja", [2, 6]) },
+      { id: "base", nombre: "FactPOS", ...niveles(1790, 41900, NIVELES_FACTPOS) },
+      { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2690, 59900, NIVELES_FACTPOS) },
+      { id: "muebleria", nombre: "FactPOS Mueblería", ...niveles(2390, 53900, NIVELES_FACTPOS) },
+      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2990, 65900, NIVELES_FACTPOS) },
+      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
     precios: { mensual: 1790, anual: 17900, unico: 41900 },
@@ -146,7 +158,7 @@ export const PRODUCTOS: Producto[] = [
       ],
     },
     dominio: "fumipos.app",
-    ...niveles(2390, 53900, "técnico", [3, 8]),
+    ...niveles(2390, 53900, NIVELES_FUMIPOS),
   },
   {
     slug: "prezcio",

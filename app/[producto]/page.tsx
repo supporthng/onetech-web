@@ -86,7 +86,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             <div className="contenedor">
               <div className="cabeza-seccion">
                 <div><p className="ceja">Precios</p><h2 className="h2">Elige el nivel que necesitas.</h2></div>
-                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian las {p.slug === "fumipos" ? "cantidades de técnicos" : "cajas"}, los usuarios y el soporte.</p>
+                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian {p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.</p>
               </div>
               <div className="rejilla" style={{ marginBottom: 24 }}>
                 {niv.map((n) => (
