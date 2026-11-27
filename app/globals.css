@@ -95,3 +95,10 @@ img { max-width: 100%; display: block; }
   .portada .marca { display: none; }
   .seccion { padding: 52px 0; }
 }
+
+/* Páginas legales */
+.legal { max-width: 760px; }
+.legal h2 { margin: 32px 0 8px; font-family: var(--sora); font-weight: 800; font-size: 19px; }
+.legal p, .legal li { font-size: 15px; line-height: 1.7; color: var(--texto-2); }
+.legal ul { padding-left: 20px; }
+.legal a { color: var(--azul-claro); }

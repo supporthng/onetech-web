@@ -6,9 +6,13 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
 import { Cabecera, Pie } from "@/components/ui";
+import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
+  openGraph: { type: "website", locale: "es_DO", siteName: "Onetech" },
   title: { default: "Onetech · Ingeniería para negocios que crecen", template: "%s · Onetech" },
   description: "Onessis Technology Group: software propio (FactPOS, FumiPOS, Prezcio) y equipos tecnológicos para empresas y oficinas en República Dominicana.",
 };
@@ -20,6 +24,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Cabecera />
         <main>{children}</main>
         <Pie />
+        <Analytics />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen" }) }} />
       </body>
     </html>
   );

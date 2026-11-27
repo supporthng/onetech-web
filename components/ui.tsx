@@ -66,7 +66,7 @@ export function Pie() {
   return (
     <footer className="pie">
       <div className="contenedor interior">
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10 }}>
           <Logo alto={22} />
           <p style={{ margin: 0, fontSize: 13 }} className="suave">© {new Date().getFullYear()} {EMPRESA.nombre}</p>
         </div>
@@ -74,6 +74,9 @@ export function Pie() {
           {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>{p.nombre}</Link>)}
           <Link href="/#equipos">Equipos</Link>
           <Link href="/#contacto">Contacto</Link>
+          <Link href="/terminos">Términos</Link>
+          <Link href="/privacidad">Privacidad</Link>
+          <Link href="/reembolsos">Reembolsos</Link>
         </div>
       </div>
     </footer>

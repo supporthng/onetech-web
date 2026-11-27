@@ -126,7 +126,7 @@ export default function Comprar({ inicial }: { inicial?: string }) {
           </div>
         )}
         {estado && <p role="status" style={{ margin: 0, fontSize: 14, color: estado.tipo === "ok" ? "#34C77B" : "#FF8A80" }}>{estado.texto}</p>}
-        <p style={{ margin: 0, fontSize: 12.5 }} className="suave">El pago se procesa en PayPal. Onetech no guarda los datos de tu tarjeta.</p>
+        <p style={{ margin: 0, fontSize: 12.5 }} className="suave">El pago se procesa en PayPal. Onetech no guarda los datos de tu tarjeta. Al pagar aceptas los <a href="/terminos">términos</a> y la <a href="/reembolsos">política de reembolsos</a>.</p>
       </aside>
     </div>
   );
