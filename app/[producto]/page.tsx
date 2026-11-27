@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { CampoPixeles } from "@/components/ui";
+import Contacto from "@/components/Contacto";
+import { PRODUCTOS, producto } from "@/lib/datos";
+
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return PRODUCTOS.map((p) => ({ producto: p.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ producto: string }> }): Promise<Metadata> {
+  const p = producto((await params).producto);
+  return p ? { title: `${p.nombre} · ${p.titulo}`, description: `${p.titulo}. ${p.para}` } : {};
+}
+
+export default async function PaginaProducto({ params }: { params: Promise<{ producto: string }> }) {
+  const p = producto((await params).producto);
+  if (!p) notFound();
+  return (
+    <>
+      <section className="portada">
+        <CampoPixeles ancho={560} alto={460} />
+        <div className="contenedor">
+          <div className="texto" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 22, maxWidth: 760 }}>
+            <p className="ceja">Software by Onetech</p>
+            <h1 className="h1" style={{ color: p.color }}>{p.nombre}</h1>
+            <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(24px, 3vw, 34px)", lineHeight: 1.15 }}>{p.titulo}</p>
+            <p className="lead">{p.para}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
+              <Link href={`/comprar?p=${p.slug}`} className="btn btn-azul">Comprar {p.nombre}</Link>
+              <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
+              <a href={`https://${p.dominio}`} className="btn btn-borde">{p.dominio} ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="seccion seccion-alt">
+        <div className="contenedor">
+          <div className="cabeza-seccion"><div><p className="ceja">Qué incluye</p><h2 className="h2">Lo que hace {p.nombre}.</h2></div></div>
+          <div className="fila">
+            {p.funciones.map((f, i) => (
+              <div key={f} className="tarjeta" style={{ padding: 26, ["--c" as string]: p.color }}>
+                <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.2em", color: p.color }}>{String(i + 1).padStart(2, "0")}</span>
+                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{f}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="seccion" id="contacto">
+        <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
+          <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
+            <p className="ceja">Demostración</p>
+            <h2 className="h2">Míralo funcionando en tu negocio.</h2>
+            <p style={{ margin: 0 }} className="suave">Déjanos tus datos y te mostramos {p.nombre} con tus propios productos y procesos.</p>
+          </div>
+          <Contacto interesInicial={p.nombre} />
+        </div>
+      </section>
+    </>
+  );
+}

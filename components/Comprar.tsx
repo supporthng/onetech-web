@@ -1,0 +1,140 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { PERIODOS, PRODUCTOS, TASA_DOP, type Periodo } from "@/lib/datos";
+
+type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
+type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
+declare global { interface Window { paypal?: PayPalSDK } }
+
+const CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
+
+/** Carga el SDK de PayPal; las suscripciones necesitan otra versión del script. */
+function cargarSDK(modo: "orden" | "suscripcion"): Promise<PayPalSDK> {
+  const id = `paypal-sdk-${modo}`;
+  const previo = document.querySelector<HTMLScriptElement>("script[data-paypal]");
+  if (previo && previo.id === id && window.paypal) return Promise.resolve(window.paypal);
+  previo?.remove();
+  delete window.paypal;
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.id = id;
+    s.dataset.paypal = "1";
+    s.src = `https://www.paypal.com/sdk/js?client-id=${CLIENT_ID}&currency=USD` + (modo === "suscripcion" ? "&vault=true&intent=subscription" : "&intent=capture");
+    s.onload = () => (window.paypal ? ok(window.paypal) : mal(new Error("PayPal no cargó")));
+    s.onerror = () => mal(new Error("PayPal no cargó"));
+    document.body.appendChild(s);
+  });
+}
+
+export default function Comprar({ inicial }: { inicial?: string }) {
+  const [slug, setSlug] = useState(PRODUCTOS.some((p) => p.slug === inicial) ? inicial! : PRODUCTOS[0].slug);
+  const [periodo, setPeriodo] = useState<Periodo>("mensual");
+  const [moneda, setMoneda] = useState<"usd" | "dop">("usd");
+  const [n, setN] = useState(1);
+  const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+
+  const p = PRODUCTOS.find((x) => x.slug === slug)!;
+  const per = PERIODOS.find((x) => x.id === periodo)!;
+  const precio = p.precios[periodo];
+  const plan = periodo === "unico" ? null : p.planes[periodo];
+  const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
+  const fmt = (usd: number) => moneda === "dop" && TASA_DOP ? `RD$ ${(usd * TASA_DOP).toLocaleString("es-DO", { maximumFractionDigits: 0 })}` : `US$ ${usd.toLocaleString("es-DO", { minimumFractionDigits: 2 })}`;
+
+  useEffect(() => {
+    setEstado(null);
+    const el = caja.current;
+    if (!sePuede || !el) return;
+    let botones: PayPalButtons | null = null, vivo = true;
+    cargarSDK(periodo === "unico" ? "orden" : "suscripcion").then((pp) => {
+      if (!vivo) return;
+      el.innerHTML = "";
+      const comunes = {
+        style: { layout: "vertical", color: "gold", shape: "rect", label: periodo === "unico" ? "pay" : "subscribe" },
+        onError: () => setEstado({ tipo: "error", texto: "No se pudo completar el pago. Intenta de nuevo." }),
+      };
+      botones = periodo === "unico"
+        ? pp.Buttons({
+            ...comunes,
+            createOrder: async () => {
+              const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, sucursales: n }) });
+              const d = await r.json();
+              if (!r.ok) throw new Error(d.error);
+              return d.id;
+            },
+            onApprove: async (data: { orderID: string }) => {
+              const r = await fetch("/api/paypal/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orden: data.orderID }) });
+              const d = await r.json();
+              setEstado(r.ok ? { tipo: "ok", texto: `Pago recibido. Te escribiremos${d.correo ? ` a ${d.correo}` : ""} con la activación de tu licencia.` } : { tipo: "error", texto: d.error });
+            },
+          })
+        : pp.Buttons({
+            ...comunes,
+            createSubscription: (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) =>
+              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${periodo}|${n}` }),
+            onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
+          });
+      botones.render(el).catch(() => {});
+    }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
+    return () => { vivo = false; botones?.close().catch(() => {}); };
+  }, [slug, periodo, n, sePuede, plan]);
+
+  const Seg = <T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { id: T; nombre: string }[]; cambiar: (v: T) => void; etiqueta: string }) => (
+    <div className="seg" role="group" aria-label={etiqueta}>
+      {opciones.map((o) => <button key={o.id} type="button" aria-pressed={valor === o.id} onClick={() => cambiar(o.id)}>{o.nombre}</button>)}
+    </div>
+  );
+
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 32, alignItems: "flex-start" }}>
+      <div style={{ flex: "2 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 28 }}>
+        <Paso n="1. Sistema"><Seg etiqueta="Sistema" valor={slug} cambiar={setSlug} opciones={PRODUCTOS.map((x) => ({ id: x.slug, nombre: x.nombre }))} /></Paso>
+        <Paso n="2. Forma de pago de la licencia"><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>
+        <Paso n="3. Moneda">
+          <Seg etiqueta="Moneda" valor={moneda} cambiar={setMoneda} opciones={[{ id: "usd", nombre: "USD" }, { id: "dop", nombre: "DOP" }]} />
+          {moneda === "dop" && <p style={{ margin: 0, fontSize: 14 }} className="suave">{TASA_DOP ? "Precio en pesos como referencia. PayPal cobra en US$." : "PayPal cobra en US$. Pronto mostraremos el precio de referencia en pesos."}</p>}
+        </Paso>
+        <Paso n="4. Sucursales">
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+            <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Quitar una sucursal" onClick={() => setN(Math.max(1, n - 1))}>−</button>
+            <output aria-live="polite" style={{ minWidth: 40, textAlign: "center", fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24 }}>{n}</output>
+            <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Agregar una sucursal" onClick={() => setN(Math.min(50, n + 1))}>+</button>
+            <span style={{ fontSize: 14 }} className="suave">la licencia se cobra por sucursal</span>
+          </div>
+        </Paso>
+        <div style={{ border: "1px solid var(--borde)", borderRadius: 18, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 8, fontSize: 15, color: "var(--texto-2)" }}>
+          <p style={{ margin: 0 }}><b style={{ color: "#fff" }}>Después del pago</b></p>
+          <p style={{ margin: 0 }}>Recibes por correo la activación de tu licencia y tu factura electrónica (e-CF).</p>
+          <p style={{ margin: 0 }}>Las suscripciones se renuevan solas en PayPal y puedes cancelarlas cuando quieras.</p>
+        </div>
+      </div>
+
+      <aside className="tarjeta" style={{ flex: "1 1 340px", minWidth: 0, padding: 28, gap: 16 }}>
+        <p className="ceja" style={{ fontSize: 12 }}>Resumen</p>
+        <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 28, color: p.color }}>{p.nombre}</p>
+        <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
+        <Linea a="Sucursales" b={`× ${n}`} />
+        <div style={{ borderTop: "1px solid #2a3345", paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
+          <span style={{ fontSize: 15, color: "var(--texto-2)" }}>Total {per.nota}</span>
+          <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 26 }}>{precio != null ? fmt(precio * n) : "—"}</span>
+        </div>
+        {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <button type="button" className="btn" disabled style={{ background: "var(--paypal)", color: "#111", opacity: 0.55, cursor: "not-allowed" }}>Pagar con PayPal</button>
+            <p style={{ margin: 0, fontSize: 13 }} className="suave">La compra en línea de este plan estará disponible muy pronto. Mientras, <a href="/#contacto">escríbenos</a>.</p>
+          </div>
+        )}
+        {estado && <p role="status" style={{ margin: 0, fontSize: 14, color: estado.tipo === "ok" ? "#34C77B" : "#FF8A80" }}>{estado.texto}</p>}
+        <p style={{ margin: 0, fontSize: 12.5 }} className="suave">El pago se procesa en PayPal. Onetech no guarda los datos de tu tarjeta.</p>
+      </aside>
+    </div>
+  );
+}
+
+function Paso({ n, children }: { n: string; children: React.ReactNode }) {
+  return <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><p style={{ margin: 0, fontSize: 14 }} className="suave">{n}</p>{children}</div>;
+}
+function Linea({ a, b }: { a: string; b: string }) {
+  return <div style={{ display: "flex", justifyContent: "space-between", gap: 12, fontSize: 15, color: "var(--texto-2)" }}><span>{a}</span><span>{b}</span></div>;
+}
