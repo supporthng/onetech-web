@@ -3,7 +3,6 @@
 export const EMPRESA = {
   nombre: "Onessis Technology Group",
   marca: "Onetech",
-  rnc: "130566529",
   desde: 2016,
   eslogan: "Ingeniería para negocios que crecen.",
 };
