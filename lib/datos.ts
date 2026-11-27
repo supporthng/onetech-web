@@ -187,10 +187,10 @@ export const PRODUCTOS: Producto[] = [
     dominio: "prezcio.app",
     // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
     porNegocio: true,
-    precios: { mensual: 1500, anual: 16200, unico: null },
+    precios: { mensual: 1990, anual: 21492, unico: null },
     planes: { mensual: null, anual: null },
     niveles: [
-      nivelPrezcio("basico", "Básico", 1500, "1 lector · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda con un punto de consulta."),
+      nivelPrezcio("basico", "Básico", 1990, "Hasta 2 lectores · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
       nivelPrezcio("negocio", "Negocio", 5000, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
       nivelPrezcio("profesional", "Profesional", 9000, "8 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
       nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 9 lectores o 6 sucursales: se cotiza a tu medida."),
