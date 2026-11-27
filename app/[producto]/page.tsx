@@ -26,7 +26,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
           <div className="texto" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 22, maxWidth: 760 }}>
             <p className="ceja">Software by Onetech</p>
             <h1 className="h1" style={{ color: p.color }}>{p.nombre}</h1>
-            <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(24px, 3vw, 34px)", lineHeight: 1.15 }}>{p.titulo}</p>
+            <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(20px, 2.4vw, 26px)", lineHeight: 1.15 }}>{p.titulo}</p>
             <p className="lead">{p.para}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
               <Link href={`/comprar?p=${p.slug}`} className="btn btn-azul">Comprar {p.nombre}</Link>
@@ -44,7 +44,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             {p.funciones.map((f, i) => (
               <div key={f} className="tarjeta" style={{ padding: 26, ["--c" as string]: p.color }}>
                 <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.2em", color: p.color }}>{String(i + 1).padStart(2, "0")}</span>
-                <p style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>{f}</p>
+                <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5 }}>{f}</p>
               </div>
             ))}
           </div>

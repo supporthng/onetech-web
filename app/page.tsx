@@ -21,7 +21,7 @@ export default function Inicio() {
             </div>
             <div className="marca">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/simbolo.svg" alt="" width={320} height={300} />
+              <img src="/simbolo.svg" alt="" width={240} height={225} />
             </div>
           </div>
           <div className="datos">
@@ -54,10 +54,10 @@ export default function Inicio() {
             {PRODUCTOS.map((p) => (
               <article key={p.slug} className="tarjeta" style={{ ["--c" as string]: p.color }}>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <h3 className="h3" style={{ fontSize: 30, color: p.color }}>{p.nombre}</h3>
+                  <h3 className="h3" style={{ fontSize: 24, color: p.color }}>{p.nombre}</h3>
                   <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.14em", color: "var(--azul-claro)", border: "1px solid #2a3550", borderRadius: 999, padding: "5px 10px" }}>BY ONETECH</span>
                 </div>
-                <p style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{p.titulo}</p>
+                <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{p.titulo}</p>
                 <p style={{ margin: 0, fontSize: 15 }} className="suave">{p.para}</p>
                 <ul className="lista">{p.funciones.map((f) => <li key={f}>{f}</li>)}</ul>
                 <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 8 }}>
@@ -68,7 +68,7 @@ export default function Inicio() {
             ))}
           </div>
           <div style={{ marginTop: 24, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, border: "1px solid var(--borde)", borderRadius: 20, padding: "24px 28px" }}>
-            <p style={{ margin: 0, fontSize: 17, color: "var(--texto-2)" }}><b style={{ color: "#fff" }}>¿Necesitas algo específico?</b> Desarrollamos software a la medida e implementamos facturación electrónica.</p>
+            <p style={{ margin: 0, fontSize: 15, color: "var(--texto-2)" }}><b style={{ color: "#fff" }}>¿Necesitas algo específico?</b> Desarrollamos software a la medida e implementamos facturación electrónica.</p>
             <Link href="/#contacto" className="btn btn-borde">Conversemos</Link>
           </div>
         </div>
@@ -84,7 +84,7 @@ export default function Inicio() {
             {EQUIPOS.map((e) => (
               <div key={e.titulo} className="tarjeta" style={{ padding: 26 }}>
                 <Icono nombre={e.icono} />
-                <h3 className="h3" style={{ fontSize: 20 }}>{e.titulo}</h3>
+                <h3 className="h3" style={{ fontSize: 17 }}>{e.titulo}</h3>
                 <p style={{ margin: 0, fontSize: 15 }} className="suave">{e.texto}</p>
               </div>
             ))}
@@ -94,13 +94,13 @@ export default function Inicio() {
 
       <section className="seccion" id="nosotros">
         <div className="contenedor">
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 48, marginBottom: 64 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 48, marginBottom: 48 }}>
             <div style={{ flex: "1 1 380px", display: "flex", flexDirection: "column", gap: 16 }}>
               <p className="ceja">Nosotros</p>
               <h2 className="h2">Desde {EMPRESA.desde} llevando tecnología a los negocios dominicanos.</h2>
             </div>
             <div style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: 14 }}>
-              <p style={{ margin: 0, fontSize: 17, lineHeight: 1.7, color: "var(--texto-2)" }}>Onetech nació en {EMPRESA.desde} con una idea simple: que la tecnología esté al alcance de cualquier negocio. Hoy, como {EMPRESA.nombre}, somos la matriz que desarrolla y distribuye su propio software y que equipa empresas y oficinas.</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "var(--texto-2)" }}>Onetech nació en {EMPRESA.desde} con una idea simple: que la tecnología esté al alcance de cualquier negocio. Hoy, como {EMPRESA.nombre}, somos la matriz que desarrolla y distribuye su propio software y que equipa empresas y oficinas.</p>
             </div>
           </div>
           <p className="ceja" style={{ marginBottom: 28 }}>Cómo trabajamos</p>
@@ -108,7 +108,7 @@ export default function Inicio() {
             {PASOS.map((p) => (
               <div key={p.n} style={{ borderTop: "2px solid var(--azul)", paddingTop: 20, display: "flex", flexDirection: "column", gap: 10 }}>
                 <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.2em", color: "var(--azul-claro)" }}>{p.n}</span>
-                <h3 className="h3" style={{ fontSize: 20 }}>{p.titulo}</h3>
+                <h3 className="h3" style={{ fontSize: 17 }}>{p.titulo}</h3>
                 <p style={{ margin: 0, fontSize: 15 }} className="suave">{p.texto}</p>
               </div>
             ))}
@@ -134,12 +134,12 @@ export default function Inicio() {
 
 function Pilar({ icono, ceja, titulo, texto, items, href, cta }: { icono: string; ceja: string; titulo: string; texto: string; items: string[]; href: string; cta: string }) {
   return (
-    <article className="tarjeta" style={{ flexBasis: 440, padding: 40, gap: 18 }}>
+    <article className="tarjeta" style={{ flexBasis: 440, padding: 30, gap: 14 }}>
       <Icono nombre={icono} />
       <p className="ceja">{ceja}</p>
-      <h3 className="h3" style={{ fontSize: 32 }}>{titulo}</h3>
-      <p style={{ margin: 0, fontSize: 17 }} className="suave">{texto}</p>
-      <ul className="lista">{items.map((i) => <li key={i} style={{ fontSize: 16 }}>{i}</li>)}</ul>
+      <h3 className="h3" style={{ fontSize: 24 }}>{titulo}</h3>
+      <p style={{ margin: 0, fontSize: 15 }} className="suave">{texto}</p>
+      <ul className="lista">{items.map((i) => <li key={i}>{i}</li>)}</ul>
       <Link href={href} className="btn btn-azul" style={{ marginTop: "auto", alignSelf: "flex-start" }}>{cta}</Link>
     </article>
   );
