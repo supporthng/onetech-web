@@ -60,7 +60,7 @@ export async function planSuscripcion(slug: string, edicion: string | null, nive
   const prodNombre = `Onetech · ${c.producto.nombre}`;
   const lista = await api<{ products?: { id: string; name: string }[] }>("/v1/catalogs/products?page_size=20");
   const prod = lista.products?.find((x) => x.name === prodNombre)
-    ?? await api<{ id: string; name: string }>("/v1/catalogs/products", { method: "POST", body: { name: prodNombre, type: "SOFTWARE", category: "SOFTWARE" } });
+    ?? await api<{ id: string; name: string }>("/v1/catalogs/products", { method: "POST", body: { name: prodNombre, type: "DIGITAL", category: "SOFTWARE" } });
 
   // ¿Ya existe el plan con ese nombre y precio?
   for (let pag = 1; pag <= 10; pag++) {

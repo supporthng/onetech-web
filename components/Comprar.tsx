@@ -62,7 +62,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
       el.innerHTML = "";
       const comunes = {
         style: { layout: "vertical", color: "gold", shape: "rect", label: periodo === "unico" ? "pay" : "subscribe" },
-        onError: () => setEstado({ tipo: "error", texto: "No se pudo completar el pago. Intenta de nuevo." }),
+        onError: () => setEstado((x) => x?.tipo === "error" ? x : { tipo: "error", texto: "No se pudo completar el pago. Intenta de nuevo." }),
       };
       botones = periodo === "unico"
         ? pp.Buttons({
@@ -70,7 +70,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
             createOrder: async () => {
               const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, sucursales: n }) });
               const d = await r.json();
-              if (!r.ok) throw new Error(d.error);
+              if (!r.ok) { setEstado({ tipo: "error", texto: `PayPal: ${d.error ?? "no se pudo crear la orden"}` }); throw new Error(d.error); }
               return d.id;
             },
             onApprove: async (data: { orderID: string }) => {
@@ -85,7 +85,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               // El plan de PayPal lo busca (o lo crea) el servidor con el precio de la web
               const r = await fetch("/api/paypal/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, periodo }) });
               const d = await r.json();
-              if (!r.ok) throw new Error(d.error);
+              if (!r.ok) { setEstado({ tipo: "error", texto: `PayPal: ${d.error ?? "no se pudo preparar el plan"}` }); throw new Error(d.error); }
               return actions.subscription.create({ plan_id: d.id, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}` });
             },
             onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
