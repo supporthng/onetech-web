@@ -36,7 +36,10 @@ async function api<T>(ruta: string, opciones: { method?: string; body?: unknown 
     cache: "no-store",
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((d as { message?: string }).message ?? "PayPal rechazó la solicitud.");
+  if (!r.ok) {
+    const e = d as { message?: string; name?: string; details?: { issue?: string; description?: string }[] };
+    throw new Error([e.name, e.details?.[0]?.issue, e.details?.[0]?.description ?? e.message].filter(Boolean).join(" · ") || "PayPal rechazó la solicitud.");
+  }
   return d as T;
 }
 
