@@ -213,7 +213,7 @@ export const PRODUCTOS: Producto[] = [
     ],
     extras: [
       { id: "lector", nombre: "Lector adicional", texto: "Agrega lectores a tu plan sin cambiar de plan.", mensual: 750, unidad: "lector", max: 20 },
-      { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 2000, unidad: "sucursal", max: 20 },
+      { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 990, unidad: "sucursal", max: 20 },
     ],
     notaPrecios: "Pago anual: 12 meses con 10% de descuento. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
   },

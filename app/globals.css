@@ -186,3 +186,18 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .plan .todos li:first-child { color: var(--texto); font-weight: 600; }
 .incluye-titulo { margin: 8px 0 2px; padding-top: 12px; border-top: 1px solid var(--borde); font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--texto-3); }
 .rejilla.carga { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+.extra:has(.celular) { padding: 18px 22px; }
+.celular { width: 128px; height: 236px; border-radius: 26px; padding: 6px; background: #05080d; border: 2px solid #2a3345; box-shadow: 0 20px 50px rgba(0,0,0,.5), 0 0 40px color-mix(in srgb, var(--c) 20%, transparent); transform: rotate(-4deg); animation: flotar 6s ease-in-out infinite; }
+.cel-pantalla { position: relative; height: 100%; border-radius: 20px; background: linear-gradient(180deg, #121a28, #0b111b); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 8px 10px; overflow: hidden; text-align: center; }
+.cel-isla { position: absolute; top: 6px; width: 38px; height: 10px; border-radius: 6px; background: #05080d; }
+.cel-tienda { font-size: 8.5px; color: var(--texto-3); letter-spacing: .05em; }
+.cel-camara { position: relative; width: 100%; height: 70px; border-radius: 10px; background: repeating-linear-gradient(90deg, #1b2436 0 2px, transparent 2px 5px), #0d1420; border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); display: grid; place-items: center; overflow: hidden; }
+.cel-codigo { width: 64px; height: 30px; background: repeating-linear-gradient(90deg, #e8edf5 0 2px, transparent 2px 3px, #e8edf5 3px 4px, transparent 4px 7px); border-radius: 2px; opacity: .85; }
+.cel-linea { position: absolute; left: 6px; right: 6px; height: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); animation: escanear 2.2s ease-in-out infinite; }
+.cel-nombre { font-size: 10.5px; margin-top: 4px; }
+.cel-precio { font-family: var(--sora); font-size: 16px; white-space: nowrap; color: var(--c); letter-spacing: -0.02em; }
+.cel-oferta { font-size: 8.5px; font-weight: 700; padding: 3px 7px; border-radius: 999px; background: var(--c); color: var(--f); }
+@keyframes escanear { 0%, 100% { top: 10px; } 50% { top: 56px; } }
+@media (prefers-reduced-motion: reduce) { .celular, .cel-linea { animation: none; } }
+@media (max-width: 480px) { .extra { flex-wrap: wrap; } .extra:has(.celular) { flex-direction: column; align-items: flex-start; } .celular { align-self: center; } }

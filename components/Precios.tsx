@@ -75,12 +75,30 @@ export default function Precios({ p }: { p: Producto }) {
               <div style={{ minWidth: 0 }}>
                 <b>{x.nombre}</b>
                 <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>{x.texto}</p>
+                {x.id === "movil" && <span className="precio-extra" style={{ display: "block", marginTop: 12 }}>+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>}
               </div>
-              <span className="precio-extra">+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>
+              {x.id !== "movil" && <span className="precio-extra">+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>}
+              {x.id === "movil" && <Celular color={p.color} fondo={p.paleta[0]} />}
             </div>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Celular de muestra: el cliente escanea el QR de la tienda y ve el precio. */
+function Celular({ color, fondo }: { color: string; fondo: string }) {
+  return (
+    <div className="celular" aria-hidden="true" style={{ ["--c" as string]: color, ["--f" as string]: fondo }}>
+      <div className="cel-pantalla">
+        <span className="cel-isla" />
+        <span className="cel-tienda">Supermercado La Fe</span>
+        <div className="cel-camara"><span className="cel-linea" /><span className="cel-codigo" /></div>
+        <b className="cel-nombre">Café molido 454 g</b>
+        <b className="cel-precio">RD$ 395.00</b>
+        <span className="cel-oferta">Lleva 2, paga 1</span>
+      </div>
     </div>
   );
 }
