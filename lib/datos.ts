@@ -208,8 +208,8 @@ export const PRODUCTOS: Producto[] = [
     niveles: [
       nivelPrezcio("basico", "Básico", 1990, "Hasta 2 lectores · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
       nivelPrezcio("negocio", "Negocio", 3490, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
-      nivelPrezcio("profesional", "Profesional", 5990, "8 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
-      nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 9 lectores o 6 sucursales: se cotiza a tu medida."),
+      nivelPrezcio("profesional", "Profesional", 7990, "10 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
+      nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 11 lectores o 6 sucursales: se cotiza a tu medida."),
     ],
     extras: [
       { id: "lector", nombre: "Lector adicional", texto: "Agrega lectores a tu plan sin cambiar de plan.", mensual: 750, unidad: "lector", max: 20 },
