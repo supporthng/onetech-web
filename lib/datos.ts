@@ -143,7 +143,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
-    incluyeTodos: ["Administración desde el celular", "Facturación electrónica e-CF", "Inventario, compras y cuentas por cobrar", "Cuadre de caja y reportes", "Sigue vendiendo sin internet", "Actualizaciones y soporte"],
+    incluyeTodos: ["Administración desde el celular", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Verificador de precios y consulta por QR", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
     precios: { mensual: 1790, anual: 17900, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
@@ -176,7 +176,7 @@ export const PRODUCTOS: Producto[] = [
       ],
     },
     dominio: "fumipos.app",
-    incluyeTodos: ["Administración desde el celular", "App del técnico sin internet", "Rutas, agenda y servicios recurrentes", "Cotizaciones, contratos y facturación e-CF", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],
+    incluyeTodos: ["Administración desde el celular", "Rutas por región y técnico, con agenda del día", "Servicios recurrentes: cada N días, semanas o meses", "App del técnico que funciona sin internet", "Recordatorios al cliente por WhatsApp", "Clientes con varias sucursales", "Garantías automáticas y reprogramación de visitas", "Cotizaciones, contratos y facturación e-CF", "Importa tus clientes desde Excel", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],
     ...niveles(2390, 53900, NIVELES_FUMIPOS),
   },
   {
