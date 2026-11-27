@@ -179,3 +179,9 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .extra { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--c) 45%, var(--borde)); background: color-mix(in srgb, var(--c) 5%, var(--tarjeta)); }
 .precio-extra { flex: none; font-family: var(--sora); font-weight: 800; color: var(--c); font-size: 18px; white-space: nowrap; }
 .precio-extra small { font-family: var(--plex); font-weight: 500; font-size: 12px; color: var(--texto-3); }
+
+.plan ul { flex: 0 0 auto; margin-bottom: 4px; }
+.plan .todos { flex: 1 0 auto; margin: 0 0 18px; color: var(--texto-3); font-size: 13.5px; gap: 7px; }
+.plan .todos li::before { background-color: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+.plan .todos li:first-child { color: var(--texto); font-weight: 600; }
+.incluye-titulo { margin: 8px 0 2px; padding-top: 12px; border-top: 1px solid var(--borde); font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--texto-3); }

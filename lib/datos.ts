@@ -97,6 +97,8 @@ export type Producto = {
   niveles?: Nivel[];
   /** El precio es por negocio (el plan ya incluye sus sucursales), no por sucursal. */
   porNegocio?: boolean;
+  /** Lo que traen todos los planes (se lista en cada tarjeta de precio). */
+  incluyeTodos?: string[];
   /** Servicios que se suman a cualquier plan (precio mensual en RD$ por unidad). */
   extras?: Extra[];
   /** Nota bajo la tabla de precios; si falta, se usa la general. */
@@ -139,6 +141,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
+    incluyeTodos: ["Administración desde el celular", "Facturación electrónica e-CF", "Inventario, compras y cuentas por cobrar", "Cuadre de caja y reportes", "Sigue vendiendo sin internet", "Actualizaciones y soporte"],
     precios: { mensual: 1790, anual: 17900, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
@@ -171,6 +174,7 @@ export const PRODUCTOS: Producto[] = [
       ],
     },
     dominio: "fumipos.app",
+    incluyeTodos: ["Administración desde el celular", "App del técnico sin internet", "Rutas, agenda y servicios recurrentes", "Cotizaciones, contratos y facturación e-CF", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],
     ...niveles(2390, 53900, NIVELES_FUMIPOS),
   },
   {
@@ -189,6 +193,7 @@ export const PRODUCTOS: Producto[] = [
       "Equipos y sucursales controlados desde un solo panel",
     ],
     dominio: "prezcio.app",
+    incluyeTodos: ["Administración desde el celular", "Precios al día desde tu sistema, Excel o Google Sheets", "Ofertas en pantalla por día y hora", "Funciona sin internet", "Usuarios con permisos por sucursal", "Reporte de productos consultados", "Actualizaciones y soporte"],
     // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
     porNegocio: true,
     precios: { mensual: 1990, anual: 21492, unico: null },

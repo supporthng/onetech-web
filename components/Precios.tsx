@@ -53,6 +53,12 @@ export default function Precios({ p }: { p: Producto }) {
               </div>
               <p className="suave" style={{ margin: 0, fontSize: 13 }}>{v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
               <ul>{items.map((it) => <li key={it}>{it}</li>)}</ul>
+              {p.incluyeTodos && (
+                <>
+                  <p className="incluye-titulo">Funciones incluidas</p>
+                  <ul className="todos">{p.incluyeTodos.map((it) => <li key={it}>{it}</li>)}</ul>
+                </>
+              )}
               {v != null
                 ? <Link className="btn" href={`/comprar?p=${p.slug}${e ? `&e=${e.id}` : ""}&n=${n.id}`}
                     style={dest ? { background: p.color, color: p.paleta[0] } : { border: `1px solid ${p.color}`, color: p.color, background: "transparent" }}>Elegir {n.nombre}</Link>
