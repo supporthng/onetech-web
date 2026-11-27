@@ -52,11 +52,10 @@ const NIVELES_FUMIPOS: [string, string, string] = [
   "Equipos sin límite · soporte prioritario y capacitación de tu personal",
 ];
 
-const NIVELES_PREZCIO: [string, string, string] = [
-  "Hasta 3 verificadores · soporte por WhatsApp y correo en horario laboral",
-  "Hasta 10 verificadores · soporte prioritario",
-  "Verificadores sin límite · soporte prioritario y capacitación de tu personal",
-];
+
+/** Nivel de Prezcio: anual = 12 meses con 10% de descuento y sin pago único, como en su propuesta. null = a medida. */
+const nivelPrezcio = (id: string, nombre: string, mensual: number | null, incluye: string): Nivel =>
+  ({ id, nombre, incluye, precios: { mensual, anual: mensual == null ? null : Math.round(mensual * 12 * 0.9), unico: null }, planes: { mensual: null, anual: null } });
 
 /** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 10 meses. */
 function niveles(mensual: number, unico: number, textos: [string, string, string]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
@@ -92,8 +91,12 @@ export type Producto = {
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
   planes: Planes;
-  /** Niveles del sistema cuando no tiene ediciones (FumiPOS). */
+  /** Niveles del sistema cuando no tiene ediciones (FumiPOS, Prezcio). */
   niveles?: Nivel[];
+  /** El precio es por negocio (el plan ya incluye sus sucursales), no por sucursal. */
+  porNegocio?: boolean;
+  /** Nota bajo la tabla de precios; si falta, se usa la general. */
+  notaPrecios?: string;
 };
 
 export const PRODUCTOS: Producto[] = [
@@ -182,7 +185,17 @@ export const PRODUCTOS: Producto[] = [
       "Equipos y sucursales controlados desde un solo panel",
     ],
     dominio: "prezcio.app",
-    ...niveles(690, 17900, NIVELES_PREZCIO),
+    // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
+    porNegocio: true,
+    precios: { mensual: 1500, anual: 16200, unico: null },
+    planes: { mensual: null, anual: null },
+    niveles: [
+      nivelPrezcio("basico", "Básico", 1500, "1 lector · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda con un punto de consulta."),
+      nivelPrezcio("negocio", "Negocio", 5000, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
+      nivelPrezcio("profesional", "Profesional", 9000, "8 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
+      nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 9 lectores o 6 sucursales: se cotiza a tu medida."),
+    ],
+    notaPrecios: "Pago anual: 12 meses con 10% de descuento. Consulta desde el celular: RD$ 2,000 al mes por sucursal. Verificador todo en uno: RD$ 22,950 por equipo, pago único. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
   },
 ];
 
@@ -195,7 +208,7 @@ export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;
 /** Precio mensual más bajo del sistema (entre sus ediciones), para mostrar "Desde RD$ …". */
 export function desde(p: Producto) {
   const v = [p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => x != null);
-  return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes por sucursal` : null;
+  return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes${p.porNegocio ? "" : " por sucursal"}` : null;
 }
 
 export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug);

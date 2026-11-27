@@ -31,10 +31,10 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const [slug, setSlugBase] = useState(PRODUCTOS.some((p) => p.slug === inicial) ? inicial! : PRODUCTOS[0].slug);
   const [edicion, setEdicion] = useState<string | null>(edicionInicial ?? null);
   const [nivel, setNivel] = useState<string | null>(nivelInicial ?? null);
-  const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); };
   const [periodo, setPeriodo] = useState<Periodo>("mensual");
   const [moneda, setMoneda] = useState<"usd" | "dop">("dop");
   const [n, setN] = useState(1);
+  const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); setNivel(null); setPeriodo("mensual"); setN(1); };
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -45,6 +45,8 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const plan = periodo === "unico" ? null : t.planes[periodo];
   const edicionId = t.edicion?.id ?? null;
   const nivelId = t.nivel?.id ?? null;
+  // Solo las formas de pago que el sistema ofrece (Prezcio no tiene pago único)
+  const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
   const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
   const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
@@ -113,7 +115,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
                   <button key={x.id} type="button" aria-pressed={activo} onClick={() => setNivel(x.id)}
                     style={{ textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6, background: activo ? "rgba(96,165,250,.10)" : "transparent", border: `1.5px solid ${activo ? p.color : "var(--borde)"}`, color: "inherit", font: "inherit" }}>
                     <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 16, color: activo ? p.color : "#fff" }}>{x.nombre}</span>
-                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "Por definir"}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "A medida"}</span>
                     <span style={{ fontSize: 13, lineHeight: 1.4 }} className="suave">{x.incluye}</span>
                   </button>
                 );
@@ -121,19 +123,19 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
             </div>
           </Paso>
         )}
-        <Paso n={`${k + 2}. Forma de pago de la licencia`}><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>
+        <Paso n={`${k + 2}. Forma de pago de la licencia`}><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={periodos} /></Paso>
         <Paso n={`${k + 3}. Moneda`}>
           <Seg etiqueta="Moneda" valor={moneda} cambiar={setMoneda} opciones={[{ id: "dop", nombre: "RD$ Pesos" }, { id: "usd", nombre: "US$ Dólares" }]} />
           <p style={{ margin: 0, fontSize: 14 }} className="suave">PayPal no cobra en pesos: se cobra el equivalente en dólares a RD$ {TASA} por US$. Tu banco lo convierte a pesos en tu estado de cuenta.</p>
         </Paso>
-        <Paso n={`${k + 4}. Sucursales`}>
+        {!p.porNegocio && <Paso n={`${k + 4}. Sucursales`}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
             <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Quitar una sucursal" onClick={() => setN(Math.max(1, n - 1))}>−</button>
             <output aria-live="polite" style={{ minWidth: 40, textAlign: "center", fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24 }}>{n}</output>
             <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Agregar una sucursal" onClick={() => setN(Math.min(50, n + 1))}>+</button>
             <span style={{ fontSize: 14 }} className="suave">la licencia se cobra por sucursal</span>
           </div>
-        </Paso>
+        </Paso>}
         <div style={{ border: "1px solid var(--borde)", borderRadius: 18, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 8, fontSize: 15, color: "var(--texto-2)" }}>
           <p style={{ margin: 0 }}><b style={{ color: "#fff" }}>Después del pago</b></p>
           <p style={{ margin: 0 }}>Recibes por correo la activación de tu licencia y tu factura electrónica (e-CF).</p>
@@ -149,7 +151,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
           <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22, lineHeight: 1.15, color: p.color }}>{t.nombre}</p>
         </div>
         <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
-        <Linea a="Sucursales" b={`× ${n}`} />
+        {!p.porNegocio && <Linea a="Sucursales" b={`× ${n}`} />}
         <div style={{ borderTop: "1px solid #2a3345", paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
           <span style={{ fontSize: 15, color: "var(--texto-2)" }}>Total {per.nota}</span>
           <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22 }}>{precio != null ? fmt(precio * n) : "—"}</span>
@@ -159,7 +161,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
         {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <button type="button" className="btn" disabled style={{ background: "var(--paypal)", color: "#111", opacity: 0.55, cursor: "not-allowed" }}>Pagar con PayPal</button>
-            <p style={{ margin: 0, fontSize: 13 }} className="suave">La compra en línea de este plan estará disponible muy pronto. Mientras, <a href="/#contacto">escríbenos</a>.</p>
+            <p style={{ margin: 0, fontSize: 13 }} className="suave">{precio == null && t.nivel ? <>Este plan se cotiza a tu medida. <a href="/#contacto">Escríbenos</a>.</> : <>La compra en línea de este plan estará disponible muy pronto. Mientras, <a href="/#contacto">escríbenos</a>.</>}</p>
           </div>
         )}
         {estado && <p role="status" style={{ margin: 0, fontSize: 14, color: estado.tipo === "ok" ? "#34C77B" : "#FF8A80" }}>{estado.texto}</p>}

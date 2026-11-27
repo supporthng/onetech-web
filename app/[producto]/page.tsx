@@ -80,13 +80,13 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         const filas = (p.ediciones ?? [{ id: "", nombre: p.nombre, niveles: p.niveles, precios: p.precios }]).filter((e) => e.niveles);
         if (!filas.length) return null;
         const niv = filas[0].niveles!;
-        const rd = (v: number | null) => (v == null ? "—" : `RD$ ${v.toLocaleString("es-DO")}`);
+        const rd = (v: number | null) => (v == null ? "A medida" : `RD$ ${v.toLocaleString("es-DO")}`);
         return (
           <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="precios">
             <div className="contenedor">
               <div className="cabeza-seccion">
                 <div><p className="ceja">Precios</p><h2 className="h2">Elige el nivel que necesitas.</h2></div>
-                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian {p.slug === "fumipos" ? "los equipos" : p.slug === "prezcio" ? "los verificadores" : "las cajas"} y el soporte.</p>
+                <p>{p.porNegocio ? "Precio mensual por negocio. Todas las funciones vienen en todos los planes; cambian los lectores, las sucursales y los usuarios incluidos." : `Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian ${p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.`}</p>
               </div>
               <div className="rejilla" style={{ marginBottom: 24 }}>
                 {niv.map((n) => (
@@ -118,7 +118,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
                   </tbody>
                 </table>
               </div>
-              <p style={{ margin: "16px 0 0", fontSize: 14 }} className="suave">Pago anual: 2 meses gratis. También hay licencia de pago único con el primer año de soporte incluido; luego {rd(SOPORTE_ANUAL)} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.</p>
+              <p style={{ margin: "16px 0 0", fontSize: 14 }} className="suave">{p.notaPrecios ?? `Pago anual: 2 meses gratis. También hay licencia de pago único con el primer año de soporte incluido; luego ${rd(SOPORTE_ANUAL)} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.`}</p>
             </div>
           </section>
         );
