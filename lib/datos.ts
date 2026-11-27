@@ -52,6 +52,12 @@ const NIVELES_FUMIPOS: [string, string, string] = [
   "Equipos sin límite · soporte prioritario y capacitación de tu personal",
 ];
 
+const NIVELES_PREZCIO: [string, string, string] = [
+  "Hasta 3 verificadores · soporte por WhatsApp y correo en horario laboral",
+  "Hasta 10 verificadores · soporte prioritario",
+  "Verificadores sin límite · soporte prioritario y capacitación de tu personal",
+];
+
 /** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 10 meses. */
 function niveles(mensual: number, unico: number, textos: [string, string, string]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
   const nivel = (id: string, nombre: string, f: number, incluye: string): Nivel => {
@@ -176,8 +182,7 @@ export const PRODUCTOS: Producto[] = [
       "Equipos y sucursales controlados desde un solo panel",
     ],
     dominio: "prezcio.app",
-    precios: { mensual: 690, anual: 6900, unico: 17900 },
-    planes: { mensual: null, anual: null },
+    ...niveles(690, 17900, NIVELES_PREZCIO),
   },
 ];
 

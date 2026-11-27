@@ -82,11 +82,11 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         const niv = filas[0].niveles!;
         const rd = (v: number | null) => (v == null ? "—" : `RD$ ${v.toLocaleString("es-DO")}`);
         return (
-          <section className="seccion seccion-alt" id="precios">
+          <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="precios">
             <div className="contenedor">
               <div className="cabeza-seccion">
                 <div><p className="ceja">Precios</p><h2 className="h2">Elige el nivel que necesitas.</h2></div>
-                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian {p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.</p>
+                <p>Precio mensual por sucursal. Todas las funciones vienen en todos los niveles; cambian {p.slug === "fumipos" ? "los equipos" : p.slug === "prezcio" ? "los verificadores" : "las cajas"} y el soporte.</p>
               </div>
               <div className="rejilla" style={{ marginBottom: 24 }}>
                 {niv.map((n) => (
@@ -124,7 +124,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         );
       })()}
 
-      <section className="seccion" id="contacto">
+      <section className={p.ramas ? "seccion" : "seccion seccion-alt"} id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>
