@@ -1,5 +1,5 @@
 import "server-only";
-import { PRODUCTOS, tarifa, type Periodo } from "./datos";
+import { PRODUCTOS, aUSD, tarifa, type Periodo } from "./datos";
 
 const BASE = process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
@@ -24,7 +24,7 @@ export function calcular(slug: string, edicion: string | null, periodo: Periodo,
   const precio = t.precios[periodo];
   if (precio == null) return null;
   const n = Math.max(1, Math.min(50, Math.floor(sucursales)));
-  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", n, total: (precio * n).toFixed(2) };
+  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", n, total: aUSD(precio * n).toFixed(2) };
 }
 
 export async function crearOrden(slug: string, edicion: string | null, sucursales: number) {

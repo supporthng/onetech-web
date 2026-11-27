@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CampoPixeles, Franja, Icono } from "@/components/ui";
 import Contacto from "@/components/Contacto";
-import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS } from "@/lib/datos";
+import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS, desde } from "@/lib/datos";
 
 export default function Inicio() {
   return (
@@ -72,7 +72,8 @@ export default function Inicio() {
                     ))}
                   </div>
                 )}
-                <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 8 }}>
+                {desde(p) && <p style={{ margin: "auto 0 0", paddingTop: 8, fontSize: 14, fontWeight: 600, color: p.color }}>{desde(p)}</p>}
+                <div style={{ marginTop: desde(p) ? 0 : "auto", display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 8 }}>
                   <Link href={`/${p.slug}`} className="btn btn-borde" style={{ borderColor: p.color, color: p.color }}>Ver {p.nombre}</Link>
                   <Link href={`/comprar?p=${p.slug}`} className="btn btn-azul">Comprar</Link>
                 </div>

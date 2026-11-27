@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { CampoPixeles } from "@/components/ui";
 import Contacto from "@/components/Contacto";
-import { PRODUCTOS, producto } from "@/lib/datos";
+import { PRODUCTOS, desde, producto } from "@/lib/datos";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -32,6 +32,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             </div>
             <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(20px, 2.4vw, 26px)", lineHeight: 1.15 }}>{p.titulo}</p>
             <p className="lead">{p.para}</p>
+            {desde(p) && <p style={{ margin: 0, fontSize: 15, fontWeight: 600, color: p.color }}>{desde(p)}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
               <Link href={`/comprar?p=${p.slug}`} className="btn" style={{ background: p.color, color: p.paleta[0] }}>Comprar {p.nombre}</Link>
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>

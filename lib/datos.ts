@@ -27,7 +27,8 @@ export type Edicion = {
   planes: { mensual: string | null; anual: string | null };
 };
 
-const SIN_PRECIO = () => ({ precios: { mensual: null, anual: null, unico: null }, planes: { mensual: null, anual: null } });
+/** Precio en RD$ por sucursal: mensual, anual y pago único. Los planes de PayPal se agregan cuando existan. */
+const P = (mensual: number, anual: number, unico: number) => ({ precios: { mensual, anual, unico }, planes: { mensual: null, anual: null } });
 
 export type Producto = {
   slug: "factpos" | "fumipos" | "prezcio";
@@ -45,7 +46,7 @@ export type Producto = {
   ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string; edicion?: string }[] };
   /** Ediciones con precio propio. Si existen, el precio y el plan salen de la edición elegida. */
   ediciones?: Edicion[];
-  /** Precio en US$ por sucursal. null = por definir (no se puede comprar todavía). */
+  /** Precio en RD$ por sucursal. null = por definir (no se puede comprar todavía). */
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
   planes: { mensual: string | null; anual: string | null };
@@ -80,14 +81,14 @@ export const PRODUCTOS: Producto[] = [
     },
     // Precio de cada edición en US$ por sucursal (null = por definir) y su plan de PayPal.
     ediciones: [
-      { id: "base", nombre: "FactPOS", ...SIN_PRECIO() },
-      { id: "farmacia", nombre: "FactPOS Farmacia", ...SIN_PRECIO() },
-      { id: "muebleria", nombre: "FactPOS Mueblería", ...SIN_PRECIO() },
-      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...SIN_PRECIO() },
-      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...SIN_PRECIO() },
+      { id: "base", nombre: "FactPOS", ...P(1790, 17900, 41900) },
+      { id: "farmacia", nombre: "FactPOS Farmacia", ...P(2690, 26900, 59900) },
+      { id: "muebleria", nombre: "FactPOS Mueblería", ...P(2390, 23900, 53900) },
+      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...P(2990, 29900, 65900) },
+      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...P(2090, 20900, 47900) },
     ],
     dominio: "factpos.app",
-    precios: { mensual: null, anual: null, unico: null },
+    precios: { mensual: 1790, anual: 17900, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
   {
@@ -119,7 +120,7 @@ export const PRODUCTOS: Producto[] = [
       ],
     },
     dominio: "fumipos.app",
-    precios: { mensual: null, anual: null, unico: null },
+    precios: { mensual: 2390, anual: 23900, unico: 53900 },
     planes: { mensual: null, anual: null },
   },
   {
@@ -138,13 +139,22 @@ export const PRODUCTOS: Producto[] = [
       "Equipos y sucursales controlados desde un solo panel",
     ],
     dominio: "prezcio.app",
-    precios: { mensual: null, anual: null, unico: null },
+    precios: { mensual: 690, anual: 6900, unico: 17900 },
     planes: { mensual: null, anual: null },
   },
 ];
 
-/** Tasa de referencia para mostrar precios en pesos. PayPal cobra en US$. null = no mostrar pesos. */
-export const TASA_DOP: number | null = null;
+/** Los precios se fijan en pesos. PayPal no cobra en RD$, así que se cobra el equivalente en US$ a esta tasa (RD$ por US$). */
+export const TASA = 60;
+/** Soporte y actualizaciones (DGII, e-CF) por año para licencias de pago único, en RD$. El primer año va incluido. */
+export const SOPORTE_ANUAL = 5990;
+export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;
+
+/** Precio mensual más bajo del sistema (entre sus ediciones), para mostrar "Desde RD$ …". */
+export function desde(p: Producto) {
+  const v = [p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual)].filter((x): x is number => x != null);
+  return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes por sucursal` : null;
+}
 
 export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PERIODOS, PRODUCTOS, TASA_DOP, tarifa, type Periodo } from "@/lib/datos";
+import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, tarifa, type Periodo } from "@/lib/datos";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
@@ -32,7 +32,7 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
   const [edicion, setEdicion] = useState<string | null>(edicionInicial ?? null);
   const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); };
   const [periodo, setPeriodo] = useState<Periodo>("mensual");
-  const [moneda, setMoneda] = useState<"usd" | "dop">("usd");
+  const [moneda, setMoneda] = useState<"usd" | "dop">("dop");
   const [n, setN] = useState(1);
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -45,7 +45,9 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
   const edicionId = t.edicion?.id ?? null;
   const k = p.ediciones ? 1 : 0;
   const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
-  const fmt = (usd: number) => moneda === "dop" && TASA_DOP ? `RD$ ${(usd * TASA_DOP).toLocaleString("es-DO", { maximumFractionDigits: 0 })}` : `US$ ${usd.toLocaleString("es-DO", { minimumFractionDigits: 2 })}`;
+  const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
+  const us = (v: number) => `US$ ${aUSD(v).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const fmt = (v: number) => (moneda === "dop" ? rd(v) : us(v));
 
   useEffect(() => {
     setEstado(null);
@@ -102,8 +104,8 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
         )}
         <Paso n={`${k + 2}. Forma de pago de la licencia`}><Seg etiqueta="Forma de pago" valor={periodo} cambiar={setPeriodo} opciones={PERIODOS} /></Paso>
         <Paso n={`${k + 3}. Moneda`}>
-          <Seg etiqueta="Moneda" valor={moneda} cambiar={setMoneda} opciones={[{ id: "usd", nombre: "USD" }, { id: "dop", nombre: "DOP" }]} />
-          {moneda === "dop" && <p style={{ margin: 0, fontSize: 14 }} className="suave">{TASA_DOP ? "Precio en pesos como referencia. PayPal cobra en US$." : "PayPal cobra en US$. Pronto mostraremos el precio de referencia en pesos."}</p>}
+          <Seg etiqueta="Moneda" valor={moneda} cambiar={setMoneda} opciones={[{ id: "dop", nombre: "RD$ Pesos" }, { id: "usd", nombre: "US$ Dólares" }]} />
+          <p style={{ margin: 0, fontSize: 14 }} className="suave">PayPal no cobra en pesos: se cobra el equivalente en dólares a RD$ {TASA} por US$. Tu banco lo convierte a pesos en tu estado de cuenta.</p>
         </Paso>
         <Paso n={`${k + 4}. Sucursales`}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
@@ -133,6 +135,8 @@ export default function Comprar({ inicial, edicionInicial }: { inicial?: string;
           <span style={{ fontSize: 15, color: "var(--texto-2)" }}>Total {per.nota}</span>
           <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22 }}>{precio != null ? fmt(precio * n) : "—"}</span>
         </div>
+        {precio != null && moneda === "dop" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Se cobra en PayPal: {us(precio * n)}</p>}
+        {periodo === "unico" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Incluye el primer año de soporte y actualizaciones de la DGII. Luego, {rd(SOPORTE_ANUAL)} al año por sucursal (opcional).</p>}
         {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <button type="button" className="btn" disabled style={{ background: "var(--paypal)", color: "#111", opacity: 0.55, cursor: "not-allowed" }}>Pagar con PayPal</button>
