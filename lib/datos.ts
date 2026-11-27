@@ -20,6 +20,8 @@ export const PERIODOS: { id: Periodo; nombre: string; nota: string }[] = [
   { id: "unico", nombre: "Pago único", nota: "un solo pago" },
 ];
 
+export type Extra = { id: string; nombre: string; texto: string; mensual: number; unidad: string; max: number };
+
 type Planes = { mensual: string | null; anual: string | null };
 
 /** Nivel de un plan (Básico, Pro, Empresarial): cambia límites y soporte, no las funciones. */
@@ -95,6 +97,8 @@ export type Producto = {
   niveles?: Nivel[];
   /** El precio es por negocio (el plan ya incluye sus sucursales), no por sucursal. */
   porNegocio?: boolean;
+  /** Servicios que se suman a cualquier plan (precio mensual en RD$ por unidad). */
+  extras?: Extra[];
   /** Nota bajo la tabla de precios; si falta, se usa la general. */
   notaPrecios?: string;
 };
@@ -191,11 +195,15 @@ export const PRODUCTOS: Producto[] = [
     planes: { mensual: null, anual: null },
     niveles: [
       nivelPrezcio("basico", "Básico", 1990, "Hasta 2 lectores · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
-      nivelPrezcio("negocio", "Negocio", 5000, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
-      nivelPrezcio("profesional", "Profesional", 9000, "8 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
+      nivelPrezcio("negocio", "Negocio", 3490, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
+      nivelPrezcio("profesional", "Profesional", 5990, "8 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
       nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 9 lectores o 6 sucursales: se cotiza a tu medida."),
     ],
-    notaPrecios: "Pago anual: 12 meses con 10% de descuento. Consulta desde el celular: RD$ 2,000 al mes por sucursal. Verificador todo en uno: RD$ 22,950 por equipo, pago único. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
+    extras: [
+      { id: "lector", nombre: "Lector adicional", texto: "Agrega lectores a tu plan sin cambiar de plan.", mensual: 750, unidad: "lector", max: 20 },
+      { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 2000, unidad: "sucursal", max: 20 },
+    ],
+    notaPrecios: "Pago anual: 12 meses con 10% de descuento. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
   },
 ];
 
@@ -203,6 +211,13 @@ export const PRODUCTOS: Producto[] = [
 export const TASA = 60;
 /** Soporte y actualizaciones (DGII, e-CF) por año para licencias de pago único, en RD$. El primer año va incluido. */
 export const SOPORTE_ANUAL = 5990;
+/** Precio de los extras elegidos para la forma de pago (anual: 10% de descuento si el precio es por negocio, si no 10 meses). */
+export function precioExtras(p: Producto, extras: Record<string, number> | null | undefined, periodo: Periodo) {
+  if (!p.extras || !extras || periodo === "unico") return 0;
+  const mes = p.extras.reduce((t, x) => t + x.mensual * Math.max(0, Math.min(x.max, Math.floor(Number(extras[x.id]) || 0))), 0);
+  return periodo === "anual" ? (p.porNegocio ? Math.round(mes * 12 * 0.9) : mes * 10) : mes;
+}
+
 export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;
 
 /** Precio mensual más bajo del sistema (entre sus ediciones), para mostrar "Desde RD$ …". */

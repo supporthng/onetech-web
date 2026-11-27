@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, tarifa, type Periodo } from "@/lib/datos";
+import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, precioExtras, tarifa, type Periodo } from "@/lib/datos";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
@@ -34,7 +34,8 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const [periodo, setPeriodo] = useState<Periodo>("mensual");
   const [moneda, setMoneda] = useState<"usd" | "dop">("dop");
   const [n, setN] = useState(1);
-  const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); setNivel(null); setPeriodo("mensual"); setN(1); };
+  const [extras, setExtras] = useState<Record<string, number>>({});
+  const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); setNivel(null); setPeriodo("mensual"); setN(1); setExtras({}); };
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const caja = useRef<HTMLDivElement>(null);
 
@@ -48,6 +49,9 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
   const sePuede = !!CLIENT_ID && precio != null;
+  const extrasMonto = precio != null ? precioExtras(p, extras, periodo) : 0;
+  const total = precio != null ? precio * n + extrasMonto : null;
+  const extrasClave = JSON.stringify(extras);
   const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
   const us = (v: number) => `US$ ${aUSD(v).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const fmt = (v: number) => (moneda === "dop" ? rd(v) : us(v));
@@ -83,17 +87,17 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
             ...comunes,
             createSubscription: async (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) => {
               // El plan de PayPal lo busca (o lo crea) el servidor con el precio de la web
-              const r = await fetch("/api/paypal/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, periodo }) });
+              const r = await fetch("/api/paypal/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, periodo, extras }) });
               const d = await r.json();
               if (!r.ok) { setEstado({ tipo: "error", texto: `PayPal: ${d.error ?? "no se pudo preparar el plan"}` }); throw new Error(d.error); }
-              return actions.subscription.create({ plan_id: d.id, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}` });
+              return actions.subscription.create({ plan_id: d.id, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}|${Object.entries(extras).filter(([, q]) => q > 0).map(([id, q]) => id + q).join(".")}`.slice(0, 127) });
             },
             onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
           });
       botones.render(el).catch(() => {});
     }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
     return () => { vivo = false; botones?.close().catch(() => {}); };
-  }, [slug, edicionId, nivelId, periodo, n, sePuede]);
+  }, [slug, edicionId, nivelId, periodo, n, sePuede, extrasClave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const Seg = <T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { id: T; nombre: string }[]; cambiar: (v: T) => void; etiqueta: string }) => (
     <div className="seg" role="group" aria-label={etiqueta}>
@@ -140,6 +144,29 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
             <span style={{ fontSize: 14 }} className="suave">la licencia se cobra por sucursal</span>
           </div>
         </Paso>}
+        {p.extras && periodo !== "unico" && (
+          <Paso n="Servicios adicionales (opcional)">
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {p.extras.map((x) => {
+                const q = extras[x.id] ?? 0;
+                const poner = (v: number) => setExtras({ ...extras, [x.id]: Math.max(0, Math.min(x.max, v)) });
+                return (
+                  <div key={x.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 14, justifyContent: "space-between", border: `1px solid ${q ? p.color : "var(--borde)"}`, borderRadius: 14, padding: "14px 16px" }}>
+                    <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                      <b>{x.nombre}</b> <span style={{ color: p.color, fontWeight: 600, fontSize: 14 }}>RD$ {x.mensual.toLocaleString("es-DO")} al mes por {x.unidad}</span>
+                      <p style={{ margin: "4px 0 0", fontSize: 13 }} className="suave">{x.texto}</p>
+                    </div>
+                    <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+                      <button type="button" className="btn btn-borde" style={{ width: 40, minHeight: 40, padding: 0 }} aria-label={`Quitar ${x.nombre}`} onClick={() => poner(q - 1)}>−</button>
+                      <output aria-live="polite" style={{ minWidth: 24, textAlign: "center", fontFamily: "var(--sora)", fontWeight: 800, fontSize: 20 }}>{q}</output>
+                      <button type="button" className="btn btn-borde" style={{ width: 40, minHeight: 40, padding: 0 }} aria-label={`Agregar ${x.nombre}`} onClick={() => poner(q + 1)}>+</button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Paso>
+        )}
         <div style={{ border: "1px solid var(--borde)", borderRadius: 18, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 8, fontSize: 15, color: "var(--texto-2)" }}>
           <p style={{ margin: 0 }}><b style={{ color: "#fff" }}>Después del pago</b></p>
           <p style={{ margin: 0 }}>Recibes por correo la activación de tu licencia y tu factura electrónica (e-CF).</p>
@@ -156,11 +183,14 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
         </div>
         <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
         {!p.porNegocio && <Linea a="Sucursales" b={`× ${n}`} />}
+        {periodo !== "unico" && p.extras?.filter((x) => (extras[x.id] ?? 0) > 0).map((x) => (
+          <Linea key={x.id} a={`${x.nombre} × ${extras[x.id]}`} b={fmt(precioExtras(p, { [x.id]: extras[x.id] }, periodo))} />
+        ))}
         <div style={{ borderTop: "1px solid #2a3345", paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
           <span style={{ fontSize: 15, color: "var(--texto-2)" }}>Total {per.nota}</span>
-          <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22 }}>{precio != null ? fmt(precio * n) : "—"}</span>
+          <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 22 }}>{total != null ? fmt(total) : "—"}</span>
         </div>
-        {precio != null && moneda === "dop" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Se cobra en PayPal: {us(precio * n)}</p>}
+        {precio != null && moneda === "dop" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Se cobra en PayPal: {us(total ?? 0)}</p>}
         {periodo === "unico" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Incluye el primer año de soporte y actualizaciones de la DGII. Luego, {rd(SOPORTE_ANUAL)} al año por sucursal (opcional).</p>}
         {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>

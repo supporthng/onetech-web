@@ -1,5 +1,5 @@
 import "server-only";
-import { PRODUCTOS, aUSD, tarifa, type Periodo } from "./datos";
+import { PRODUCTOS, aUSD, precioExtras, tarifa, type Periodo } from "./datos";
 
 const BASE = process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
@@ -17,14 +17,18 @@ async function token(): Promise<string> {
 }
 
 /** El precio sale siempre del servidor, nunca del navegador. */
-export function calcular(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number) {
+export function calcular(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras?: Record<string, number> | null) {
   const p = PRODUCTOS.find((x) => x.slug === slug);
   if (!p) return null;
   const t = tarifa(p, edicion, nivel);
   const precio = t.precios[periodo];
   if (precio == null) return null;
   const n = p.porNegocio ? 1 : Math.max(1, Math.min(50, Math.floor(sucursales)));
-  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", nivel: t.nivel?.id ?? "", n, total: aUSD(precio * n).toFixed(2) };
+  const ex = precioExtras(p, extras, periodo);
+  const extrasTxt = periodo === "unico" ? "" : (p.extras ?? [])
+    .map((x) => [x.id, Math.max(0, Math.min(x.max, Math.floor(Number(extras?.[x.id]) || 0)))] as const)
+    .filter(([, q]) => q > 0).map(([id, q]) => `${id}${q}`).join(".");
+  return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", nivel: t.nivel?.id ?? "", n, extras: extrasTxt, total: aUSD(precio * n + ex).toFixed(2) };
 }
 
 /** GET/POST a la API de PayPal con el token del servidor. */
@@ -50,13 +54,13 @@ const planes = new Map<string, string>();
  * Se crea solo la primera vez y después se reutiliza: se busca por su nombre, que incluye el precio.
  * Si se cambia un precio en lib/datos.ts, se crea un plan nuevo con el precio nuevo.
  */
-export async function planSuscripcion(slug: string, edicion: string | null, nivel: string | null, periodo: "mensual" | "anual") {
-  const c = calcular(slug, edicion, nivel, periodo, 1);
+export async function planSuscripcion(slug: string, edicion: string | null, nivel: string | null, periodo: "mensual" | "anual", extras?: Record<string, number> | null) {
+  const c = calcular(slug, edicion, nivel, periodo, 1, extras);
   if (!c) throw new Error("Este plan todavía no tiene precio.");
   const fijo = tarifa(c.producto, edicion, nivel).planes[periodo]; // plan puesto a mano en lib/datos.ts
-  if (fijo) return fijo;
-  const nombre = `${c.nombre} · ${periodo} · US$ ${c.total}`.slice(0, 127);
-  const clave = `${slug}|${c.edicion}|${c.nivel}|${periodo}|${c.total}`;
+  if (fijo && !c.extras) return fijo;
+  const nombre = `${c.nombre}${c.extras ? ` + ${c.extras}` : ""} · ${periodo} · US$ ${c.total}`.slice(0, 127);
+  const clave = `${slug}|${c.edicion}|${c.nivel}|${c.extras}|${periodo}|${c.total}`;
   if (planes.has(clave)) return planes.get(clave)!;
 
   // Producto de catálogo del sistema (uno por sistema)

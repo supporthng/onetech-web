@@ -174,3 +174,8 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
   .ventajas .contenedor { grid-template-columns: 1fr 1fr; }
   .ventajas b { font-size: 18px; }
 }
+
+.extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.extra { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--c) 45%, var(--borde)); background: color-mix(in srgb, var(--c) 5%, var(--tarjeta)); }
+.precio-extra { flex: none; font-family: var(--sora); font-weight: 800; color: var(--c); font-size: 18px; white-space: nowrap; }
+.precio-extra small { font-family: var(--plex); font-weight: 500; font-size: 12px; color: var(--texto-3); }

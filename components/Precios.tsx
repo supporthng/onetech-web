@@ -61,6 +61,20 @@ export default function Precios({ p }: { p: Producto }) {
           );
         })}
       </div>
+
+      {p.extras && (
+        <div className="extras" style={{ ["--c" as string]: p.color }}>
+          {p.extras.map((x) => (
+            <div key={x.id} className="extra">
+              <div style={{ minWidth: 0 }}>
+                <b>{x.nombre}</b>
+                <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>{x.texto}</p>
+              </div>
+              <span className="precio-extra">+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
