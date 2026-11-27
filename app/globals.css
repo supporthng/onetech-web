@@ -154,8 +154,8 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .plan.dest { border: 1.5px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, var(--tarjeta)), var(--tarjeta) 60%);
   box-shadow: 0 20px 60px color-mix(in srgb, var(--c) 18%, transparent); }
 .plan .insignia { position: absolute; top: -12px; left: 24px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-.plan .monto { display: flex; align-items: baseline; gap: 6px; margin-top: 4px; }
-.plan .monto b { font-family: var(--sora); font-weight: 800; font-size: 34px; letter-spacing: -0.02em; }
+.plan .monto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 4px; }
+.plan .monto b { font-family: var(--sora); font-weight: 800; font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -0.02em; white-space: nowrap; }
 .plan .monto span { color: var(--texto-3); font-size: 14px; }
 .plan ul { list-style: none; margin: 8px 0 16px; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 14px; color: var(--texto-2); flex: 1; }
 .plan li { display: flex; gap: 10px; }
