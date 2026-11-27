@@ -65,6 +65,13 @@ export default function Inicio() {
                 <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{p.titulo}</p>
                 <p style={{ margin: 0, fontSize: 15 }} className="suave">{p.para}</p>
                 <ul className="lista">{p.funciones.map((f) => <li key={f}>{f}</li>)}</ul>
+                {p.ramas && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingTop: 4 }}>
+                    {p.ramas.items.slice(p.slug === "factpos" ? 1 : 0).map((r) => (
+                      <span key={r.nombre} style={{ fontSize: 12, color: "var(--texto-2)", border: "1px solid #2a3345", borderRadius: 999, padding: "3px 10px" }}>{r.nombre.replace("FactPOS ", "")}</span>
+                    ))}
+                  </div>
+                )}
                 <div style={{ marginTop: "auto", display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 8 }}>
                   <Link href={`/${p.slug}`} className="btn btn-borde" style={{ borderColor: p.color, color: p.color }}>Ver {p.nombre}</Link>
                   <Link href={`/comprar?p=${p.slug}`} className="btn btn-azul">Comprar</Link>

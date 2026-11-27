@@ -44,7 +44,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       <section className="seccion seccion-alt">
         <div className="contenedor">
           <div className="cabeza-seccion"><div><p className="ceja">Qué incluye</p><h2 className="h2">Lo que hace {p.nombre}.</h2></div></div>
-          <div className="fila">
+          <div className="rejilla">
             {p.funciones.map((f, i) => (
               <div key={f} className="tarjeta" style={{ padding: 26, ["--c" as string]: p.color }}>
                 <span style={{ fontFamily: "var(--mono)", fontSize: 13, letterSpacing: "0.2em", color: p.color }}>{String(i + 1).padStart(2, "0")}</span>
@@ -55,7 +55,26 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </div>
       </section>
 
-      <section className="seccion" id="contacto">
+      {p.ramas && (
+        <section className="seccion">
+          <div className="contenedor">
+            <div className="cabeza-seccion">
+              <div><p className="ceja">Para tu tipo de negocio</p><h2 className="h2">{p.ramas.titulo}</h2></div>
+              <p>{p.ramas.nota}</p>
+            </div>
+            <div className="rejilla">
+              {p.ramas.items.map((r) => (
+                <div key={r.nombre} className="tarjeta" style={{ padding: 24, gap: 8, borderTop: `3px solid ${p.color}` }}>
+                  <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}</h3>
+                  <p style={{ margin: 0, fontSize: 14 }} className="suave">{r.texto}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>

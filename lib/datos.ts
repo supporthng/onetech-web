@@ -32,6 +32,8 @@ export type Producto = {
   para: string;
   funciones: string[];
   dominio: string;
+  /** Ediciones o tipos de negocio que el sistema maneja (tomado de su código). */
+  ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string }[] };
   /** Precio en US$ por sucursal. null = por definir (no se puede comprar todavía). */
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
@@ -46,7 +48,7 @@ export const PRODUCTOS: Producto[] = [
     logo: "/productos/factpos.svg",
     paleta: ["#0E1B26", "#2DD4BF", "#60A5FA", "#A3E635", "#FBBF24"],
     titulo: "Punto de venta y gestión",
-    para: "Para supermercados, colmados, licoreras y tiendas de abarrotes.",
+    para: "Para supermercados, colmados, licorerías y abarrotes, con ediciones para farmacias, mueblerías, bares y restaurantes, y autolavados.",
     funciones: [
       "Cajas rápidas con ofertas, cupones, precios por cliente y ventas en pausa",
       "Facturación electrónica e-CF firmada en la sucursal, con padrón de la DGII",
@@ -54,6 +56,17 @@ export const PRODUCTOS: Producto[] = [
       "Cuadre de caja con conteo ciego, retiros, gastos y cuentas por cobrar",
       "Sigue vendiendo sin internet y sincroniza con la administración central",
     ],
+    ramas: {
+      titulo: "Ediciones de FactPOS",
+      nota: "Un solo sistema y un solo instalador: la edición se activa con tu licencia y enciende las funciones de tu tipo de negocio.",
+      items: [
+        { nombre: "FactPOS", texto: "La base: abarrotes, supermercados, colmados, licorerías y comercios parecidos." },
+        { nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
+        { nombre: "FactPOS Mueblería", texto: "Venta a plazos, cobranza y entregas para mueblerías y tiendas de electrodomésticos." },
+        { nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
+        { nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
+      ],
+    },
     dominio: "factpos.app",
     precios: { mensual: null, anual: null, unico: null },
     planes: { mensual: null, anual: null },
@@ -73,6 +86,19 @@ export const PRODUCTOS: Producto[] = [
       "Equipos de clientes, órdenes de taller, proyectos y garantías",
       "Inventario, compras, flotilla, reportes y DGII 606, 607 y 608",
     ],
+    ramas: {
+      titulo: "Tipos de negocio de FumiPOS",
+      nota: "Al configurar tu empresa eliges el tipo de negocio y FumiPOS adapta sus documentos: constancia o reporte de servicio, conduce u orden de trabajo.",
+      items: [
+        { nombre: "Fumigación y control de plagas", texto: "Constancias de servicio, frecuencias y garantías." },
+        { nombre: "Mantenimiento de equipos", texto: "Plantas eléctricas, aires acondicionados, ascensores y más." },
+        { nombre: "Limpieza y desinfección", texto: "Servicios recurrentes por cliente y sucursal." },
+        { nombre: "Instalaciones", texto: "Cámaras, alarmas, redes, aires y cercos eléctricos." },
+        { nombre: "Servicio a vehículos", texto: "Lavado a domicilio, mecánica y polarizado." },
+        { nombre: "Taller mecánico", texto: "Reparación de vehículos en el local, con órdenes de taller." },
+        { nombre: "Otros servicios en sitio", texto: "Cualquier negocio que envía técnicos a casa del cliente." },
+      ],
+    },
     dominio: "fumipos.app",
     precios: { mensual: null, anual: null, unico: null },
     planes: { mensual: null, anual: null },
