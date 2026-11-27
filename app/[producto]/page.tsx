@@ -20,16 +20,20 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
   if (!p) notFound();
   return (
     <>
-      <section className="portada">
-        <CampoPixeles ancho={560} alto={460} />
+      <section className="portada" style={{ borderTop: `4px solid ${p.paleta[1]}` }}>
+        <CampoPixeles ancho={560} alto={460} colores={[p.paleta[2], p.paleta[1]]} />
         <div className="contenedor">
           <div className="texto" style={{ position: "relative", display: "flex", flexDirection: "column", gap: 22, maxWidth: 760 }}>
             <p className="ceja">Software by Onetech</p>
-            <h1 className="h1" style={{ color: p.color }}>{p.nombre}</h1>
+            <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.logo} alt="" width={88} height={88} style={{ borderRadius: 22, flex: "none" }} />
+              <h1 className="h1" style={{ color: p.color }}>{p.nombre}</h1>
+            </div>
             <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: "clamp(20px, 2.4vw, 26px)", lineHeight: 1.15 }}>{p.titulo}</p>
             <p className="lead">{p.para}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8 }}>
-              <Link href={`/comprar?p=${p.slug}`} className="btn btn-azul">Comprar {p.nombre}</Link>
+              <Link href={`/comprar?p=${p.slug}`} className="btn" style={{ background: p.color, color: p.paleta[0] }}>Comprar {p.nombre}</Link>
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
               <a href={`https://${p.dominio}`} className="btn btn-borde">{p.dominio} ↗</a>
             </div>

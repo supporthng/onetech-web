@@ -112,7 +112,11 @@ export default function Comprar({ inicial }: { inicial?: string }) {
 
       <aside className="tarjeta" style={{ flex: "1 1 340px", minWidth: 0, padding: 28, gap: 16 }}>
         <p className="ceja" style={{ fontSize: 12 }}>Resumen</p>
-        <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24, color: p.color }}>{p.nombre}</p>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.logo} alt="" width={40} height={40} style={{ borderRadius: 11 }} />
+          <p style={{ margin: 0, fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24, color: p.color }}>{p.nombre}</p>
+        </div>
         <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
         <Linea a="Sucursales" b={`× ${n}`} />
         <div style={{ borderTop: "1px solid #2a3345", paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>

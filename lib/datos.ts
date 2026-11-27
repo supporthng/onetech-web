@@ -24,6 +24,10 @@ export type Producto = {
   slug: "factpos" | "fumipos" | "prezcio";
   nombre: string;
   color: string;
+  /** Logo tomado del repositorio de cada sistema. */
+  logo: string;
+  /** Colores de la marca del sistema, tal como están en su código. */
+  paleta: string[];
   titulo: string;
   para: string;
   funciones: string[];
@@ -38,7 +42,9 @@ export const PRODUCTOS: Producto[] = [
   {
     slug: "factpos",
     nombre: "FactPOS",
-    color: "#5B8CFF",
+    color: "#60A5FA",
+    logo: "/productos/factpos.svg",
+    paleta: ["#0E1B26", "#2DD4BF", "#60A5FA", "#A3E635", "#FBBF24"],
     titulo: "Punto de venta y gestión",
     para: "Para supermercados, colmados, licoreras y tiendas de abarrotes.",
     funciones: [
@@ -55,7 +61,9 @@ export const PRODUCTOS: Producto[] = [
   {
     slug: "fumipos",
     nombre: "FumiPOS",
-    color: "#34C77B",
+    color: "#5EEAD4",
+    logo: "/productos/fumipos.svg",
+    paleta: ["#0B2530", "#5EEAD4", "#2DD4BF", "#0F766E"],
     titulo: "Gestión para empresas de servicios",
     para: "Fumigación, mantenimiento de equipos, limpieza, instalaciones, servicio a vehículos y talleres.",
     funciones: [
@@ -72,7 +80,9 @@ export const PRODUCTOS: Producto[] = [
   {
     slug: "prezcio",
     nombre: "Prezcio",
-    color: "#FF8A4C",
+    color: "#FFD23F",
+    logo: "/productos/prezcio.svg",
+    paleta: ["#0B1F33", "#1D4470", "#FFD23F", "#FFB81C"],
     titulo: "Verificadores de precios",
     para: "Para tiendas y supermercados, por suscripción con 30 días de prueba.",
     funciones: [

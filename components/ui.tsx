@@ -7,7 +7,7 @@ export function Logo({ alto = 28 }: { alto?: number }) {
 }
 
 /** Campo de píxeles de la marca, siempre igual (sin azar). */
-export function CampoPixeles({ ancho, alto, celda = 30, alcance = 0.42 }: { ancho: number; alto: number; celda?: number; alcance?: number }) {
+export function CampoPixeles({ ancho, alto, celda = 30, alcance = 0.42, colores = ["#3D7BFF", "#8DB8FF"] }: { ancho: number; alto: number; celda?: number; alcance?: number; colores?: [string, string] }) {
   const R = alcance * Math.hypot(ancho, alto);
   const rects: { x: number; y: number; s: number; c: string }[] = [];
   for (let i = 0; i <= ancho / celda; i++) {
@@ -17,13 +17,23 @@ export function CampoPixeles({ ancho, alto, celda = 30, alcance = 0.42 }: { anch
       if (d > 1) continue;
       const h = (((i * 73856093) ^ (j * 19349663) ^ 7) >>> 0) % 1000 / 1000;
       if (h > Math.pow(1 - d, 1.6) * 0.9) continue;
-      rects.push({ x, y, s: celda * (0.3 + 0.5 * (1 - d)), c: h < 0.35 ? "#3D7BFF" : "#8DB8FF" });
+      rects.push({ x, y, s: celda * (0.3 + 0.5 * (1 - d)), c: h < 0.35 ? colores[0] : colores[1] });
     }
   }
   return (
     <svg className="campo" width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden="true">
       {rects.map((r) => <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.s} height={r.s} fill={r.c} />)}
     </svg>
+  );
+}
+
+/** Franja con los colores de la marca de cada sistema. */
+export function Franja({ colores }: { colores: string[] }) {
+  const vivos = colores.slice(1);
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: 0, height: 4, display: "flex" }}>
+      {vivos.map((c) => <span key={c} style={{ flex: 1, background: c }} />)}
+    </div>
   );
 }
 

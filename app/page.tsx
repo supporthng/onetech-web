@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CampoPixeles, Icono } from "@/components/ui";
+import { CampoPixeles, Franja, Icono } from "@/components/ui";
 import Contacto from "@/components/Contacto";
 import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS } from "@/lib/datos";
 
@@ -52,9 +52,14 @@ export default function Inicio() {
           </div>
           <div className="fila">
             {PRODUCTOS.map((p) => (
-              <article key={p.slug} className="tarjeta" style={{ ["--c" as string]: p.color }}>
+              <article key={p.slug} className="tarjeta" style={{ ["--c" as string]: p.color, position: "relative", overflow: "hidden" }}>
+                <Franja colores={p.paleta} />
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                  <h3 className="h3" style={{ fontSize: 24, color: p.color }}>{p.nombre}</h3>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.logo} alt="" width={44} height={44} style={{ borderRadius: 12 }} />
+                    <h3 className="h3" style={{ fontSize: 24, color: p.color }}>{p.nombre}</h3>
+                  </div>
                   <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.14em", color: "var(--azul-claro)", border: "1px solid #2a3550", borderRadius: 999, padding: "5px 10px" }}>BY ONETECH</span>
                 </div>
                 <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{p.titulo}</p>
