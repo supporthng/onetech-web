@@ -185,3 +185,4 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .plan .todos li::before { background-color: transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 .plan .todos li:first-child { color: var(--texto); font-weight: 600; }
 .incluye-titulo { margin: 8px 0 2px; padding-top: 12px; border-top: 1px solid var(--borde); font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--texto-3); }
+.rejilla.carga { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }

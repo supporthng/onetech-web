@@ -74,6 +74,30 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </div>
       </section>
 
+      {p.cargaPrecios && (
+        <section className="seccion seccion-alt" id="carga">
+          <div className="contenedor">
+            <div className="cabeza-seccion">
+              <div><p className="ceja">Carga de precios</p><h2 className="h2">Tus precios, desde donde ya los tienes.</h2></div>
+              <p>Elige una forma o combínalas por sucursal. Los verificadores reciben los cambios solos y, si se cae el internet, siguen con los últimos precios.</p>
+            </div>
+            <div className="rejilla carga">
+              {p.cargaPrecios.map((m, i) => {
+                const c = vivos[i % vivos.length];
+                return (
+                  <div key={m.titulo} className="tarjeta funcion" style={{ ["--c" as string]: c }}>
+                    <span className="icono-color"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{CARGA[m.icono]}</svg></span>
+                    <h3 className="h3" style={{ fontSize: 18 }}>{m.titulo}</h3>
+                    <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }} className="suave">{m.texto}</p>
+                    <p style={{ margin: "auto 0 0", paddingTop: 8, fontSize: 13, fontWeight: 600, color: c }}>{m.nota}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {p.ramas && (
         <section className="seccion seccion-alt">
           <div className="contenedor">
@@ -99,7 +123,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       )}
 
       {(p.niveles || p.ediciones?.some((e) => e.niveles)) && (
-        <section className={p.ramas ? "seccion" : "seccion seccion-alt"} id="precios">
+        <section className={p.ramas || p.cargaPrecios ? "seccion" : "seccion seccion-alt"} id="precios">
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Precios</p><h2 className="h2">Elige el plan que necesitas.</h2></div>
@@ -111,7 +135,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </section>
       )}
 
-      <section className={p.ramas ? "seccion seccion-alt" : "seccion"} id="contacto">
+      <section className={p.ramas || p.cargaPrecios ? "seccion seccion-alt" : "seccion"} id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>
@@ -151,6 +175,12 @@ const I = {
   etiqueta: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
   qr: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v7M14 20h3" /></>,
 };
+const CARGA = {
+  excel: <><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6" /><path d="M9 13l4 5M13 13l-4 5" /></>,
+  google: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M10 3v18" /></>,
+  conector: <><ellipse cx="12" cy="5" rx="7" ry="3" /><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5" /><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>,
+};
+
 const ICONOS: Record<Producto["slug"], React.ReactNode[]> = {
   factpos: [I.caja, I.factura, I.inventario, I.dinero, I.nube],
   fumipos: [I.ruta, I.telefono, I.factura, I.herramienta, I.grafica],

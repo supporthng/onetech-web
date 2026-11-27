@@ -97,6 +97,8 @@ export type Producto = {
   niveles?: Nivel[];
   /** El precio es por negocio (el plan ya incluye sus sucursales), no por sucursal. */
   porNegocio?: boolean;
+  /** Formas de cargar los precios (Prezcio). */
+  cargaPrecios?: { icono: "excel" | "google" | "conector"; titulo: string; texto: string; nota: string }[];
   /** Lo que traen todos los planes (se lista en cada tarjeta de precio). */
   incluyeTodos?: string[];
   /** Servicios que se suman a cualquier plan (precio mensual en RD$ por unidad). */
@@ -193,7 +195,12 @@ export const PRODUCTOS: Producto[] = [
       "Equipos y sucursales controlados desde un solo panel",
     ],
     dominio: "prezcio.app",
-    incluyeTodos: ["Administración desde el celular", "Precios al día desde tu sistema, Excel o Google Sheets", "Ofertas en pantalla por día y hora", "Funciona sin internet", "Usuarios con permisos por sucursal", "Reporte de productos consultados", "Actualizaciones y soporte"],
+    cargaPrecios: [
+      { icono: "excel", titulo: "Excel o CSV", texto: "Sube tu lista de precios en Excel (.xlsx) o CSV desde el panel. Eliges qué columna es el código, el nombre y el precio.", nota: "Cuando quieras · sin instalar nada" },
+      { icono: "google", titulo: "Google Sheets o Drive", texto: "Conecta una hoja de Google o un Excel guardado en Drive. Cambias el precio en la hoja y Prezcio lo toma solo.", nota: "Se actualiza solo cada 15 minutos" },
+      { icono: "conector", titulo: "Directo de tu sistema", texto: "El Conector de Prezcio lee los precios de la base de datos de tu sistema de facturación: SQL Server, MySQL o MariaDB, PostgreSQL y Firebird.", nota: "Automático · las claves de tu base no salen de tu PC" },
+    ],
+    incluyeTodos: ["Administración desde el celular", "Carga de precios por Excel, Google Sheets o directo de tu sistema", "Ofertas en pantalla por día y hora", "Funciona sin internet", "Usuarios con permisos por sucursal", "Reporte de productos consultados", "Actualizaciones y soporte"],
     // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
     porNegocio: true,
     precios: { mensual: 1990, anual: 21492, unico: null },
