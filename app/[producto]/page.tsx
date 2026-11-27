@@ -4,10 +4,12 @@ import type { Metadata } from "next";
 import { CampoPixeles } from "@/components/ui";
 import { Pantalla } from "@/components/Pantalla";
 import Precios from "@/components/Precios";
+import { PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
 import Contacto from "@/components/Contacto";
 import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto } from "@/lib/datos";
 
 export const dynamicParams = false;
+export const revalidate = 3600;
 export function generateStaticParams() {
   return PRODUCTOS.map((p) => ({ producto: p.slug }));
 }
@@ -24,6 +26,8 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
   const luz = (h: string) => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
   const vivos = p.paleta.slice(1).filter((c) => luz(c) > 0.45);
   const ventajas = VENTAJAS[p.slug];
+  const grupos = await descargas(p.slug);
+  const prueba = PRUEBA[p.slug];
   return (
     <>
       <section className="portada portada-producto" style={{ ["--c" as string]: p.color, ["--c1" as string]: p.paleta[1], ["--c2" as string]: p.paleta[2] ?? p.paleta[1] }}>
@@ -41,6 +45,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             <p className="lead">{p.para}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
               <a href="#precios" className="btn" style={{ background: p.color, color: p.paleta[0] }}>Ver planes y precios</a>
+              <a href="#descargas" className="btn btn-borde">Descargar prueba gratis</a>
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
             </div>
             {desde(p) && <p style={{ margin: 0, fontSize: 14 }} className="suave"><b style={{ color: p.color }}>{desde(p)}</b> · pago en línea con PayPal</p>}
@@ -57,6 +62,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </div>
       </div>
 
+      <div className="cuerpo-producto">
       <section className="seccion">
         <div className="contenedor">
           <div className="cabeza-seccion"><div><p className="ceja">Qué incluye</p><h2 className="h2">Lo que hace {p.nombre}.</h2></div></div>
@@ -75,7 +81,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       </section>
 
       {p.cargaPrecios && (
-        <section className="seccion seccion-alt" id="carga">
+        <section className="seccion" id="carga">
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Carga de precios</p><h2 className="h2">Tus precios, desde donde ya los tienes.</h2></div>
@@ -99,7 +105,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       )}
 
       {p.ramas && (
-        <section className="seccion seccion-alt">
+        <section className="seccion" id="ediciones">
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Para tu tipo de negocio</p><h2 className="h2">{p.ramas.titulo}</h2></div>
@@ -123,7 +129,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
       )}
 
       {(p.niveles || p.ediciones?.some((e) => e.niveles)) && (
-        <section className={p.ramas || p.cargaPrecios ? "seccion" : "seccion seccion-alt"} id="precios">
+        <section className="seccion" id="precios">
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Precios</p><h2 className="h2">Elige el plan que necesitas.</h2></div>
@@ -135,7 +141,61 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         </section>
       )}
 
-      <section className={p.ramas || p.cargaPrecios ? "seccion seccion-alt" : "seccion"} id="contacto">
+      <section className="seccion" id="descargas">
+        <div className="contenedor">
+          <div className="cabeza-seccion">
+            <div><p className="ceja">Descargas</p><h2 className="h2">Descárgalo y pruébalo {prueba} días gratis.</h2></div>
+            <p>Sin tarjeta. Instálalo, pide tu código de prueba y, cuando quieras seguir, compras tu plan en línea: todo lo configurado se queda.</p>
+          </div>
+          <div className="descargas">
+            {grupos.map((g) => (
+              <div key={g.titulo} className="grupo-descarga">
+                <div><h3 className="h3" style={{ fontSize: 18 }}>{g.titulo}</h3><p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>{g.texto}</p></div>
+                {g.items.map((d) => (
+                  <div key={d.titulo} className="descarga" style={{ ["--c" as string]: p.color }}>
+                    <span className="icono-color" style={{ ["--c" as string]: p.color }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{PLATAFORMA[d.plataforma]}</svg></span>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <b>{d.titulo}</b> <span className="chip-plataforma">{d.nota ?? d.plataforma}</span>
+                      <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>{d.detalle}</p>
+                      {d.opciones && (
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                          {d.opciones.map((o) => <a key={o.texto} className="btn btn-borde boton-descarga" href={o.url} rel="noopener">↓ {o.texto}</a>)}
+                        </div>
+                      )}
+                    </div>
+                    {!d.opciones && d.url && <a className="btn boton-descarga lleno" href={d.url} rel="noopener" style={{ background: p.color, color: p.paleta[0] }}>↓ Descargar</a>}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="seccion" id="empezar">
+        <div className="contenedor">
+          <div className="cabeza-seccion"><div><p className="ceja">Cómo empezamos</p><h2 className="h2">De la demo a trabajar con {p.nombre}.</h2></div></div>
+          <ol className="pasos-inicio" style={{ ["--c" as string]: p.color }}>
+            {[
+              ["Demo", `Te mostramos ${p.nombre} con los datos de tu negocio, en tu local o por videollamada.`],
+              ["Instalación", "Descargas el sistema o lo instalamos nosotros. Te ayudamos a cargar tus datos."],
+              [`Prueba de ${prueba} días`, "Úsalo de verdad, sin pagar. Lo que configures en la prueba se queda."],
+              ["Eliges tu plan", "Pagas en línea con PayPal, mensual o anual, y activamos tu licencia."],
+            ].map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}
+          </ol>
+        </div>
+      </section>
+
+      <section className="seccion" id="preguntas">
+        <div className="contenedor" style={{ maxWidth: 900 }}>
+          <div className="cabeza-seccion"><div><p className="ceja">Preguntas frecuentes</p><h2 className="h2">Lo que más nos preguntan.</h2></div></div>
+          <div className="preguntas" style={{ ["--c" as string]: p.color }}>
+            {PREGUNTAS[p.slug].map(([q, r]) => <details key={q}><summary>{q}</summary><p>{r}</p></details>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="seccion" id="contacto">
         <div className="contenedor" style={{ display: "flex", flexWrap: "wrap", gap: 48 }}>
           <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 16 }}>
             <p className="ceja">Demostración</p>
@@ -151,9 +211,16 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
           <Contacto interesInicial={p.nombre} color={p.color} colorTexto={p.paleta[0]} />
         </div>
       </section>
+      </div>
     </>
   );
 }
+
+const PLATAFORMA = {
+  Windows: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></>,
+  Android: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
+  Celular: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2M10 6h4" /></>,
+};
 
 const VENTAJAS: Record<Producto["slug"], [string, string][]> = {
   factpos: [["e-CF", "Facturación electrónica DGII"], ["Sin internet", "Cada caja sigue vendiendo"], ["Multisucursal", "Todo desde una administración"], ["5 ediciones", "Para tu tipo de negocio"]],
