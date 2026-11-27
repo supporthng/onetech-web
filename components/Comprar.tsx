@@ -42,13 +42,12 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const per = PERIODOS.find((x) => x.id === periodo)!;
   const t = tarifa(p, edicion, nivel);
   const precio = t.precios[periodo];
-  const plan = periodo === "unico" ? null : t.planes[periodo];
   const edicionId = t.edicion?.id ?? null;
   const nivelId = t.nivel?.id ?? null;
   // Solo las formas de pago que el sistema ofrece (Prezcio no tiene pago único)
   const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
-  const sePuede = !!CLIENT_ID && precio != null && (periodo === "unico" || !!plan);
+  const sePuede = !!CLIENT_ID && precio != null;
   const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
   const us = (v: number) => `US$ ${aUSD(v).toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const fmt = (v: number) => (moneda === "dop" ? rd(v) : us(v));
@@ -82,14 +81,19 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
           })
         : pp.Buttons({
             ...comunes,
-            createSubscription: (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) =>
-              actions.subscription.create({ plan_id: plan, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}` }),
+            createSubscription: async (_: unknown, actions: { subscription: { create: (o: object) => Promise<string> } }) => {
+              // El plan de PayPal lo busca (o lo crea) el servidor con el precio de la web
+              const r = await fetch("/api/paypal/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, periodo }) });
+              const d = await r.json();
+              if (!r.ok) throw new Error(d.error);
+              return actions.subscription.create({ plan_id: d.id, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}` });
+            },
             onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
           });
       botones.render(el).catch(() => {});
     }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
     return () => { vivo = false; botones?.close().catch(() => {}); };
-  }, [slug, edicionId, nivelId, periodo, n, sePuede, plan]);
+  }, [slug, edicionId, nivelId, periodo, n, sePuede]);
 
   const Seg = <T extends string>({ valor, opciones, cambiar, etiqueta }: { valor: T; opciones: { id: T; nombre: string }[]; cambiar: (v: T) => void; etiqueta: string }) => (
     <div className="seg" role="group" aria-label={etiqueta}>

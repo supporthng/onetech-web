@@ -27,6 +27,62 @@ export function calcular(slug: string, edicion: string | null, nivel: string | n
   return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", nivel: t.nivel?.id ?? "", n, total: aUSD(precio * n).toFixed(2) };
 }
 
+/** GET/POST a la API de PayPal con el token del servidor. */
+async function api<T>(ruta: string, opciones: { method?: string; body?: unknown } = {}): Promise<T> {
+  const r = await fetch(`${BASE}${ruta}`, {
+    method: opciones.method ?? "GET",
+    headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: opciones.body ? JSON.stringify(opciones.body) : undefined,
+    cache: "no-store",
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d as { message?: string }).message ?? "PayPal rechazó la solicitud.");
+  return d as T;
+}
+
+const planes = new Map<string, string>();
+
+/**
+ * Plan de suscripción de PayPal para este sistema, edición, nivel y forma de pago, al precio actual (US$ por sucursal).
+ * Se crea solo la primera vez y después se reutiliza: se busca por su nombre, que incluye el precio.
+ * Si se cambia un precio en lib/datos.ts, se crea un plan nuevo con el precio nuevo.
+ */
+export async function planSuscripcion(slug: string, edicion: string | null, nivel: string | null, periodo: "mensual" | "anual") {
+  const c = calcular(slug, edicion, nivel, periodo, 1);
+  if (!c) throw new Error("Este plan todavía no tiene precio.");
+  const fijo = tarifa(c.producto, edicion, nivel).planes[periodo]; // plan puesto a mano en lib/datos.ts
+  if (fijo) return fijo;
+  const nombre = `${c.nombre} · ${periodo} · US$ ${c.total}`.slice(0, 127);
+  const clave = `${slug}|${c.edicion}|${c.nivel}|${periodo}|${c.total}`;
+  if (planes.has(clave)) return planes.get(clave)!;
+
+  // Producto de catálogo del sistema (uno por sistema)
+  const prodNombre = `Onetech · ${c.producto.nombre}`;
+  const lista = await api<{ products?: { id: string; name: string }[] }>("/v1/catalogs/products?page_size=20");
+  const prod = lista.products?.find((x) => x.name === prodNombre)
+    ?? await api<{ id: string; name: string }>("/v1/catalogs/products", { method: "POST", body: { name: prodNombre, type: "SOFTWARE", category: "SOFTWARE" } });
+
+  // ¿Ya existe el plan con ese nombre y precio?
+  for (let pag = 1; pag <= 10; pag++) {
+    const r = await api<{ plans?: { id: string; name: string; status: string }[]; total_pages?: number }>(`/v1/billing/plans?product_id=${prod.id}&page_size=20&page=${pag}&total_required=true`);
+    const ya = r.plans?.find((x) => x.name === nombre && x.status === "ACTIVE");
+    if (ya) { planes.set(clave, ya.id); return ya.id; }
+    if (!r.total_pages || pag >= r.total_pages) break;
+  }
+  const nuevo = await api<{ id: string }>("/v1/billing/plans", {
+    method: "POST",
+    body: {
+      product_id: prod.id, name: nombre, status: "ACTIVE", quantity_supported: true,
+      description: `Licencia ${periodo} por sucursal`.slice(0, 127),
+      billing_cycles: [{ frequency: { interval_unit: periodo === "anual" ? "YEAR" : "MONTH", interval_count: 1 }, tenure_type: "REGULAR", sequence: 1, total_cycles: 0,
+        pricing_scheme: { fixed_price: { value: c.total, currency_code: "USD" } } }],
+      payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 2 },
+    },
+  });
+  planes.set(clave, nuevo.id);
+  return nuevo.id;
+}
+
 export async function crearOrden(slug: string, edicion: string | null, nivel: string | null, sucursales: number) {
   const c = calcular(slug, edicion, nivel, "unico", sucursales);
   if (!c) throw new Error("Este producto todavía no tiene precio.");
