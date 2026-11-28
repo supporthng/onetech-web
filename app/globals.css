@@ -460,3 +460,6 @@ table.specs th { color: var(--texto-3); font-weight: 500; width: 40%; padding-ri
 .iconos-cabecera { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 860px) { .cabecera nav > .iconos-cabecera { margin-left: auto; } }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+.fiscal { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1px dashed #3a4762; cursor: pointer; font-size: 14px; }
+.fiscal input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--azul); flex: none; }
+.fiscal > span { display: flex; flex-direction: column; gap: 2px; }

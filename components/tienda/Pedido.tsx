@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { CONTACTO } from "@/lib/datos";
 import { publico, rd, type Ajustes } from "@/lib/tienda";
 
-type P = { numero: number; total: number; metodo: string; estado: string; items: { nombre: string; precio: number; cantidad: number }[]; cliente: { nombre: string } };
+type P = { numero: number; total: number; metodo: string; estado: string; items: { nombre: string; precio: number; cantidad: number }[]; cliente: { nombre: string; correo?: string; comprobante?: boolean; rnc?: string; razon_social?: string } };
 const ESTADO: Record<string, string> = { nuevo: "Recibido", pagado: "Pagado", preparando: "En preparación", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
 
 export default function Pedido() {
@@ -39,6 +39,7 @@ export default function Pedido() {
           <p>Luego envíanos el comprobante por WhatsApp con tu número de pedido #{p.numero}.</p>
         </div>
       )}
+      {p.cliente.comprobante && <p className="suave" style={{ margin: 0 }}>Factura con comprobante fiscal a nombre de <b style={{ color: "#fff" }}>{p.cliente.razon_social}</b> (RNC/cédula {p.cliente.rnc}). Te la enviamos{p.cliente.correo ? ` a ${p.cliente.correo}` : ""} al confirmar el pago.</p>}
       {p.metodo === "contra_entrega" && p.estado === "nuevo" && <p style={{ margin: 0 }}>Pagas al recibir. Te escribimos para coordinar la entrega.</p>}
 
       {CONTACTO.whatsapp && p.estado !== "cancelado" && (

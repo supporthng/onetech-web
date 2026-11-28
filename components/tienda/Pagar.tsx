@@ -17,7 +17,8 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
   const { lineas, cambiar, vaciar, total } = useCarrito();
   const router = useRouter();
   const sesion = useSesion();
-  const [c, setC] = useState({ nombre: "", negocio: "", telefono: "", rnc: "", direccion: "", ciudad: "" });
+  const [c, setC] = useState({ nombre: "", negocio: "", telefono: "", rnc: "", razon_social: "", direccion: "", ciudad: "" });
+  const [fiscal, setFiscal] = useState(false);
   useEffect(() => { if (sesion) leerPerfil().then((p) => setC((x) => ({ ...x, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)) }))); }, [sesion]);
   const [nota, setNota] = useState("");
   const metodos: { id: Metodo; nombre: string; texto: string }[] = [
@@ -31,13 +32,30 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
   const [ocupado, setOcupado] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
 
-  const ok = !!sesion && c.nombre.trim().length >= 2 && c.telefono.replace(/\D/g, "").length >= 10
-    && c.direccion.trim().length >= 5 && (!c.rnc.trim() || /^\d{9}(\d{2})?$/.test(c.rnc.replace(/\D/g, "")));
+  const [cuenta, setCuenta] = useState({ correo: "", clave: "" });
+  const [entrar, setEntrar] = useState(false);
+  const cuentaOk = !!sesion || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cuenta.correo.trim()) && cuenta.clave.length >= 6);
+  const ok = sesion !== undefined && cuentaOk && c.nombre.trim().length >= 2 && c.telefono.replace(/\D/g, "").length >= 10
+    && c.direccion.trim().length >= 5 && (!fiscal || (/^\d{9}(\d{2})?$/.test(c.rnc.replace(/\D/g, "")) && c.razon_social.trim().length >= 2));
 
   async function hacerPedido() {
     setError(""); setOcupado(true);
+    if (!sesion) {
+      // Crea la cuenta con los mismos datos de la compra, en un solo paso
+      const { data, error } = await sb().auth.signUp({
+        email: cuenta.correo.trim().toLowerCase(), password: cuenta.clave,
+        options: { emailRedirectTo: `${location.origin}/tienda/carrito`, data: { nombre: c.nombre.trim(), negocio: c.negocio.trim(), telefono: c.telefono.trim() } },
+      });
+      if (error || !data.session) {
+        setOcupado(false);
+        if (error?.message === "User already registered" || (data?.user && !data.user.identities?.length)) { setEntrar(true); setError("Ya tienes una cuenta con ese correo. Entra con tu contraseña para terminar."); }
+        else if (!error) setError(`Te enviamos un enlace a ${cuenta.correo.trim()}. Ábrelo y vuelve aquí para terminar el pedido; tu carrito te espera.`);
+        else setError(error.message.includes("assword") ? "La contraseña debe tener al menos 6 caracteres." : error.message);
+        return;
+      }
+    }
     const { data, error } = await sb().rpc("tienda_crear_pedido", {
-      p_cliente: c, p_items: lineas.map((l) => ({ id: l.id, cantidad: l.cantidad })), p_metodo: metodo, p_nota: nota || null,
+      p_cliente: { ...c, comprobante: fiscal }, p_items: lineas.map((l) => ({ id: l.id, cantidad: l.cantidad })), p_metodo: metodo, p_nota: nota || null,
     });
     setOcupado(false);
     if (error || !data) { setError(error?.message ?? "No se pudo crear el pedido."); return; }
@@ -121,16 +139,34 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
           ))}
         </div>
 
-        {sesion === null ? <Acceso titulo="Crea tu cuenta para comprar" texto="Así guardamos tus datos de entrega y puedes ver tus pedidos. Tu carrito se queda como está." /> : (
+        {sesion === null && entrar ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Acceso inicial="entrar" titulo="Entra para terminar tu compra" />
+            <button type="button" className="enlace" onClick={() => setEntrar(false)}>← No tengo cuenta, comprar con mis datos</button>
+          </div>
+        ) : (
         <div className="tarjeta" style={{ padding: 24, gap: 14 }}>
-          <div><b>Tus datos y entrega</b>{sesion && <span className="suave" style={{ display: "block", fontSize: 14 }}>Comprando como {sesion.user.email} · <Link href="/cuenta">Mi cuenta</Link></span>}</div>
+          <div><b>Tus datos y entrega</b>{sesion
+            ? <span className="suave" style={{ display: "block", fontSize: 14 }}>Comprando como {sesion.user.email} · <Link href="/cuenta">Mi cuenta</Link></span>
+            : <span className="suave" style={{ display: "block", fontSize: 14 }}>Con tu correo y una contraseña te creamos la cuenta al hacer el pedido. ¿Ya tienes cuenta? <button type="button" className="enlace" style={{ display: "inline", padding: 0 }} onClick={() => setEntrar(true)}>Entra aquí</button></span>}</div>
           <div className="datos-compra">
+            {sesion === null && <>
+              <label className="campo-form">Correo<input type="email" autoComplete="email" placeholder="tucorreo@ejemplo.com" value={cuenta.correo} onChange={(e) => setCuenta({ ...cuenta, correo: e.target.value })} /></label>
+              <label className="campo-form">Crea una contraseña (mínimo 6)<input type="password" autoComplete="new-password" value={cuenta.clave} onChange={(e) => setCuenta({ ...cuenta, clave: e.target.value })} /></label>
+            </>}
             {campo("nombre", "Nombre", "name", "text", "Nombre y apellido")}
             {campo("negocio", "Empresa (opcional)", "organization", "text", "Para tu factura")}
             {campo("telefono", "Teléfono o WhatsApp", "tel", "tel", "809 000 0000")}
             {campo("direccion", "Dirección de entrega", "street-address", "text", "Calle, número, sector", true)}
             {campo("ciudad", "Ciudad", "address-level2", "text", "Santo Domingo")}
-            {campo("rnc", "RNC o cédula (opcional)", "off", "text", "Para factura con crédito fiscal")}
+            <label className="fiscal" style={{ flexBasis: "100%" }}>
+              <input type="checkbox" checked={fiscal} onChange={(e) => setFiscal(e.target.checked)} />
+              <span><b>Necesito factura con comprobante fiscal</b><small className="suave">Crédito fiscal para tu empresa o negocio (opcional).</small></span>
+            </label>
+            {fiscal && <>
+              {campo("rnc", "RNC o cédula", "off", "text", "9 u 11 dígitos")}
+              {campo("razon_social", "Razón social", "organization", "text", "Como aparece en la DGII")}
+            </>}
             <label className="campo-form" style={{ flexBasis: "100%" }}>Nota (opcional)
               <textarea rows={2} value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Horario de entrega, referencias…" />
             </label>
@@ -155,7 +191,7 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
         <button type="button" className="btn btn-azul" disabled={!ok || ocupado || !metodos.length} onClick={hacerPedido}>
           {ocupado ? "Creando pedido…" : metodo === "paypal" ? "Continuar al pago" : "Hacer pedido"}
         </button>
-        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>{sesion === null ? "Crea tu cuenta o entra para hacer el pedido." : "Completa nombre, teléfono y dirección."}</p>}
+        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>{sesion === null ? "Completa correo, contraseña, nombre, teléfono y dirección." : fiscal ? "Completa nombre, teléfono, dirección, RNC y razón social." : "Completa nombre, teléfono y dirección."}</p>}
         {error && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{error}</p>}
       </aside>
     </div>

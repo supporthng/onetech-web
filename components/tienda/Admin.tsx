@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
 import { foto, rd, type Ajustes, type Categoria, type Producto } from "@/lib/tienda";
 
-type Pedido = { id: string; numero: number; cliente: Record<string, string>; items: { nombre: string; precio: number; cantidad: number }[]; total: number; metodo: string; estado: string; nota_cliente: string | null; nota_interna: string | null; creado: string; pagado_usd: number | null };
+type Pedido = { id: string; numero: number; cliente: Record<string, string> & { comprobante?: boolean }; items: { nombre: string; precio: number; cantidad: number }[]; total: number; metodo: string; estado: string; nota_cliente: string | null; nota_interna: string | null; creado: string; pagado_usd: number | null };
 const ESTADOS = ["nuevo", "pagado", "preparando", "enviado", "entregado", "cancelado"];
 const NOMBRE_ESTADO: Record<string, string> = { nuevo: "Nuevo", pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
 const METODO: Record<string, string> = { paypal: "PayPal", transferencia: "Transferencia", contra_entrega: "Contra entrega" };
@@ -104,7 +104,7 @@ function Pedidos() {
               <div style={{ fontSize: 14 }}>
                 <b>{p.cliente.nombre}</b>{p.cliente.negocio ? ` · ${p.cliente.negocio}` : ""}<br />
                 {p.cliente.telefono} · {p.cliente.correo}<br />
-                {p.cliente.direccion}{p.cliente.ciudad ? `, ${p.cliente.ciudad}` : ""}{p.cliente.rnc ? <><br />RNC/cédula {p.cliente.rnc}</> : null}
+                {p.cliente.direccion}{p.cliente.ciudad ? `, ${p.cliente.ciudad}` : ""}{p.cliente.comprobante ? <><br /><span className="estado e-preparando" style={{ margin: "6px 0" }}>Factura con comprobante fiscal</span><br />RNC/cédula {p.cliente.rnc} · {p.cliente.razon_social}</> : null}
                 {p.nota_cliente && <><br /><i>«{p.nota_cliente}»</i></>}
               </div>
             </div>

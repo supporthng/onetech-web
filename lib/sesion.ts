@@ -19,11 +19,11 @@ export function useSesion() {
   return sesion;
 }
 
-export type Perfil = { nombre: string; negocio: string; telefono: string; direccion: string; ciudad: string; rnc: string };
-export const PERFIL_VACIO: Perfil = { nombre: "", negocio: "", telefono: "", direccion: "", ciudad: "", rnc: "" };
+export type Perfil = { nombre: string; negocio: string; telefono: string; direccion: string; ciudad: string; rnc: string; razon_social: string };
+export const PERFIL_VACIO: Perfil = { nombre: "", negocio: "", telefono: "", direccion: "", ciudad: "", rnc: "", razon_social: "" };
 
 export async function leerPerfil(): Promise<Perfil> {
-  const { data } = await sb().from("clientes").select("nombre,negocio,telefono,direccion,ciudad,rnc").maybeSingle();
+  const { data } = await sb().from("clientes").select("nombre,negocio,telefono,direccion,ciudad,rnc,razon_social").maybeSingle();
   if (!data) {
     // datos que puso al crear la cuenta
     const { data: u } = await sb().auth.getUser();
@@ -38,6 +38,6 @@ export async function guardarPerfil(p: Perfil) {
   if (!u.user) return { error: { message: "Inicia sesión." } };
   return sb().from("clientes").upsert({
     id: u.user.id, nombre: p.nombre.trim(), negocio: p.negocio.trim() || null, telefono: p.telefono.trim(),
-    direccion: p.direccion.trim() || null, ciudad: p.ciudad.trim() || null, rnc: p.rnc.replace(/\D/g, "") || null, actualizado: new Date().toISOString(),
+    direccion: p.direccion.trim() || null, ciudad: p.ciudad.trim() || null, rnc: p.rnc.replace(/\D/g, "") || null, razon_social: p.razon_social.trim() || null, actualizado: new Date().toISOString(),
   });
 }

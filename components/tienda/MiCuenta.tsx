@@ -64,7 +64,8 @@ function Datos({ correo }: { correo: string }) {
         {campo("nombre", "Nombre y apellido", "name")}
         {campo("telefono", "Teléfono o WhatsApp", "tel")}
         {campo("negocio", "Empresa o negocio", "organization")}
-        {campo("rnc", "RNC o cédula", "off")}
+        {campo("rnc", "RNC o cédula (para comprobante fiscal)", "off")}
+        {campo("razon_social", "Razón social", "organization")}
         {campo("direccion", "Dirección de entrega", "street-address", true)}
         {campo("ciudad", "Ciudad", "address-level2")}
       </div>

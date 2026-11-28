@@ -8,11 +8,11 @@ const MENSAJE: Record<string, string> = {
   "User already registered": "Ya existe una cuenta con ese correo. Entra con tu contraseña.",
   "Email not confirmed": "Confirma tu correo con el enlace que te enviamos y vuelve a entrar.",
 };
-const traducir = (m: string) => MENSAJE[m] ?? (m.includes("Password") ? "La contraseña debe tener al menos 8 caracteres." : m);
+const traducir = (m: string) => MENSAJE[m] ?? (m.includes("Password") ? "La contraseña debe tener al menos 6 caracteres." : m);
 
 /** Entrar o crear cuenta. Se usa en /cuenta y en el carrito. */
-export default function Acceso({ titulo = "Entra o crea tu cuenta", texto }: { titulo?: string; texto?: string }) {
-  const [modo, setModo] = useState<"entrar" | "crear" | "olvido">("crear");
+export default function Acceso({ titulo = "Entra o crea tu cuenta", texto, inicial = "crear" }: { titulo?: string; texto?: string; inicial?: "entrar" | "crear" }) {
+  const [modo, setModo] = useState<"entrar" | "crear" | "olvido">(inicial);
   const [f, setF] = useState({ nombre: "", negocio: "", telefono: "", correo: "", clave: "" });
   const [error, setError] = useState(""), [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -61,7 +61,7 @@ export default function Acceso({ titulo = "Entra o crea tu cuenta", texto }: { t
           <label className="campo-form" style={{ flexBasis: "100%" }}>Empresa o negocio (opcional)<input autoComplete="organization" value={f.negocio} onChange={set("negocio")} /></label>
         </>}
         <label className="campo-form">Correo<input type="email" autoComplete="email" value={f.correo} onChange={set("correo")} required /></label>
-        {modo !== "olvido" && <label className="campo-form">Contraseña{modo === "crear" ? " (mínimo 8)" : ""}<input type="password" autoComplete={modo === "crear" ? "new-password" : "current-password"} minLength={modo === "crear" ? 8 : undefined} value={f.clave} onChange={set("clave")} required /></label>}
+        {modo !== "olvido" && <label className="campo-form">Contraseña{modo === "crear" ? " (mínimo 6)" : ""}<input type="password" autoComplete={modo === "crear" ? "new-password" : "current-password"} minLength={modo === "crear" ? 6 : undefined} value={f.clave} onChange={set("clave")} required /></label>}
       </div>
       <button className="btn btn-azul" disabled={ocupado || !correoOk}>{ocupado ? "Un momento…" : modo === "crear" ? "Crear mi cuenta" : modo === "entrar" ? "Entrar" : "Enviar enlace"}</button>
       {error && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{error}</p>}
