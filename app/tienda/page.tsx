@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { catalogo } from "@/lib/tienda";
+import { ajustesTienda, catalogo } from "@/lib/tienda";
+import Cerrada from "@/components/tienda/Cerrada";
 import { CONTACTO } from "@/lib/datos";
 import Catalogo from "@/components/tienda/Catalogo";
 
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Tienda() {
+  const a = await ajustesTienda();
+  if (a && !a.abierta) return <Cerrada mensaje={a.mensaje_cerrada} />;
   const { categorias, productos } = await catalogo();
   return (
     <>

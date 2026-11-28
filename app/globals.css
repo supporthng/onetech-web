@@ -463,3 +463,10 @@ table.specs th { color: var(--texto-3); font-weight: 500; width: 40%; padding-ri
 .fiscal { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1px dashed #3a4762; cursor: pointer; font-size: 14px; }
 .fiscal input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--azul); flex: none; }
 .fiscal > span { display: flex; flex-direction: column; gap: 2px; }
+.interruptor { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 8px; border-radius: 999px; border: 1px solid #5a2a2a; background: #2a1414; color: #FF8A80; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.interruptor .perilla { position: relative; width: 44px; height: 26px; border-radius: 13px; background: #5a2a2a; transition: background .2s; }
+.interruptor .perilla::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.interruptor.on { border-color: #1f5a3a; background: #0f2a1d; color: #7ee2a8; }
+.interruptor.on .perilla { background: #25d366; }
+.interruptor.on .perilla::after { transform: translateX(18px); }
+.interruptor:focus-visible { outline: 2px solid var(--azul-claro); outline-offset: 2px; }

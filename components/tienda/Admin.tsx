@@ -47,6 +47,7 @@ function Panel({ correo }: { correo: string }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
         <div><p className="ceja">Tienda Onetech</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Administración</h1></div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <Interruptor />
           <span className="suave" style={{ fontSize: 14 }}>{correo}</span>
           <button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button>
         </div>
@@ -58,6 +59,27 @@ function Panel({ correo }: { correo: string }) {
       {vista === "productos" && <Productos />}
       {vista === "ajustes" && <AjustesTienda />}
     </div>
+  );
+}
+
+/* ---------------- Interruptor ---------------- */
+function Interruptor() {
+  const [abierta, setAbierta] = useState<boolean | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { sb().from("tienda_ajustes").select("abierta").eq("id", 1).maybeSingle().then(({ data }) => setAbierta(data?.abierta ?? true)); }, []);
+  if (abierta === null) return null;
+  return (
+    <button type="button" role="switch" aria-checked={abierta} disabled={ocupado} className={`interruptor${abierta ? " on" : ""}`}
+      onClick={async () => {
+        if (abierta && !confirm("¿Cerrar la tienda? Nadie podrá ver productos ni hacer pedidos hasta que la abras.")) return;
+        setOcupado(true);
+        const { error } = await sb().from("tienda_ajustes").update({ abierta: !abierta }).eq("id", 1);
+        setOcupado(false);
+        if (error) alert(error.message); else setAbierta(!abierta);
+      }}>
+      <span className="perilla" aria-hidden="true" />
+      {abierta ? "Tienda abierta" : "Tienda cerrada"}
+    </button>
   );
 }
 
@@ -281,12 +303,14 @@ function AjustesTienda() {
           <label className="campo-form">Número de cuenta<input value={a.cuenta ?? ""} onChange={(e) => set("cuenta", e.target.value)} /></label>
           <label className="campo-form">A nombre de<input value={a.titular ?? ""} onChange={(e) => set("titular", e.target.value)} placeholder="Onessis Technology Group" /></label>
         </div>
+        <b>Cuando la tienda está cerrada</b>
+        <label className="campo-form">Mensaje que ven los clientes<textarea rows={2} value={a.mensaje_cerrada} onChange={(e) => set("mensaje_cerrada", e.target.value)} /></label>
         <b>Entrega</b>
         <label className="campo-form">Texto de envío<textarea rows={2} value={a.envio} onChange={(e) => set("envio", e.target.value)} /></label>
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={a.contra_entrega} onChange={(e) => set("contra_entrega", e.target.checked)} /> Aceptar pago contra entrega</label>
         <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
           <button className="btn btn-azul" onClick={async () => {
-            const { error } = await sb().from("tienda_ajustes").update({ banco: a.banco || null, tipo_cuenta: a.tipo_cuenta || null, cuenta: a.cuenta || null, titular: a.titular || null, envio: a.envio, contra_entrega: a.contra_entrega }).eq("id", 1);
+            const { error } = await sb().from("tienda_ajustes").update({ banco: a.banco || null, tipo_cuenta: a.tipo_cuenta || null, cuenta: a.cuenta || null, titular: a.titular || null, envio: a.envio, contra_entrega: a.contra_entrega, mensaje_cerrada: a.mensaje_cerrada }).eq("id", 1);
             setAviso(error ? error.message : "Ajustes guardados.");
           }}>Guardar</button>
           {aviso && <span className="suave" role="status">{aviso}</span>}

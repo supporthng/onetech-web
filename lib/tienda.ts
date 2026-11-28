@@ -13,7 +13,7 @@ export type Producto = {
   resumen: string | null; descripcion: string | null; especificaciones: [string, string][]; incluye: string[]; sistema: string | null;
   precio: number; precio_antes: number | null; existencia: number; garantia: string | null; fotos: string[]; destacado: boolean; activo: boolean; orden: number;
 };
-export type Ajustes = { banco: string | null; cuenta: string | null; tipo_cuenta: string | null; titular: string | null; rnc_titular: string | null; envio: string; contra_entrega: boolean };
+export type Ajustes = { banco: string | null; cuenta: string | null; tipo_cuenta: string | null; titular: string | null; rnc_titular: string | null; envio: string; contra_entrega: boolean; abierta: boolean; mensaje_cerrada: string };
 
 export const foto = (ruta: string | undefined) => (ruta ? `${SUPABASE_URL}/storage/v1/object/public/productos/${ruta}` : null);
 export const rd = (v: number) => `RD$ ${Number(v).toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;

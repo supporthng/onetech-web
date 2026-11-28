@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Pagar from "@/components/tienda/Pagar";
 import { ajustesTienda } from "@/lib/tienda";
+import Cerrada from "@/components/tienda/Cerrada";
 
 export const metadata: Metadata = { title: "Carrito", robots: { index: false } };
 export const revalidate = 60;
 
 export default async function Carrito() {
   const a = await ajustesTienda();
+  if (a && !a.abierta) return <Cerrada mensaje={a.mensaje_cerrada} />;
   return (
     <section className="seccion" style={{ paddingTop: 40 }}>
       <div className="contenedor">

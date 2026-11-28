@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { foto, publico, rd, type Producto } from "@/lib/tienda";
+import Cerrada from "@/components/tienda/Cerrada";
+import { foto, publico, rd, type Producto, ajustesTienda } from "@/lib/tienda";
 import { CONTACTO, PRODUCTOS } from "@/lib/datos";
 import { Agregar } from "@/components/tienda/Carrito";
 import Galeria from "@/components/tienda/Galeria";
@@ -19,6 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function Ficha({ params }: { params: Promise<{ slug: string }> }) {
+  const a = await ajustesTienda();
+  if (a && !a.abierta) return <Cerrada mensaje={a.mensaje_cerrada} />;
   const p = await leer((await params).slug);
   if (!p) notFound();
   const fotos = p.fotos.map((f) => foto(f)!);
