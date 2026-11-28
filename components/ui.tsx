@@ -67,7 +67,10 @@ export function Cabecera() {
             <Link href="/tienda">Tienda</Link>
             <Link href="/#contacto" className="btn btn-azul">Hablemos</Link>
           </div>
-          <BotonCarrito />
+          <div className="iconos-cabecera">
+            <Link href="/cuenta" className="boton-cuenta" aria-label="Mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg></Link>
+            <BotonCarrito />
+          </div>
           <details className="menu-movil">
             <summary aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
             <nav aria-label="Menú">
@@ -76,6 +79,7 @@ export function Cabecera() {
               <Link href="/#productos">Productos</Link>
               {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>· {p.nombre}</Link>)}
               <Link href="/tienda">Tienda de equipos</Link>
+              <Link href="/cuenta">Mi cuenta</Link>
               <Link href="/comprar">Comprar software</Link>
               <Link href="/#contacto">Contacto</Link>
             </nav>

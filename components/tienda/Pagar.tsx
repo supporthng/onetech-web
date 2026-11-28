@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { aUSD, TASA } from "@/lib/datos";
-import { publico, rd } from "@/lib/tienda";
+import { rd } from "@/lib/tienda";
+import { leerPerfil, sb, useSesion } from "@/lib/sesion";
+import Acceso from "./Acceso";
 import { cargarSDK } from "@/components/Comprar";
 import { useCarrito } from "./Carrito";
 
@@ -14,7 +16,9 @@ const CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 export default function Pagar({ contraEntrega, transferencia, envio }: { contraEntrega: boolean; transferencia: boolean; envio: string }) {
   const { lineas, cambiar, vaciar, total } = useCarrito();
   const router = useRouter();
-  const [c, setC] = useState({ nombre: "", negocio: "", correo: "", telefono: "", rnc: "", direccion: "", ciudad: "" });
+  const sesion = useSesion();
+  const [c, setC] = useState({ nombre: "", negocio: "", telefono: "", rnc: "", direccion: "", ciudad: "" });
+  useEffect(() => { if (sesion) leerPerfil().then((p) => setC((x) => ({ ...x, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)) }))); }, [sesion]);
   const [nota, setNota] = useState("");
   const metodos: { id: Metodo; nombre: string; texto: string }[] = [
     ...(CLIENT_ID ? [{ id: "paypal" as const, nombre: "PayPal o tarjeta", texto: `Pagas ahora en dólares (RD$ ${TASA} por US$).` }] : []),
@@ -27,12 +31,12 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
   const [ocupado, setOcupado] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
 
-  const ok = c.nombre.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.correo.trim()) && c.telefono.replace(/\D/g, "").length >= 10
-    && c.direccion.trim().length >= 4 && (!c.rnc.trim() || /^\d{9}(\d{2})?$/.test(c.rnc.replace(/\D/g, "")));
+  const ok = !!sesion && c.nombre.trim().length >= 2 && c.telefono.replace(/\D/g, "").length >= 10
+    && c.direccion.trim().length >= 5 && (!c.rnc.trim() || /^\d{9}(\d{2})?$/.test(c.rnc.replace(/\D/g, "")));
 
   async function hacerPedido() {
     setError(""); setOcupado(true);
-    const { data, error } = await publico().rpc("tienda_crear_pedido", {
+    const { data, error } = await sb().rpc("tienda_crear_pedido", {
       p_cliente: c, p_items: lineas.map((l) => ({ id: l.id, cantidad: l.cantidad })), p_metodo: metodo, p_nota: nota || null,
     });
     setOcupado(false);
@@ -117,12 +121,12 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
           ))}
         </div>
 
+        {sesion === null ? <Acceso titulo="Crea tu cuenta para comprar" texto="Así guardamos tus datos de entrega y puedes ver tus pedidos. Tu carrito se queda como está." /> : (
         <div className="tarjeta" style={{ padding: 24, gap: 14 }}>
-          <b>Tus datos y entrega</b>
+          <div><b>Tus datos y entrega</b>{sesion && <span className="suave" style={{ display: "block", fontSize: 14 }}>Comprando como {sesion.user.email} · <Link href="/cuenta">Mi cuenta</Link></span>}</div>
           <div className="datos-compra">
             {campo("nombre", "Nombre", "name", "text", "Nombre y apellido")}
             {campo("negocio", "Empresa (opcional)", "organization", "text", "Para tu factura")}
-            {campo("correo", "Correo", "email", "email", "tucorreo@ejemplo.com")}
             {campo("telefono", "Teléfono o WhatsApp", "tel", "tel", "809 000 0000")}
             {campo("direccion", "Dirección de entrega", "street-address", "text", "Calle, número, sector", true)}
             {campo("ciudad", "Ciudad", "address-level2", "text", "Santo Domingo")}
@@ -132,7 +136,7 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
             </label>
           </div>
           {envio && <p className="suave" style={{ margin: 0, fontSize: 14 }}>{envio}</p>}
-        </div>
+        </div>)}
       </div>
 
       <aside className="tarjeta resumen-pago" style={{ padding: 24, gap: 14 }}>
@@ -151,7 +155,7 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
         <button type="button" className="btn btn-azul" disabled={!ok || ocupado || !metodos.length} onClick={hacerPedido}>
           {ocupado ? "Creando pedido…" : metodo === "paypal" ? "Continuar al pago" : "Hacer pedido"}
         </button>
-        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>Completa nombre, correo, teléfono y dirección.</p>}
+        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>{sesion === null ? "Crea tu cuenta o entra para hacer el pedido." : "Completa nombre, teléfono y dirección."}</p>}
         {error && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{error}</p>}
       </aside>
     </div>

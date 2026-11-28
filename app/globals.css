@@ -452,3 +452,11 @@ table.specs th { color: var(--texto-3); font-weight: 500; width: 40%; padding-ri
 .linea-nombre a { color: #fff; }
 .linea-total { min-width: 100px; text-align: right; }
 @media (max-width: 560px) { .linea-nombre { flex-basis: calc(100% - 80px); } .linea-carrito .cantidad { margin-left: 70px; } .linea-total { margin-left: auto; } }
+.cuenta-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 900px) { .cuenta-grid { grid-template-columns: 1fr; } }
+.enlace { align-self: flex-start; background: none; border: 0; padding: 4px 0; color: var(--azul-claro); font-family: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; }
+.boton-cuenta { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--borde); color: var(--texto-2); flex: none; }
+.boton-cuenta:hover { color: #fff; border-color: var(--azul); }
+.iconos-cabecera { display: flex; gap: 8px; align-items: center; }
+@media (max-width: 860px) { .cabecera nav > .iconos-cabecera { margin-left: auto; } }
+.btn:disabled { opacity: .45; cursor: not-allowed; }

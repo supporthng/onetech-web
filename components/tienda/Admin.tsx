@@ -1,29 +1,23 @@
 "use client";
 
-import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SUPABASE_ANON, SUPABASE_URL, foto, rd, type Ajustes, type Categoria, type Producto } from "@/lib/tienda";
+import { sb, useSesion } from "@/lib/sesion";
+import { foto, rd, type Ajustes, type Categoria, type Producto } from "@/lib/tienda";
 
 type Pedido = { id: string; numero: number; cliente: Record<string, string>; items: { nombre: string; precio: number; cantidad: number }[]; total: number; metodo: string; estado: string; nota_cliente: string | null; nota_interna: string | null; creado: string; pagado_usd: number | null };
 const ESTADOS = ["nuevo", "pagado", "preparando", "enviado", "entregado", "cancelado"];
 const NOMBRE_ESTADO: Record<string, string> = { nuevo: "Nuevo", pagado: "Pagado", preparando: "Preparando", enviado: "Enviado", entregado: "Entregado", cancelado: "Cancelado" };
 const METODO: Record<string, string> = { paypal: "PayPal", transferencia: "Transferencia", contra_entrega: "Contra entrega" };
 
-let cliente: SupabaseClient | null = null;
-const sb = () => (cliente ??= createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "onetech-admin" } }));
 
 export default function Admin() {
-  const [sesion, setSesion] = useState<Session | null | undefined>(undefined);
-  const [esAdmin, setEsAdmin] = useState(false);
-  useEffect(() => {
-    sb().auth.getSession().then(({ data }) => setSesion(data.session));
-    const { data } = sb().auth.onAuthStateChange((_e, s) => setSesion(s));
-    return () => data.subscription.unsubscribe();
-  }, []);
+  const sesion = useSesion();
+  const [esAdmin, setEsAdmin] = useState<boolean | null>(null);
   useEffect(() => { if (sesion) sb().rpc("es_admin").then(({ data }) => setEsAdmin(!!data)); }, [sesion]);
 
   if (sesion === undefined) return <p className="suave">Cargando…</p>;
   if (!sesion) return <Entrar />;
+  if (esAdmin === null) return <p className="suave">Cargando…</p>;
   if (!esAdmin) return <div className="tarjeta" style={{ padding: 24, maxWidth: 460 }}><p style={{ margin: 0 }}>Esta cuenta no es administradora de la tienda.</p><button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button></div>;
   return <Panel correo={sesion.user.email ?? ""} />;
 }
