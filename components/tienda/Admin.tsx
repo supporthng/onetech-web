@@ -13,17 +13,23 @@ const METODO: Record<string, string> = { paypal: "PayPal", transferencia: "Trans
 export default function Admin() {
   const sesion = useSesion();
   const [esAdmin, setEsAdmin] = useState<boolean | null>(null);
-  useEffect(() => { if (sesion) sb().rpc("es_admin").then(({ data }) => setEsAdmin(!!data)); }, [sesion]);
+  const [cambiar, setCambiar] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!sesion) return;
+    sb().rpc("es_admin").then(({ data }) => setEsAdmin(!!data));
+    // se lee el usuario del servidor: la sesión guardada en el navegador puede estar vieja
+    sb().auth.getUser().then(({ data }) => setCambiar(!!data.user?.user_metadata?.cambiar_clave));
+  }, [sesion]);
 
   if (sesion === undefined) return <p className="suave">Cargando…</p>;
   if (!sesion) return <Entrar />;
-  if (esAdmin === null) return <p className="suave">Cargando…</p>;
+  if (esAdmin === null || cambiar === null) return <p className="suave">Cargando…</p>;
   if (!esAdmin) return <div className="tarjeta" style={{ padding: 24, maxWidth: 460 }}><p style={{ margin: 0 }}>Esta cuenta no es administradora de la tienda.</p><button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button></div>;
-  if (sesion.user.user_metadata?.cambiar_clave) return <CambiarClave />;
+  if (cambiar) return <CambiarClave listo={() => setCambiar(false)} />;
   return <Panel correo={sesion.user.email ?? ""} />;
 }
 
-function CambiarClave() {
+function CambiarClave({ listo }: { listo: () => void }) {
   const [a, setA] = useState(""), [b, setB] = useState(""), [error, setError] = useState(""), [ocupado, setOcupado] = useState(false);
   const ok = a.length >= 10 && a === b;
   return (
@@ -31,6 +37,7 @@ function CambiarClave() {
       e.preventDefault(); if (!ok) return; setOcupado(true); setError("");
       const { error } = await sb().auth.updateUser({ password: a, data: { cambiar_clave: false } });
       setOcupado(false);
+      if (!error) return listo();
       if (error) setError(error.message.includes("different") ? "La contraseña nueva debe ser distinta a la temporal." : error.message);
     }}>
       <p className="ceja">Primer acceso</p>
