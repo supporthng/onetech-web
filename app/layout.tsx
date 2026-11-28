@@ -7,7 +7,7 @@ import "@fontsource/ibm-plex-sans/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
-import { Cabecera, Pie } from "@/components/ui";
+import { Cabecera, Pie, BotonWhatsApp } from "@/components/ui";
 import { SITIO } from "@/lib/sitio";
 
 export const metadata: Metadata = {
@@ -24,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Cabecera />
         <main>{children}</main>
         <Pie />
+        <BotonWhatsApp />
         <Analytics />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen" }) }} />
       </body>

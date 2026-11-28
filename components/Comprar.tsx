@@ -37,6 +37,12 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const [extras, setExtras] = useState<Record<string, number>>({});
   const setSlug = (s: string) => { setSlugBase(s); setEdicion(null); setNivel(null); setPeriodo("mensual"); setN(1); setExtras({}); };
   const [estado, setEstado] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const [cliente, setCliente] = useState({ negocio: "", nombre: "", correo: "", telefono: "", rnc: "" });
+  const [entrega, setEntrega] = useState<{ tipo: string; valor?: string; mensaje: string } | null>(null);
+  const datos = useRef(cliente);
+  datos.current = cliente;
+  const datosOk = cliente.negocio.trim().length >= 2 && cliente.nombre.trim().length >= 2 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.correo.trim())
+    && cliente.telefono.replace(/\D/g, "").length >= 10 && (!cliente.rnc.trim() || /^\d{9}(\d{2})?$/.test(cliente.rnc.replace(/\D/g, "")));
   const caja = useRef<HTMLDivElement>(null);
 
   const p = PRODUCTOS.find((x) => x.slug === slug)!;
@@ -48,7 +54,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   // Solo las formas de pago que el sistema ofrece (Prezcio no tiene pago único)
   const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
-  const sePuede = !!CLIENT_ID && precio != null;
+  const sePuede = !!CLIENT_ID && precio != null && datosOk && !entrega;
   const extrasMonto = precio != null ? precioExtras(p, extras, periodo) : 0;
   const total = precio != null ? precio * n + extrasMonto : null;
   const extrasClave = JSON.stringify(extras);
@@ -78,9 +84,10 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               return d.id;
             },
             onApprove: async (data: { orderID: string }) => {
-              const r = await fetch("/api/paypal/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orden: data.orderID }) });
+              setEstado({ tipo: "ok", texto: "Confirmando el pago y activando tu licencia…" });
+              const r = await fetch("/api/paypal/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orden: data.orderID, cliente: datos.current }) });
               const d = await r.json();
-              setEstado(r.ok ? { tipo: "ok", texto: `Pago recibido. Te escribiremos${d.correo ? ` a ${d.correo}` : ""} con la activación de tu licencia.` } : { tipo: "error", texto: d.error });
+              if (r.ok) { setEstado(null); setEntrega(d.entrega); } else setEstado({ tipo: "error", texto: d.error });
             },
           })
         : pp.Buttons({
@@ -92,7 +99,12 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               if (!r.ok) { setEstado({ tipo: "error", texto: `PayPal: ${d.error ?? "no se pudo preparar el plan"}` }); throw new Error(d.error); }
               return actions.subscription.create({ plan_id: d.id, quantity: String(n), custom_id: `${slug}|${edicionId ?? ""}|${nivelId ?? ""}|${periodo}|${n}|${Object.entries(extras).filter(([, q]) => q > 0).map(([id, q]) => id + q).join(".")}`.slice(0, 127) });
             },
-            onApprove: () => setEstado({ tipo: "ok", texto: "Suscripción activa. Te escribiremos con la activación de tu licencia." }),
+            onApprove: async (data: { subscriptionID?: string }) => {
+              setEstado({ tipo: "ok", texto: "Confirmando la suscripción y activando tu licencia…" });
+              const r = await fetch("/api/paypal/suscripcion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suscripcion: data.subscriptionID, cliente: datos.current }) });
+              const d = await r.json();
+              if (r.ok) { setEstado(null); setEntrega(d.entrega); } else setEstado({ tipo: "error", texto: d.error });
+            },
           });
       botones.render(el).catch(() => {});
     }).catch(() => vivo && setEstado({ tipo: "error", texto: "No se pudo cargar PayPal." }));
@@ -167,9 +179,26 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
             </div>
           </Paso>
         )}
+        <Paso n="Datos de tu negocio (para tu licencia y tu factura)">
+          <span id="datos" />
+          <div className="datos-compra">
+            {([
+              ["negocio", "Nombre del negocio", "organization", "text", "Colmado La Esquina"],
+              ["nombre", "Tu nombre", "name", "text", "Nombre y apellido"],
+              ["correo", "Correo", "email", "email", "tucorreo@ejemplo.com"],
+              ["telefono", "Teléfono o WhatsApp", "tel", "tel", "809 000 0000"],
+              ["rnc", "RNC o cédula (opcional, para tu factura)", "off", "text", "9 u 11 dígitos"],
+            ] as const).map(([k, et, ac, tipo, ph]) => (
+              <label key={k} className="campo-form" style={k === "rnc" ? { flexBasis: "100%" } : undefined}>{et}
+                <input type={tipo} autoComplete={ac} placeholder={ph} value={cliente[k]} required={k !== "rnc"}
+                  onChange={(e) => setCliente({ ...cliente, [k]: e.target.value })} />
+              </label>
+            ))}
+          </div>
+        </Paso>
         <div style={{ border: "1px solid var(--borde)", borderRadius: 18, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 8, fontSize: 15, color: "var(--texto-2)" }}>
           <p style={{ margin: 0 }}><b style={{ color: "#fff" }}>Después del pago</b></p>
-          <p style={{ margin: 0 }}>Recibes por correo la activación de tu licencia y tu factura electrónica (e-CF).</p>
+          <p style={{ margin: 0 }}>Tu licencia se activa al momento: aquí mismo ves tu clave o tu acceso, y te llega el recibo de PayPal a tu correo. Tu factura (e-CF) te la enviamos por correo.</p>
           <p style={{ margin: 0 }}>Las suscripciones se renuevan solas en PayPal y puedes cancelarlas cuando quieras.</p>
         </div>
       </div>
@@ -192,13 +221,25 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
         </div>
         {precio != null && moneda === "dop" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Se cobra en PayPal: {us(total ?? 0)}</p>}
         {periodo === "unico" && <p style={{ margin: 0, fontSize: 13 }} className="suave">Incluye el primer año de soporte y actualizaciones de la DGII. Luego, {rd(SOPORTE_ANUAL)} al año por sucursal (opcional).</p>}
-        {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : (
+        {sePuede ? <div ref={caja} style={{ minHeight: 50 }} /> : !entrega && (
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <button type="button" className="btn" disabled style={{ background: "var(--paypal)", color: "#111", opacity: 0.55, cursor: "not-allowed" }}>Pagar con PayPal</button>
-            <p style={{ margin: 0, fontSize: 13 }} className="suave">{precio == null && t.nivel ? <>Este plan se cotiza a tu medida. <a href="/#contacto">Escríbenos</a>.</> : <>La compra en línea de este plan estará disponible muy pronto. Mientras, <a href="/#contacto">escríbenos</a>.</>}</p>
+            <p style={{ margin: 0, fontSize: 13 }} className="suave">{precio == null && t.nivel ? <>Este plan se cotiza a tu medida. <a href="/#contacto">Escríbenos</a>.</>
+              : !CLIENT_ID || precio == null ? <>La compra en línea de este plan estará disponible muy pronto. Mientras, <a href="/#contacto">escríbenos</a>.</>
+              : <>Completa los <a href="#datos">datos de tu negocio</a> para pagar.</>}</p>
           </div>
         )}
         {estado && <p role="status" style={{ margin: 0, fontSize: 14, color: estado.tipo === "ok" ? "#34C77B" : "#FF8A80" }}>{estado.texto}</p>}
+        {entrega && (
+          <div role="status" className="entrega" style={{ ["--c" as string]: p.color }}>
+            <b>¡Listo! Gracias por tu compra.</b>
+            {entrega.valor && <><span className="suave">{entrega.tipo === "clave" ? "Tu clave de activación" : entrega.tipo === "codigo" ? "Tu código de licencia" : "Tu acceso"}</span>
+              <code>{entrega.valor}</code></>}
+            <p>{entrega.mensaje}</p>
+            {entrega.valor && entrega.tipo !== "invitacion" && <p className="suave" style={{ fontSize: 13 }}>Guárdala: por seguridad solo se muestra esta vez. También te la enviamos si nos escribes.</p>}
+            <a href={`/${p.slug}#descargas`} className="btn btn-borde" style={{ alignSelf: "flex-start" }}>Ir a las descargas</a>
+          </div>
+        )}
         <p style={{ margin: 0, fontSize: 12.5 }} className="suave">El pago se procesa en PayPal. Onetech no guarda los datos de tu tarjeta. Al pagar aceptas los <a href="/terminos">términos</a> y la <a href="/reembolsos">política de reembolsos</a>.</p>
       </aside>
     </div>

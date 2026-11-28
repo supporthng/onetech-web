@@ -113,12 +113,20 @@ export async function crearOrden(slug: string, edicion: string | null, nivel: st
 
 export async function capturarOrden(id: string) {
   if (!/^[A-Z0-9]{10,30}$/.test(id)) throw new Error("Orden no válida.");
-  const r = await fetch(`${BASE}/v2/checkout/orders/${id}/capture`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
-    cache: "no-store",
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error(d?.message ?? "No se pudo completar el pago.");
-  return { estado: d.status as string, correo: d.payer?.email_address as string | undefined };
+  const d = await api<{ status: string; payer?: { email_address?: string }; purchase_units?: { custom_id?: string; payments?: { captures?: { amount?: { value?: string } }[] } }[] }>(
+    `/v2/checkout/orders/${id}/capture`, { method: "POST" }).catch(async (e) => {
+      // Si ya se capturó (el cliente recargó), se lee la orden tal como está
+      const o = await api<{ status: string; payer?: { email_address?: string }; purchase_units?: { custom_id?: string; payments?: { captures?: { amount?: { value?: string } }[] } }[] }>(`/v2/checkout/orders/${id}`);
+      if (o.status !== "COMPLETED") throw e;
+      return o;
+    });
+  const u = d.purchase_units?.[0];
+  return { estado: d.status, correo: d.payer?.email_address, custom: u?.custom_id, monto: u?.payments?.captures?.[0]?.amount?.value ?? "0" };
+}
+
+/** Suscripción tal como la tiene PayPal (para no fiarse de lo que diga el navegador). */
+export async function leerSuscripcion(id: string) {
+  if (!/^I-[A-Z0-9]{8,30}$/.test(id)) throw new Error("Suscripción no válida.");
+  return api<{ id: string; status: string; custom_id?: string; plan_id: string; quantity?: string;
+    billing_info?: { next_billing_time?: string; last_payment?: { amount?: { value?: string } } } }>(`/v1/billing/subscriptions/${id}`);
 }

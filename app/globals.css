@@ -343,3 +343,14 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 }
 .bento-item:last-child:not(.grande) { grid-column: span 2; }
 @media (max-width: 900px) { .bento-item:last-child:not(.grande) { grid-column: auto; } }
+
+.datos-compra { display: flex; flex-wrap: wrap; gap: 14px; }
+.datos-compra .campo-form { flex: 1 1 240px; }
+.entrega { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 14px; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.entrega code { font-family: var(--mono); font-size: 18px; letter-spacing: .06em; padding: 10px 12px; border-radius: 10px; background: #0b111b; border: 1px solid var(--borde); user-select: all; word-break: break-all; }
+.entrega p { margin: 0; font-size: 14px; }
+
+.wa-flotante { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px;
+  background: #25D366; color: #06240f; font-weight: 700; text-decoration: none; box-shadow: 0 12px 30px rgba(0,0,0,.45); transition: transform .2s; }
+.wa-flotante:hover { transform: translateY(-2px); }
+@media (max-width: 560px) { .wa-flotante span { display: none; } .wa-flotante { padding: 14px; } }
