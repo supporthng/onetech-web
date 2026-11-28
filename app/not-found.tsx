@@ -1,4 +1,5 @@
 import Link from "next/link";
+import SiAbierta from "@/components/tienda/SiAbierta";
 
 export default function NoEncontrado() {
   return (
@@ -9,7 +10,7 @@ export default function NoEncontrado() {
         <p className="lead">Puede que el enlace haya cambiado o que el producto ya no esté disponible.</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link href="/" className="btn btn-azul">Ir al inicio</Link>
-          <Link href="/tienda" className="btn btn-borde">Ver la tienda</Link>
+          <SiAbierta><Link href="/tienda" className="btn btn-borde">Ver la tienda</Link></SiAbierta>
         </div>
       </div>
     </section>
