@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CONTACTO, EMPRESA, PRODUCTOS } from "@/lib/datos";
+import { BotonCarrito } from "@/components/tienda/Carrito";
 
 export function Logo({ alto = 28 }: { alto?: number }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -63,9 +64,10 @@ export function Cabecera() {
             <Link href="/#nosotros">Nosotros</Link>
             <Link href="/#servicios">Servicios</Link>
             <Link href="/#productos">Productos</Link>
-            <Link href="/#equipos">Equipos</Link>
+            <Link href="/tienda">Tienda</Link>
             <Link href="/#contacto" className="btn btn-azul">Hablemos</Link>
           </div>
+          <BotonCarrito />
           <details className="menu-movil">
             <summary aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
             <nav aria-label="Menú">
@@ -73,7 +75,7 @@ export function Cabecera() {
               <Link href="/#servicios">Servicios</Link>
               <Link href="/#productos">Productos</Link>
               {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>· {p.nombre}</Link>)}
-              <Link href="/#equipos">Equipos</Link>
+              <Link href="/tienda">Tienda de equipos</Link>
               <Link href="/comprar">Comprar software</Link>
               <Link href="/#contacto">Contacto</Link>
             </nav>

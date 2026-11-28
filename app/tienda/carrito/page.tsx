@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import Pagar from "@/components/tienda/Pagar";
+import { ajustesTienda } from "@/lib/tienda";
+
+export const metadata: Metadata = { title: "Carrito", robots: { index: false } };
+export const revalidate = 60;
+
+export default async function Carrito() {
+  const a = await ajustesTienda();
+  return (
+    <section className="seccion" style={{ paddingTop: 40 }}>
+      <div className="contenedor">
+        <p className="ceja">Tienda Onetech</p>
+        <h1 className="h2" style={{ margin: "8px 0 28px" }}>Tu carrito</h1>
+        <Pagar contraEntrega={a?.contra_entrega ?? true} transferencia={!!a?.cuenta} envio={a?.envio ?? ""} />
+      </div>
+    </section>
+  );
+}

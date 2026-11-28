@@ -10,7 +10,7 @@ declare global { interface Window { paypal?: PayPalSDK } }
 const CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
 /** Carga el SDK de PayPal; las suscripciones necesitan otra versión del script. */
-function cargarSDK(modo: "orden" | "suscripcion"): Promise<PayPalSDK> {
+export function cargarSDK(modo: "orden" | "suscripcion"): Promise<PayPalSDK> {
   const id = `paypal-sdk-${modo}`;
   const previo = document.querySelector<HTMLScriptElement>("script[data-paypal]");
   if (previo && previo.id === id && window.paypal) return Promise.resolve(window.paypal);

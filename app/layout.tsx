@@ -9,6 +9,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { Cabecera, Pie, BotonWhatsApp } from "@/components/ui";
 import { SITIO } from "@/lib/sitio";
+import { ProveedorCarrito } from "@/components/tienda/Carrito";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
@@ -21,10 +22,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="es">
       <body>
-        <Cabecera />
-        <main>{children}</main>
-        <Pie />
-        <BotonWhatsApp />
+        <ProveedorCarrito>
+          <Cabecera />
+          <main>{children}</main>
+          <Pie />
+          <BotonWhatsApp />
+        </ProveedorCarrito>
         <Analytics />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen" }) }} />
       </body>

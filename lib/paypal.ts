@@ -111,6 +111,16 @@ export async function crearOrden(slug: string, edicion: string | null, nivel: st
   return d.id as string;
 }
 
+/** Orden de PayPal por un monto ya calculado en el servidor (tienda). */
+export async function crearOrdenMonto(usd: string, descripcion: string, custom: string) {
+  const d = await api<{ id: string }>("/v2/checkout/orders", { method: "POST", body: {
+    intent: "CAPTURE",
+    purchase_units: [{ amount: { currency_code: "USD", value: usd }, description: descripcion.slice(0, 127), custom_id: custom.slice(0, 127) }],
+    application_context: { brand_name: "Onetech", shipping_preference: "NO_SHIPPING", user_action: "PAY_NOW" },
+  } });
+  return d.id;
+}
+
 export async function capturarOrden(id: string) {
   if (!/^[A-Z0-9]{10,30}$/.test(id)) throw new Error("Orden no válida.");
   const d = await api<{ status: string; payer?: { email_address?: string }; purchase_units?: { custom_id?: string; payments?: { captures?: { amount?: { value?: string } }[] } }[] }>(
