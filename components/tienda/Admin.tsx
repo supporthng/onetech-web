@@ -31,7 +31,7 @@ export default function Admin() {
 
 function CambiarClave({ listo }: { listo: () => void }) {
   const [a, setA] = useState(""), [b, setB] = useState(""), [error, setError] = useState(""), [ocupado, setOcupado] = useState(false);
-  const ok = a.length >= 10 && a === b;
+  const ok = a.length >= 8 && a === b;
   return (
     <form className="tarjeta" style={{ padding: 28, maxWidth: 440, gap: 14 }} onSubmit={async (e) => {
       e.preventDefault(); if (!ok) return; setOcupado(true); setError("");
@@ -43,9 +43,11 @@ function CambiarClave({ listo }: { listo: () => void }) {
       <p className="ceja">Primer acceso</p>
       <h1 className="h3" style={{ margin: 0 }}>Crea tu contraseña</h1>
       <p className="suave" style={{ margin: 0, fontSize: 14 }}>Estás usando una contraseña temporal. Pon una nueva para entrar al panel.</p>
-      <label className="campo-form">Contraseña nueva (mínimo 10)<input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required /></label>
+      <label className="campo-form">Contraseña nueva (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required /></label>
+      {a && a.length < 8 && <p style={{ margin: 0, color: "#FFD76A", fontSize: 14 }}>Le faltan {8 - a.length} caracter(es).</p>}
       <label className="campo-form">Repítela<input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} required /></label>
-      {b && a !== b && <p style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>No coinciden.</p>}
+      {b && a !== b && <p style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>Las dos contraseñas no coinciden.</p>}
+      {ok && <p style={{ margin: 0, color: "#7ee2a8", fontSize: 14 }}>✓ Lista para guardar.</p>}
       <button className="btn btn-azul" disabled={!ok || ocupado}>{ocupado ? "Guardando…" : "Guardar y entrar"}</button>
       {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
     </form>
