@@ -19,7 +19,30 @@ export default function Admin() {
   if (!sesion) return <Entrar />;
   if (esAdmin === null) return <p className="suave">Cargando…</p>;
   if (!esAdmin) return <div className="tarjeta" style={{ padding: 24, maxWidth: 460 }}><p style={{ margin: 0 }}>Esta cuenta no es administradora de la tienda.</p><button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button></div>;
+  if (sesion.user.user_metadata?.cambiar_clave) return <CambiarClave />;
   return <Panel correo={sesion.user.email ?? ""} />;
+}
+
+function CambiarClave() {
+  const [a, setA] = useState(""), [b, setB] = useState(""), [error, setError] = useState(""), [ocupado, setOcupado] = useState(false);
+  const ok = a.length >= 10 && a === b;
+  return (
+    <form className="tarjeta" style={{ padding: 28, maxWidth: 440, gap: 14 }} onSubmit={async (e) => {
+      e.preventDefault(); if (!ok) return; setOcupado(true); setError("");
+      const { error } = await sb().auth.updateUser({ password: a, data: { cambiar_clave: false } });
+      setOcupado(false);
+      if (error) setError(error.message.includes("different") ? "La contraseña nueva debe ser distinta a la temporal." : error.message);
+    }}>
+      <p className="ceja">Primer acceso</p>
+      <h1 className="h3" style={{ margin: 0 }}>Crea tu contraseña</h1>
+      <p className="suave" style={{ margin: 0, fontSize: 14 }}>Estás usando una contraseña temporal. Pon una nueva para entrar al panel.</p>
+      <label className="campo-form">Contraseña nueva (mínimo 10)<input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required /></label>
+      <label className="campo-form">Repítela<input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} required /></label>
+      {b && a !== b && <p style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>No coinciden.</p>}
+      <button className="btn btn-azul" disabled={!ok || ocupado}>{ocupado ? "Guardando…" : "Guardar y entrar"}</button>
+      {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
+    </form>
+  );
 }
 
 function Entrar() {
