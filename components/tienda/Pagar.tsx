@@ -2,23 +2,27 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { aUSD, TASA } from "@/lib/datos";
+import { useEffect, useState } from "react";
+import { TASA } from "@/lib/datos";
 import { rd } from "@/lib/tienda";
 import { leerPerfil, sb, useSesion } from "@/lib/sesion";
 import Acceso from "./Acceso";
-import { cargarSDK } from "@/components/Comprar";
+import { avisarPedido } from "./PayPalPedido";
 import { useCarrito } from "./Carrito";
 
 type Metodo = "paypal" | "transferencia" | "contra_entrega";
 const CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 
-export default function Pagar({ contraEntrega, transferencia, envio }: { contraEntrega: boolean; transferencia: boolean; envio: string }) {
+export type Zona = { id: string; nombre: string; costo: number };
+
+export default function Pagar({ contraEntrega, transferencia, envio, zonas = [] }: { contraEntrega: boolean; transferencia: boolean; envio: string; zonas?: Zona[] }) {
   const { lineas, cambiar, vaciar, total } = useCarrito();
   const router = useRouter();
   const sesion = useSesion();
   const [c, setC] = useState({ nombre: "", negocio: "", telefono: "", rnc: "", razon_social: "", direccion: "", ciudad: "" });
   const [fiscal, setFiscal] = useState(false);
+  const [zonaId, setZonaId] = useState(zonas.length === 1 ? zonas[0].id : "");
+  const zona = zonas.find((z) => z.id === zonaId);
   useEffect(() => { if (sesion) leerPerfil().then((p) => setC((x) => ({ ...x, ...Object.fromEntries(Object.entries(p).filter(([, v]) => v)) }))); }, [sesion]);
   const [nota, setNota] = useState("");
   const metodos: { id: Metodo; nombre: string; texto: string }[] = [
@@ -27,15 +31,13 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
     ...(contraEntrega ? [{ id: "contra_entrega" as const, nombre: "Contra entrega", texto: "Pagas cuando recibes, en efectivo o transferencia." }] : []),
   ];
   const [metodo, setMetodo] = useState<Metodo>(metodos[0]?.id ?? "contra_entrega");
-  const [pedido, setPedido] = useState<{ id: string; clave: string; numero: number; total: number } | null>(null);
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
 
   const [cuenta, setCuenta] = useState({ correo: "", clave: "" });
   const [entrar, setEntrar] = useState(false);
   const cuentaOk = !!sesion || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cuenta.correo.trim()) && cuenta.clave.length >= 6);
-  const ok = sesion !== undefined && cuentaOk && c.nombre.trim().length >= 2 && c.telefono.replace(/\D/g, "").length >= 10
+  const ok = sesion !== undefined && cuentaOk && (!zonas.length || !!zona) && c.nombre.trim().length >= 2 && c.telefono.replace(/\D/g, "").length >= 10
     && c.direccion.trim().length >= 5 && (!fiscal || (/^\d{9}(\d{2})?$/.test(c.rnc.replace(/\D/g, "")) && c.razon_social.trim().length >= 2));
 
   async function hacerPedido() {
@@ -55,55 +57,16 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
       }
     }
     const { data, error } = await sb().rpc("tienda_crear_pedido", {
-      p_cliente: { ...c, comprobante: fiscal }, p_items: lineas.map((l) => ({ id: l.id, cantidad: l.cantidad })), p_metodo: metodo, p_nota: nota || null,
+      p_cliente: { ...c, comprobante: fiscal, zona_id: zonaId || null }, p_items: lineas.map((l) => ({ id: l.id, cantidad: l.cantidad })), p_metodo: metodo, p_nota: nota || null,
     });
     setOcupado(false);
     if (error || !data) { setError(error?.message ?? "No se pudo crear el pedido."); return; }
     const p = data as { id: string; clave: string; numero: number; total: number };
     vaciar();
-    if (metodo === "paypal") setPedido(p);
-    else router.push(`/tienda/pedido?id=${p.id}&clave=${p.clave}`);
+    avisarPedido(p.id, p.clave);
+    router.push(`/tienda/pedido?id=${p.id}&clave=${p.clave}`);
   }
 
-  // PayPal: se paga el pedido ya creado (el total sale de la base)
-  useEffect(() => {
-    if (!pedido || !caja.current) return;
-    const el = caja.current;
-    let vivo = true;
-    cargarSDK("orden").then((pp) => {
-      if (!vivo) return;
-      el.innerHTML = "";
-      pp.Buttons({
-        style: { layout: "vertical", color: "gold", shape: "rect", label: "pay" },
-        createOrder: async () => {
-          const r = await fetch("/api/tienda/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pedido.id, clave: pedido.clave }) });
-          const d = await r.json();
-          if (!r.ok) { setError(d.error); throw new Error(d.error); }
-          return d.id;
-        },
-        onApprove: async (d: { orderID: string }) => {
-          const r = await fetch("/api/tienda/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pedido.id, clave: pedido.clave, orden: d.orderID }) });
-          const x = await r.json();
-          if (!r.ok) { setError(x.error); return; }
-          router.push(`/tienda/pedido?id=${pedido.id}&clave=${pedido.clave}`);
-        },
-        onError: () => setError("No se pudo completar el pago. Intenta de nuevo o elige otra forma de pago escribiéndonos."),
-      }).render(el).catch(() => {});
-    }).catch(() => setError("No se pudo cargar PayPal."));
-    return () => { vivo = false; };
-  }, [pedido, router]);
-
-  if (pedido) {
-    return (
-      <div className="tarjeta" style={{ padding: 28, maxWidth: 520, gap: 14 }}>
-        <b style={{ fontSize: 18 }}>Pedido #{pedido.numero} · {rd(pedido.total)}</b>
-        <p className="suave" style={{ margin: 0 }}>Se cobra en PayPal: US$ {aUSD(pedido.total).toFixed(2)}. Tus artículos quedan apartados.</p>
-        <div ref={caja} style={{ minHeight: 50 }} />
-        {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
-        <Link href={`/tienda/pedido?id=${pedido.id}&clave=${pedido.clave}`} className="suave" style={{ fontSize: 14 }}>Prefiero pagar de otra forma</Link>
-      </div>
-    );
-  }
 
   if (!lineas.length) {
     return (
@@ -177,8 +140,18 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
 
       <aside className="tarjeta resumen-pago" style={{ padding: 24, gap: 14 }}>
         <p className="ceja" style={{ fontSize: 12 }}>Resumen</p>
-        <div style={{ display: "flex", justifyContent: "space-between" }}><span>Total ({lineas.reduce((t, l) => t + l.cantidad, 0)} artículos)</span><b style={{ fontSize: 22, fontFamily: "var(--sora)" }}>{rd(total)}</b></div>
-        <p className="suave" style={{ margin: 0, fontSize: 13 }}>ITBIS incluido. Envío según la zona: te lo confirmamos por WhatsApp.</p>
+        {zonas.length > 0 && (
+          <label className="campo-form" style={{ flex: "none" }}>Zona de entrega
+            <select value={zonaId} onChange={(e) => setZonaId(e.target.value)}>
+              <option value="">Elige tu zona…</option>
+              {zonas.map((z) => <option key={z.id} value={z.id}>{z.nombre} · {Number(z.costo) ? rd(Number(z.costo)) : "Gratis"}</option>)}
+            </select>
+          </label>
+        )}
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span className="suave">Productos ({lineas.reduce((t, l) => t + l.cantidad, 0)})</span><span>{rd(total)}</span></div>
+        {zonas.length > 0 && <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span className="suave">Envío</span><span>{zona ? (Number(zona.costo) ? rd(Number(zona.costo)) : "Gratis") : "—"}</span></div>}
+        <div style={{ display: "flex", justifyContent: "space-between" }}><span>Total</span><b style={{ fontSize: 22, fontFamily: "var(--sora)" }}>{rd(total + Number(zona?.costo ?? 0))}</b></div>
+        <p className="suave" style={{ margin: 0, fontSize: 13 }}>ITBIS incluido.{zonas.length ? "" : " Envío según la zona: te lo confirmamos por WhatsApp."}</p>
         <b style={{ marginTop: 6 }}>Forma de pago</b>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {metodos.map((m) => (
@@ -191,7 +164,7 @@ export default function Pagar({ contraEntrega, transferencia, envio }: { contraE
         <button type="button" className="btn btn-azul" disabled={!ok || ocupado || !metodos.length} onClick={hacerPedido}>
           {ocupado ? "Creando pedido…" : metodo === "paypal" ? "Continuar al pago" : "Hacer pedido"}
         </button>
-        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>{sesion === null ? "Completa correo, contraseña, nombre, teléfono y dirección." : fiscal ? "Completa nombre, teléfono, dirección, RNC y razón social." : "Completa nombre, teléfono y dirección."}</p>}
+        {!ok && <p className="suave" style={{ margin: 0, fontSize: 13 }}>{zonas.length && !zona ? "Elige tu zona de entrega." : sesion === null ? "Completa correo, contraseña, nombre, teléfono y dirección." : fiscal ? "Completa nombre, teléfono, dirección, RNC y razón social." : "Completa nombre, teléfono y dirección."}</p>}
         {error && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{error}</p>}
       </aside>
     </div>

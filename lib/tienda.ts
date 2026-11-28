@@ -31,3 +31,8 @@ export async function ajustesTienda() {
   const { data } = await publico().from("tienda_ajustes").select("*").eq("id", 1).maybeSingle();
   return data as Ajustes | null;
 }
+
+export async function zonasEnvio() {
+  const { data } = await publico().from("zonas_envio").select("id,nombre,costo").eq("activo", true).order("orden").order("nombre");
+  return (data ?? []).map((z) => ({ ...z, costo: Number(z.costo) })) as { id: string; nombre: string; costo: number }[];
+}
