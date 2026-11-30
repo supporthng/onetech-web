@@ -76,6 +76,7 @@ export default function Precios({ p }: { p: Producto }) {
                 <b>{x.nombre}</b>
                 <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>{x.texto}</p>
                 {x.id === "movil" && <span className="precio-extra" style={{ display: "block", marginTop: 12 }}>+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>}
+                {x.incluidoEn && x.incluidoEn.length > 0 && niveles.length > 0 && <p className="suave" style={{ margin: "8px 0 0", fontSize: 13 }}>Incluida sin costo en los planes {niveles.filter((n) => x.incluidoEn!.includes(n.id)).map((n) => n.nombre).join(", ")}.</p>}
               </div>
               {x.id !== "movil" && <span className="precio-extra">+ {rd(x.mensual)}<small> / mes por {x.unidad}</small></span>}
               {x.id === "movil" && <Celular color={p.color} fondo={p.paleta[0]} />}

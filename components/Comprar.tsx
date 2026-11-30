@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, precioExtras, tarifa, type Periodo } from "@/lib/datos";
+import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, extraIncluido, precioExtras, tarifa, type Periodo } from "@/lib/datos";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
@@ -55,7 +55,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
   const sePuede = !!CLIENT_ID && precio != null && datosOk && !entrega;
-  const extrasMonto = precio != null ? precioExtras(p, extras, periodo) : 0;
+  const extrasMonto = precio != null ? precioExtras(p, extras, periodo, nivelId) : 0;
   const total = precio != null ? precio * n + extrasMonto : null;
   const extrasClave = JSON.stringify(extras);
   const rd = (v: number) => `RD$ ${v.toLocaleString("es-DO", { maximumFractionDigits: 0 })}`;
@@ -160,6 +160,12 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
           <Paso n="Servicios adicionales (opcional)">
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {p.extras.map((x) => {
+                if (extraIncluido(x, nivelId)) return (
+                  <div key={x.id} style={{ border: "1px solid var(--borde)", borderRadius: 14, padding: "14px 16px" }}>
+                    <b>{x.nombre}</b> <span style={{ color: p.color, fontWeight: 600, fontSize: 14 }}>Incluida en tu plan</span>
+                    <p style={{ margin: "4px 0 0", fontSize: 13 }} className="suave">{x.texto}</p>
+                  </div>
+                );
                 const q = extras[x.id] ?? 0;
                 const poner = (v: number) => setExtras({ ...extras, [x.id]: Math.max(0, Math.min(x.max, v)) });
                 return (
@@ -212,8 +218,8 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
         </div>
         <Linea a={`Licencia · ${per.nombre.toLowerCase()}`} b={precio != null ? fmt(precio) : "Por definir"} />
         {!p.porNegocio && <Linea a="Sucursales" b={`× ${n}`} />}
-        {periodo !== "unico" && p.extras?.filter((x) => (extras[x.id] ?? 0) > 0).map((x) => (
-          <Linea key={x.id} a={`${x.nombre} × ${extras[x.id]}`} b={fmt(precioExtras(p, { [x.id]: extras[x.id] }, periodo))} />
+        {periodo !== "unico" && p.extras?.filter((x) => (extras[x.id] ?? 0) > 0 && !extraIncluido(x, nivelId)).map((x) => (
+          <Linea key={x.id} a={`${x.nombre} × ${extras[x.id]}`} b={fmt(precioExtras(p, { [x.id]: extras[x.id] }, periodo, nivelId))} />
         ))}
         <div style={{ borderTop: "1px solid #2a3345", paddingTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
           <span style={{ fontSize: 15, color: "var(--texto-2)" }}>Total {per.nota}</span>
