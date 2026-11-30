@@ -9,7 +9,7 @@ export type Desglose = { producto: string; plan: string; periodo: string; lineas
 
 const ITBIS = 0.18;
 
-export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}): Desglose | null {
+export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}, licencias = 1): Desglose | null {
   const p = PRODUCTOS.find((x) => x.slug === slug);
   if (!p) return null;
   const t = tarifa(p, edicion, nivel);
@@ -17,6 +17,7 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
   if (base == null) return null;
   const n = p.porNegocio ? 1 : Math.max(1, Math.min(50, Math.floor(sucursales)));
   const per = PERIODOS.find((x) => x.id === periodo)!;
+  const lic = Math.max(1, Math.min(20, Math.floor(licencias) || 1));
   const lineas: LineaDesglose[] = [];
 
   const reglaAnual = periodo === "anual" ? (p.porNegocio ? "12 meses con 10% de descuento" : "equivale a 10 meses") : periodo === "mensual" ? "se paga cada mes" : "un solo pago";
@@ -39,6 +40,8 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
       });
     }
   }
+  // Una licencia por razón social: cada una lleva su propio RNC y su certificado, así que todo se repite por cada una
+  if (lic > 1) for (const l of lineas) { l.detalle = l.detalle.replace(/\.?$/, ".") + ` Se repite en cada una de las ${lic} licencias (una por razón social).`; l.monto *= lic; l.concepto += ` × ${lic} licencias`; }
   const subtotal = lineas.reduce((a, l) => a + l.monto, 0);
   const itbis = Math.round(subtotal * ITBIS);
   return { producto: p.nombre, plan: t.nombre, periodo: per.nombre, lineas, subtotal, itbis, total: subtotal + itbis, totalUsd: aUSD(subtotal + itbis) };
