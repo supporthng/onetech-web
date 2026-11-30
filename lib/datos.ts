@@ -20,7 +20,11 @@ export const PERIODOS: { id: Periodo; nombre: string; nota: string }[] = [
   { id: "unico", nombre: "Pago único", nota: "un solo pago" },
 ];
 
-export type Extra = { id: string; nombre: string; texto: string; mensual: number; unidad: string; max: number };
+/** `incluidoEn`: niveles cuyo plan ya trae el servicio (no se cobra aparte). */
+export type Extra = { id: string; nombre: string; texto: string; mensual: number; unidad: string; max: number; incluidoEn?: string[] };
+
+/** ¿Este nivel ya trae el servicio en su plan? */
+export const extraIncluido = (x: Extra, nivel: string | null | undefined) => !!nivel && !!x.incluidoEn?.includes(nivel);
 
 type Planes = { mensual: string | null; anual: string | null };
 
@@ -213,9 +217,9 @@ export const PRODUCTOS: Producto[] = [
     ],
     extras: [
       { id: "lector", nombre: "Lector adicional", texto: "Agrega lectores a tu plan sin cambiar de plan.", mensual: 750, unidad: "lector", max: 20 },
-      { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 990, unidad: "sucursal", max: 20 },
+      { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 990, unidad: "sucursal", max: 20, incluidoEn: ["negocio", "profesional", "empresarial"] },
     ],
-    notaPrecios: "Pago anual: 12 meses con 10% de descuento. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
+    notaPrecios: "Pago anual: 12 meses con 10% de descuento. La consulta desde el celular viene incluida desde el plan Negocio. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
   },
 ];
 
@@ -224,9 +228,9 @@ export const TASA = 60;
 /** Soporte y actualizaciones (DGII, e-CF) por año para licencias de pago único, en RD$. El primer año va incluido. */
 export const SOPORTE_ANUAL = 5990;
 /** Precio de los extras elegidos para la forma de pago (anual: 10% de descuento si el precio es por negocio, si no 10 meses). */
-export function precioExtras(p: Producto, extras: Record<string, number> | null | undefined, periodo: Periodo) {
+export function precioExtras(p: Producto, extras: Record<string, number> | null | undefined, periodo: Periodo, nivel?: string | null) {
   if (!p.extras || !extras || periodo === "unico") return 0;
-  const mes = p.extras.reduce((t, x) => t + x.mensual * Math.max(0, Math.min(x.max, Math.floor(Number(extras[x.id]) || 0))), 0);
+  const mes = p.extras.reduce((t, x) => extraIncluido(x, nivel) ? t : t + x.mensual * Math.max(0, Math.min(x.max, Math.floor(Number(extras[x.id]) || 0))), 0);
   return periodo === "anual" ? (p.porNegocio ? Math.round(mes * 12 * 0.9) : mes * 10) : mes;
 }
 

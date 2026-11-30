@@ -1,5 +1,5 @@
 import "server-only";
-import { PRODUCTOS, aUSD, precioExtras, tarifa, type Periodo } from "./datos";
+import { PRODUCTOS, aUSD, extraIncluido, precioExtras, tarifa, type Periodo } from "./datos";
 
 const BASE = process.env.PAYPAL_ENV === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 
@@ -24,8 +24,9 @@ export function calcular(slug: string, edicion: string | null, nivel: string | n
   const precio = t.precios[periodo];
   if (precio == null) return null;
   const n = p.porNegocio ? 1 : Math.max(1, Math.min(50, Math.floor(sucursales)));
-  const ex = precioExtras(p, extras, periodo);
+  const ex = precioExtras(p, extras, periodo, t.nivel?.id);
   const extrasTxt = periodo === "unico" ? "" : (p.extras ?? [])
+    .filter((x) => !extraIncluido(x, t.nivel?.id))
     .map((x) => [x.id, Math.max(0, Math.min(x.max, Math.floor(Number(extras?.[x.id]) || 0)))] as const)
     .filter(([, q]) => q > 0).map(([id, q]) => `${id}${q}`).join(".");
   return { producto: p, nombre: t.nombre, edicion: t.edicion?.id ?? "", nivel: t.nivel?.id ?? "", n, extras: extrasTxt, total: aUSD(precio * n + ex).toFixed(2) };
