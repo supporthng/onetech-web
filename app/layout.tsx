@@ -1,3 +1,4 @@
+import Medicion from "@/components/Medicion";
 import type { Metadata } from "next";
 import "@fontsource/sora/800.css";
 import "@fontsource/ibm-plex-sans/400.css";
@@ -29,7 +30,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <BotonWhatsApp />
         </ProveedorCarrito>
         <Analytics />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen" }) }} />
+        <Medicion />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen", contactPoint: { "@type": "ContactPoint", telephone: "+1-809-723-0340", contactType: "sales", areaServed: "DO", availableLanguage: "Spanish" } }) }} />
       </body>
     </html>
   );

@@ -8,6 +8,7 @@ import { publico, rd, type Ajustes } from "@/lib/tienda";
 import { leerPerfil, sb, useSesion } from "@/lib/sesion";
 import Acceso from "./Acceso";
 import { avisarPedido } from "./PayPalPedido";
+import { medir } from "@/lib/medir";
 
 type Q = { id: string; numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number }[]; total: number; vence: string; estado: string; nota: string | null; creado: string; pedido: { id: string; clave: string } | null };
 type Metodo = "paypal" | "transferencia" | "contra_entrega";
@@ -56,6 +57,7 @@ export default function Cotizacion() {
     if (error || !data) return setError(error?.message ?? "No se pudo aceptar la cotización.");
     const p = data as { id: string; clave: string };
     avisarPedido(p.id, p.clave);
+    medir("prospecto", { valor: Number((p as { total?: number }).total ?? 0), origen: "cotizacion" });
     router.push(`/tienda/pedido?id=${p.id}&clave=${p.clave}`);
   }
 

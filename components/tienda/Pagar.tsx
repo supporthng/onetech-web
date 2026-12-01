@@ -8,6 +8,7 @@ import { rd } from "@/lib/tienda";
 import { leerPerfil, sb, useSesion } from "@/lib/sesion";
 import Acceso from "./Acceso";
 import { avisarPedido } from "./PayPalPedido";
+import { medir } from "@/lib/medir";
 import { useCarrito } from "./Carrito";
 
 type Metodo = "paypal" | "transferencia" | "contra_entrega";
@@ -64,6 +65,7 @@ export default function Pagar({ contraEntrega, transferencia, envio, zonas = [] 
     const p = data as { id: string; clave: string; numero: number; total: number };
     vaciar();
     avisarPedido(p.id, p.clave);
+    medir("prospecto", { valor: Number((p as { total?: number }).total ?? 0), origen: "tienda" });
     router.push(`/tienda/pedido?id=${p.id}&clave=${p.clave}`);
   }
 

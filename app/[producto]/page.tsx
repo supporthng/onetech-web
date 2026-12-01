@@ -6,6 +6,7 @@ import { Pantalla } from "@/components/Pantalla";
 import Precios from "@/components/Precios";
 import { ECF, PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
 import Contacto from "@/components/Contacto";
+import { SITIO } from "@/lib/sitio";
 import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto } from "@/lib/datos";
 
 export const dynamicParams = false;
@@ -28,8 +29,19 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
   const ventajas = VENTAJAS[p.slug];
   const grupos = await descargas(p.slug);
   const prueba = PRUEBA[p.slug];
+  const minimo = Math.min(...[p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => x != null));
+  const ld = [
+    {
+      "@context": "https://schema.org", "@type": "SoftwareApplication", name: p.nombre, description: `${p.titulo}. ${p.para}`,
+      applicationCategory: "BusinessApplication", operatingSystem: "Windows, Android, iOS, Web", url: `${SITIO}/${p.slug}`, inLanguage: "es",
+      publisher: { "@type": "Organization", name: "Onessis Technology Group", url: SITIO },
+      ...(Number.isFinite(minimo) ? { offers: { "@type": "Offer", price: minimo, priceCurrency: "DOP", url: `${SITIO}/${p.slug}#precios`, availability: "https://schema.org/InStock" } } : {}),
+    },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: PREGUNTAS[p.slug].map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
+  ];
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <section className="portada portada-producto" style={{ ["--c" as string]: p.color, ["--c1" as string]: p.paleta[1], ["--c2" as string]: p.paleta[2] ?? p.paleta[1] }}>
         <div className="brillo" aria-hidden="true" />
         <CampoPixeles ancho={560} alto={460} colores={[p.paleta[2], p.paleta[1]]} />

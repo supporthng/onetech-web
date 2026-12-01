@@ -1,5 +1,6 @@
 "use client";
 
+import { medir } from "@/lib/medir";
 import { useState } from "react";
 import { CONTACTO, PRODUCTOS } from "@/lib/datos";
 
@@ -16,6 +17,7 @@ export default function Contacto({ interesInicial, color, colorTexto }: { intere
     const texto = `Hola Onetech, soy ${d.get("nombre")} de ${d.get("empresa")} (tel. ${d.get("telefono")}). Me interesa: ${d.get("interes")}. ${d.get("mensaje") ?? ""}`.trim();
     if (destino === "whatsapp") window.open(`https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
     else if (destino === "correo") window.location.href = `mailto:${CONTACTO.correo}?subject=${encodeURIComponent("Solicitud desde onetech")}&body=${encodeURIComponent(texto)}`;
+    medir("prospecto", { producto: String(d.get("interes") ?? ""), origen: "formulario" });
     setEnviado(true);
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { medir } from "@/lib/medir";
 import { useEffect, useRef, useState } from "react";
 import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, extraIncluido, precioExtras, tarifa, type Periodo } from "@/lib/datos";
 
@@ -78,6 +79,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
         ? pp.Buttons({
             ...comunes,
             createOrder: async () => {
+              medir("inicio_compra", { valor: total ?? 0, producto: slug });
               const r = await fetch("/api/paypal/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ producto: slug, edicion: edicionId, nivel: nivelId, sucursales: n }) });
               const d = await r.json();
               if (!r.ok) { setEstado({ tipo: "error", texto: `PayPal: ${d.error ?? "no se pudo crear la orden"}` }); throw new Error(d.error); }
@@ -87,7 +89,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               setEstado({ tipo: "ok", texto: "Confirmando el pago y activando tu licencia…" });
               const r = await fetch("/api/paypal/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orden: data.orderID, cliente: datos.current }) });
               const d = await r.json();
-              if (r.ok) { setEstado(null); setEntrega(d.entrega); } else setEstado({ tipo: "error", texto: d.error });
+              if (r.ok) { setEstado(null); setEntrega(d.entrega); medir("compra", { valor: total ?? 0, producto: slug }); } else setEstado({ tipo: "error", texto: d.error });
             },
           })
         : pp.Buttons({
@@ -103,7 +105,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               setEstado({ tipo: "ok", texto: "Confirmando la suscripción y activando tu licencia…" });
               const r = await fetch("/api/paypal/suscripcion", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ suscripcion: data.subscriptionID, cliente: datos.current }) });
               const d = await r.json();
-              if (r.ok) { setEstado(null); setEntrega(d.entrega); } else setEstado({ tipo: "error", texto: d.error });
+              if (r.ok) { setEstado(null); setEntrega(d.entrega); medir("compra", { valor: total ?? 0, producto: slug }); } else setEstado({ tipo: "error", texto: d.error });
             },
           });
       botones.render(el).catch(() => {});

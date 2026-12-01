@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { aUSD } from "@/lib/datos";
 import { cargarSDK } from "@/components/Comprar";
+import { medir } from "@/lib/medir";
 
 /** Botones de PayPal para pagar un pedido ya creado (el total sale de la base). */
 export default function PayPalPedido({ id, clave, total, pagado }: { id: string; clave: string; total: number; pagado: () => void }) {
@@ -27,13 +28,14 @@ export default function PayPalPedido({ id, clave, total, pagado }: { id: string;
           const r = await fetch("/api/tienda/capturar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, clave, orden: d.orderID }) });
           const x = await r.json();
           if (!r.ok) { setError(x.error); return; }
+          medir("compra", { valor: total, origen: "tienda" });
           pagado();
         },
         onError: () => setError("No se pudo completar el pago. Intenta de nuevo o escríbenos por WhatsApp."),
       }).render(el).catch(() => {});
     }).catch(() => setError("No se pudo cargar PayPal."));
     return () => { vivo = false; };
-  }, [id, clave, pagado]);
+  }, [id, clave, pagado, total]);
   return (
     <div className="tarjeta" style={{ padding: 24, gap: 12, maxWidth: 520 }}>
       <b>Paga ahora con PayPal o tarjeta</b>
