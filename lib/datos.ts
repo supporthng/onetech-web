@@ -59,15 +59,18 @@ const NIVELES_FUMIPOS: [string, string, string] = [
 ];
 
 
-/** Nivel de Prezcio: anual = 12 meses con 10% de descuento y sin pago único, como en su propuesta. null = a medida. */
-const nivelPrezcio = (id: string, nombre: string, mensual: number | null, incluye: string): Nivel =>
-  ({ id, nombre, incluye, precios: { mensual, anual: mensual == null ? null : Math.round(mensual * 12 * 0.9), unico: null }, planes: { mensual: null, anual: null } });
+/** Pago anual en todos los sistemas: 12 meses por el precio de 11 (un mes gratis). */
+export const MESES_ANUAL = 11;
 
-/** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 10 meses. */
+/** Nivel de Prezcio: anual = 11 meses (un mes gratis) y sin pago único. null = a medida. */
+const nivelPrezcio = (id: string, nombre: string, mensual: number | null, incluye: string): Nivel =>
+  ({ id, nombre, incluye, precios: { mensual, anual: mensual == null ? null : mensual * MESES_ANUAL, unico: null }, planes: { mensual: null, anual: null } });
+
+/** Tres niveles a partir del precio Básico: Pro ≈ 1.6× y Empresarial ≈ 2.2×. El anual equivale a 11 meses (un mes gratis). */
 function niveles(mensual: number, unico: number, textos: [string, string, string]): { precios: Record<Periodo, number | null>; planes: Planes; niveles: Nivel[] } {
   const nivel = (id: string, nombre: string, f: number, incluye: string): Nivel => {
     const m = f === 1 ? mensual : r90(mensual * f);
-    return { id, nombre, incluye, precios: { mensual: m, anual: m * 10, unico: f === 1 ? unico : r900(unico * f) }, planes: { mensual: null, anual: null } };
+    return { id, nombre, incluye, precios: { mensual: m, anual: m * MESES_ANUAL, unico: f === 1 ? unico : r900(unico * f) }, planes: { mensual: null, anual: null } };
   };
   const lista = [
     nivel("basico", "Básico", 1, textos[0]),
@@ -148,7 +151,7 @@ export const PRODUCTOS: Producto[] = [
     ],
     dominio: "factpos.app",
     incluyeTodos: ["Administración desde el celular", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Verificador de precios y consulta por QR", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
-    precios: { mensual: 1790, anual: 17900, unico: 41900 },
+    precios: { mensual: 1790, anual: 1790 * MESES_ANUAL, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
   {
@@ -207,7 +210,7 @@ export const PRODUCTOS: Producto[] = [
     incluyeTodos: ["Administración desde el celular", "Carga de precios por Excel, Google Sheets o directo de tu sistema", "Ofertas en pantalla por día y hora", "Funciona sin internet", "Usuarios con permisos por sucursal", "Reporte de productos consultados", "Actualizaciones y soporte"],
     // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
     porNegocio: true,
-    precios: { mensual: 1990, anual: 21492, unico: null },
+    precios: { mensual: 1990, anual: 1990 * MESES_ANUAL, unico: null },
     planes: { mensual: null, anual: null },
     niveles: [
       nivelPrezcio("basico", "Básico", 1990, "Hasta 2 lectores · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
@@ -219,7 +222,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "lector", nombre: "Lector adicional", texto: "Agrega lectores a tu plan sin cambiar de plan.", mensual: 750, unidad: "lector", max: 20 },
       { id: "movil", nombre: "Consulta desde el celular", texto: "Un código QR por sucursal: el cliente escanea y ve el precio en su teléfono, con tu marca y sin instalar nada.", mensual: 990, unidad: "sucursal", max: 20, incluidoEn: ["negocio", "profesional", "empresarial"] },
     ],
-    notaPrecios: "Pago anual: 12 meses con 10% de descuento. La consulta desde el celular viene incluida desde el plan Negocio. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
+    notaPrecios: "Pago anual: 12 meses por el precio de 11 (un mes gratis). La consulta desde el celular viene incluida desde el plan Negocio. Verificador todo en uno (pantalla y lector en un equipo): RD$ 22,950 por equipo, pago único, se cotiza aparte. Precios sin ITBIS; PayPal cobra el equivalente en US$.",
   },
 ];
 
@@ -227,11 +230,11 @@ export const PRODUCTOS: Producto[] = [
 export const TASA = 60;
 /** Soporte y actualizaciones (DGII, e-CF) por año para licencias de pago único, en RD$. El primer año va incluido. */
 export const SOPORTE_ANUAL = 5990;
-/** Precio de los extras elegidos para la forma de pago (anual: 10% de descuento si el precio es por negocio, si no 10 meses). */
+/** Precio de los extras elegidos para la forma de pago (anual: 11 meses, un mes gratis). */
 export function precioExtras(p: Producto, extras: Record<string, number> | null | undefined, periodo: Periodo, nivel?: string | null) {
   if (!p.extras || !extras || periodo === "unico") return 0;
   const mes = p.extras.reduce((t, x) => extraIncluido(x, nivel) ? t : t + x.mensual * Math.max(0, Math.min(x.max, Math.floor(Number(extras[x.id]) || 0))), 0);
-  return periodo === "anual" ? (p.porNegocio ? Math.round(mes * 12 * 0.9) : mes * 10) : mes;
+  return periodo === "anual" ? mes * MESES_ANUAL : mes;
 }
 
 export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;

@@ -20,7 +20,7 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
   const lic = Math.max(1, Math.min(20, Math.floor(licencias) || 1));
   const lineas: LineaDesglose[] = [];
 
-  const reglaAnual = periodo === "anual" ? (p.porNegocio ? "12 meses con 10% de descuento" : "equivale a 10 meses") : periodo === "mensual" ? "se paga cada mes" : "un solo pago";
+  const reglaAnual = periodo === "anual" ? "12 meses por el precio de 11" : periodo === "mensual" ? "se paga cada mes" : "un solo pago";
   lineas.push({
     concepto: `${t.nombre} · ${per.nombre.toLowerCase()}`,
     detalle: `${p.porNegocio ? "Precio por negocio" : `RD$ ${base.toLocaleString("es-DO")} ${per.nota} por sucursal × ${n}`} (${reglaAnual}). ${t.nivel?.incluye ?? ""}`.trim(),
@@ -35,7 +35,7 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
     } else if (q > 0) {
       lineas.push({
         concepto: `${x.nombre} × ${q}`,
-        detalle: `RD$ ${x.mensual.toLocaleString("es-DO")} al mes por ${x.unidad}${periodo === "anual" ? ` (${p.porNegocio ? "12 meses con 10% de descuento" : "10 meses"})` : ""}. ${x.texto}`,
+        detalle: `RD$ ${x.mensual.toLocaleString("es-DO")} al mes por ${x.unidad}${periodo === "anual" ? " (11 meses: un mes gratis)" : ""}. ${x.texto}`,
         monto: precioExtras(p, { [x.id]: q }, periodo, t.nivel?.id),
       });
     }

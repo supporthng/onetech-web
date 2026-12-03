@@ -33,7 +33,7 @@ export default function Precios({ p }: { p: Producto }) {
           {[false, true].map((a) => (
             <button key={String(a)} type="button" aria-pressed={anual === a} onClick={() => setAnual(a)}
               style={anual === a ? { background: p.color, color: p.paleta[0] } : undefined}>
-              {a ? "Anual" : "Mensual"}{a && <small style={{ marginLeft: 6, opacity: 0.8 }}>{p.porNegocio ? "−10%" : "2 meses gratis"}</small>}
+              {a ? "Anual" : "Mensual"}{a && <small style={{ marginLeft: 6, opacity: 0.8 }}>1 mes gratis</small>}
             </button>
           ))}
         </div>
