@@ -1,0 +1,288 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { sb, useSesion } from "@/lib/sesion";
+
+type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
+type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
+type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; estado: string; resultado: Record<string, string>; error: string | null };
+
+const ESTADO: Record<string, [string, string]> = {
+  borrador: ["Borrador", "e-nuevo"], aprobada: ["Aprobada · se publica sola", "e-preparando"], publicando: ["Publicando…", "e-preparando"],
+  publicada: ["Publicada", "e-pagado"], error: ["Error", "e-cancelado"],
+};
+const hoy = () => new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+const local = (iso: string) => { const d = new Date(new Date(iso).getTime() - 4 * 3600000); return d.toISOString().slice(0, 16); };
+const desdeLocal = (v: string) => new Date(`${v}:00-04:00`).toISOString();
+const dia = (iso: string) => new Date(iso).toLocaleDateString("es-DO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Santo_Domingo" });
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit", timeZone: "America/Santo_Domingo" });
+
+async function api<T>(ruta: string, cuerpo: object): Promise<T> {
+  const { data } = await sb().auth.getSession();
+  const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify(cuerpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error ?? `Error ${r.status}`);
+  return d as T;
+}
+
+export default function Marketing() {
+  const sesion = useSesion();
+  const [total, setTotal] = useState<boolean | null>(null);
+  useEffect(() => { if (sesion) sb().rpc("es_admin_total").then(({ data }) => setTotal(!!data)); }, [sesion]);
+  if (sesion === undefined || (sesion && total === null)) return <p className="suave">Cargando…</p>;
+  if (!sesion) return <div className="tarjeta" style={{ padding: 24, maxWidth: 480, gap: 12 }}><b>Marketing con IA</b><p className="suave" style={{ margin: 0 }}>Entra con tu cuenta de administrador.</p><Link className="btn btn-azul" href="/admin" style={{ alignSelf: "flex-start" }}>Entrar</Link></div>;
+  if (!total) return <p>Esta sección es solo para administradores con acceso total.</p>;
+  return <Panel />;
+}
+
+function Panel() {
+  const [negocios, setNegocios] = useState<Negocio[]>([]);
+  const [actual, setActual] = useState<string>("");
+  const [conexion, setConexion] = useState<Conexion | null>(null);
+  const [vista, setVista] = useState<"calendario" | "perfil">("calendario");
+  const [aviso, setAviso] = useState("");
+  const q = useSearchParams(), router = useRouter();
+
+  const cargar = useCallback(async () => {
+    const { data } = await sb().from("mk_negocios").select("*").order("creado");
+    const l = (data ?? []) as Negocio[];
+    setNegocios(l); setActual((a) => a || l[0]?.id || "");
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+  const cargarConexion = useCallback(async () => {
+    if (!actual) return;
+    const { data } = await sb().from("mk_conexiones").select("*").eq("negocio_id", actual).maybeSingle();
+    setConexion(data as Conexion | null);
+  }, [actual]);
+  useEffect(() => { cargarConexion(); }, [cargarConexion]);
+  useEffect(() => { if (q.get("meta") === "error") setAviso(q.get("motivo") ?? "No se pudo conectar."); }, [q]);
+  const negocio = negocios.find((n) => n.id === actual);
+
+  async function conectar() {
+    try { const { url } = await api<{ url: string }>("/api/marketing/meta/inicio", { negocio: actual }); location.href = url; }
+    catch (e) { setAviso((e as Error).message); }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "flex-end" }}>
+        <div><p className="ceja">Onetech · beta</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Marketing con IA</h1></div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          {negocios.length > 1 && <select className="select-admin" value={actual} onChange={(e) => setActual(e.target.value)} aria-label="Negocio">{negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}</select>}
+          <Link href="/admin" className="btn btn-borde">Panel de la tienda</Link>
+        </div>
+      </div>
+
+      <div className="tarjeta conexion-mk">
+        {conexion ? (
+          <>
+            <span><b>Conectado:</b> Facebook «{conexion.page_nombre}»{conexion.ig_usuario ? ` · Instagram @${conexion.ig_usuario}` : " · sin Instagram profesional vinculado"}</span>
+            <button className="btn btn-borde" onClick={conectar}>Cambiar o reconectar</button>
+          </>
+        ) : (
+          <>
+            <span>Conecta la página de Facebook (y su Instagram) de {negocio?.nombre ?? "tu negocio"} para publicar desde aquí.</span>
+            <button className="btn btn-azul" onClick={conectar}>Conectar Facebook e Instagram</button>
+          </>
+        )}
+      </div>
+      {q.get("meta") === "elegir" && <Elegir alListo={(m) => { setAviso(m); cargarConexion(); router.replace("/marketing"); }} />}
+      {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
+
+      <div className="seg pestanas" role="tablist">
+        <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
+        <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
+      </div>
+      {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+    </div>
+  );
+}
+
+function Elegir({ alListo }: { alListo: (m: string) => void }) {
+  const [paginas, setPaginas] = useState<{ id: string; nombre: string; igUsuario: string | null }[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const c = document.cookie.split("; ").find((x) => x.startsWith("mk_lista="));
+    try { if (c) setPaginas(JSON.parse(atob(c.slice(9).replace(/-/g, "+").replace(/_/g, "/")))); } catch { setError("No se pudo leer la lista de páginas."); }
+  }, []);
+  return (
+    <div className="tarjeta" style={{ padding: 20, gap: 10, borderColor: "var(--azul)" }}>
+      <b>¿Qué página quieres conectar?</b>
+      {paginas.map((p) => (
+        <button key={p.id} className="fila-admin" onClick={async () => {
+          try { const r = await api<{ pagina: string; instagram: string | null }>("/api/marketing/meta/elegir", { pagina: p.id }); alListo(`Conectado a «${r.pagina}»${r.instagram ? ` y @${r.instagram}` : ""}.`); }
+          catch (e) { setError((e as Error).message); }
+        }}>
+          <span style={{ flex: 1, textAlign: "left" }}><b>{p.nombre}</b><small className="suave" style={{ display: "block" }}>{p.igUsuario ? `Instagram @${p.igUsuario}` : "Sin Instagram profesional vinculado"}</small></span>
+        </button>
+      ))}
+      {!paginas.length && !error && <p className="suave" style={{ margin: 0 }}>Cargando páginas…</p>}
+      {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
+    </div>
+  );
+}
+
+/* ---------------- Calendario ---------------- */
+function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conectado: boolean; igListo: boolean }) {
+  const [lista, setLista] = useState<Pub[]>([]);
+  const [desde, setDesde] = useState(hoy());
+  const [cantidad, setCantidad] = useState(5);
+  const [indicaciones, setIndicaciones] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [ver, setVer] = useState<"proximas" | "publicadas">("proximas");
+  const cargar = useCallback(async () => {
+    const { data } = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).order("fecha").limit(300);
+    setLista((data ?? []) as Pub[]);
+  }, [negocio.id]);
+  useEffect(() => { cargar(); const t = setInterval(cargar, 30000); return () => clearInterval(t); }, [cargar]);
+
+  const visibles = lista.filter((p) => (ver === "publicadas" ? p.estado === "publicada" : p.estado !== "publicada"));
+  const grupos = useMemo(() => {
+    const g = new Map<string, Pub[]>();
+    for (const p of ver === "publicadas" ? [...visibles].reverse() : visibles) { const k = dia(p.fecha); g.set(k, [...(g.get(k) ?? []), p]); }
+    return [...g.entries()];
+  }, [visibles, ver]);
+
+  async function generar() {
+    setOcupado(true); setAviso("La IA está escribiendo las publicaciones… tarda menos de un minuto.");
+    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", { negocio: negocio.id, desde, cantidad, indicaciones }); setAviso(`Listo: ${r.publicaciones.length} borradores. Revísalos, crea las imágenes y apruébalos.`); setIndicaciones(""); cargar(); }
+    catch (e) { setAviso((e as Error).message); }
+    setOcupado(false);
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="tarjeta" style={{ padding: 20, gap: 12 }}>
+        <b>Crear publicaciones con IA</b>
+        <div className="fila-edit">
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Cantidad<select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>{[3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="campo-form" style={{ flex: "1 1 260px" }}>Indicaciones (opcional)<input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: esta semana enfócate en Prezcio y en las ofertas de Navidad" /></label>
+        </div>
+        <button className="btn btn-azul" style={{ alignSelf: "flex-start" }} disabled={ocupado} onClick={generar}>{ocupado ? "Creando…" : "Crear borradores"}</button>
+        {aviso && <span className="suave" role="status">{aviso}</span>}
+      </div>
+
+      <div className="fila-edit">
+        <div className="seg" role="tablist">
+          <button type="button" aria-pressed={ver === "proximas"} onClick={() => setVer("proximas")}>Por publicar ({lista.filter((p) => p.estado !== "publicada").length})</button>
+          <button type="button" aria-pressed={ver === "publicadas"} onClick={() => setVer("publicadas")}>Publicadas ({lista.filter((p) => p.estado === "publicada").length})</button>
+        </div>
+        <button className="btn btn-borde" onClick={cargar}>Actualizar</button>
+      </div>
+
+      {grupos.length === 0 && <p className="suave">{ver === "proximas" ? "No hay publicaciones pendientes. Crea borradores con la IA." : "Todavía no se ha publicado nada."}</p>}
+      {grupos.map(([d, ps]) => (
+        <div key={d} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <b className="dia-mk">{d}</b>
+          {ps.map((p) => <Tarjeta key={p.id} p={p} conectado={conectado} igListo={igListo} recargar={cargar} />)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boolean; igListo: boolean; recargar: () => void }) {
+  const [f, setF] = useState(p);
+  const [cambio, setCambio] = useState("");
+  const [ocupado, setOcupado] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(() => setF(p), [p]);
+  const sucio = f.texto !== p.texto || f.fecha !== p.fecha || f.redes.join() !== p.redes.join();
+  const cerrada = p.estado === "publicada" || p.estado === "publicando";
+  const red = (r: string) => setF({ ...f, redes: f.redes.includes(r) ? f.redes.filter((x) => x !== r) : [...f.redes, r] });
+
+  async function guardar(extra: Partial<Pub> = {}) {
+    const { error } = await sb().from("mk_publicaciones").update({ texto: f.texto, fecha: f.fecha, redes: f.redes, ...extra, actualizado: new Date().toISOString() }).eq("id", p.id);
+    if (error) setMsg(error.message); else { setMsg(""); recargar(); }
+  }
+  async function correr(nombre: string, fn: () => Promise<unknown>) {
+    setOcupado(nombre); setMsg("");
+    try { await fn(); recargar(); } catch (e) { setMsg((e as Error).message); }
+    setOcupado("");
+  }
+  const faltaImagen = f.redes.includes("instagram") && !p.imagen;
+  const [nombre, clase] = ESTADO[p.estado] ?? [p.estado, "e-nuevo"];
+
+  return (
+    <article className="tarjeta pub-mk">
+      <div className="pub-img">
+        {p.imagen
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={p.imagen} alt={p.tema} />
+          : <div className="pub-sin">{f.redes.includes("instagram") ? "Instagram necesita imagen" : "Sin imagen"}</div>}
+        {!cerrada && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen con IA"}</button>}
+      </div>
+      <div className="pub-cuerpo">
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
+          <span><b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
+          <span className="suave" style={{ fontSize: 13 }}>{hora(p.fecha)}</span>
+        </div>
+        <textarea className="texto-mk" rows={7} value={f.texto} disabled={cerrada} onChange={(e) => setF({ ...f, texto: e.target.value })} aria-label="Texto de la publicación" />
+        <div className="fila-edit">
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Fecha y hora<input type="datetime-local" value={local(f.fecha)} disabled={cerrada} onChange={(e) => e.target.value && setF({ ...f, fecha: desdeLocal(e.target.value) })} /></label>
+          <label className="chk"><input type="checkbox" checked={f.redes.includes("facebook")} disabled={cerrada} onChange={() => red("facebook")} /> Facebook</label>
+          <label className="chk"><input type="checkbox" checked={f.redes.includes("instagram")} disabled={cerrada} onChange={() => red("instagram")} /> Instagram</label>
+        </div>
+        {!cerrada && (
+          <div className="fila-edit">
+            <input aria-label="Cambio para la IA" placeholder="Pídele un cambio a la IA: más corto, más formal, menciona la prueba gratis…" value={cambio} onChange={(e) => setCambio(e.target.value)} />
+            <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("ia", async () => { if (sucio) await guardar(); await api("/api/marketing/redactar", { id: p.id, indicacion: cambio }); setCambio(""); })}>{ocupado === "ia" ? "Reescribiendo…" : "Reescribir"}</button>
+          </div>
+        )}
+        {p.error && <p style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{p.error}</p>}
+        {p.estado === "publicada" && <p className="suave" style={{ margin: 0, fontSize: 14 }}>{p.resultado.facebook ? "Publicada en Facebook" : ""}{p.resultado.facebook && p.resultado.instagram ? " e " : ""}{p.resultado.instagram ? "Instagram" : ""}.</p>}
+        {!cerrada && (
+          <div className="fila-edit">
+            {sucio && <button className="btn btn-borde" onClick={() => guardar()}>Guardar cambios</button>}
+            {p.estado !== "aprobada"
+              ? <button className="btn btn-azul" disabled={!f.redes.length || faltaImagen} title={faltaImagen ? "Crea la imagen primero" : ""} onClick={() => guardar({ estado: "aprobada", error: null })}>Aprobar</button>
+              : <button className="btn btn-borde" onClick={() => guardar({ estado: "borrador" })}>Volver a borrador</button>}
+            <button className="btn btn-borde" disabled={!conectado || !!ocupado || faltaImagen || (f.redes.includes("instagram") && !igListo)} onClick={() => correr("publicar", async () => { if (sucio) await guardar(); if (!confirm("¿Publicar ahora?")) return; const r = await api<{ ok: boolean; error?: string }>("/api/marketing/publicar", { id: p.id }); if (!r.ok) throw new Error(r.error); })}>{ocupado === "publicar" ? "Publicando…" : "Publicar ahora"}</button>
+            <button className="btn btn-borde" style={{ color: "#FF8A80" }} onClick={async () => { if (confirm("¿Borrar esta publicación?")) { await sb().from("mk_publicaciones").delete().eq("id", p.id); recargar(); } }}>Borrar</button>
+          </div>
+        )}
+        {!conectado && !cerrada && <small className="suave">Conecta Facebook para poder publicar.</small>}
+        {msg && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{msg}</p>}
+      </div>
+    </article>
+  );
+}
+
+/* ---------------- Perfil de la marca ---------------- */
+const CAMPOS: [keyof Negocio, string, string][] = [
+  ["nombre", "Nombre", ""], ["descripcion", "Qué hace el negocio", "A qué se dedica, desde cuándo, qué lo hace distinto"],
+  ["publico", "A quién le habla", "Tipo de clientes, ciudad, edad, necesidades"], ["tono", "Tono", "Cercano, formal, divertido…"],
+  ["productos", "Productos, servicios y precios", "Lo que la IA puede mencionar, con precios reales"], ["llamado", "Llamado a la acción", "WhatsApp, web, dirección"],
+  ["hashtags", "Hashtags de la marca", "#…"], ["evitar", "Qué evitar", "Temas, palabras o promesas que no deben salir"],
+  ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, sin texto…"],
+];
+function Perfil({ n, guardado }: { n: Negocio; guardado: () => void }) {
+  const [f, setF] = useState(n);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => setF(n), [n]);
+  return (
+    <div className="tarjeta" style={{ padding: 24, gap: 14 }}>
+      <p className="suave" style={{ margin: 0, fontSize: 14 }}>La IA usa esto para escribir. Mientras más concreto y real, mejores publicaciones.</p>
+      {CAMPOS.map(([k, et, ph]) => (
+        <label key={k} className="campo-form">{et}
+          {k === "nombre" || k === "tono" || k === "llamado" || k === "hashtags"
+            ? <input value={f[k]} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            : <textarea rows={3} value={f[k]} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
+        </label>
+      ))}
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <button className="btn btn-azul" onClick={async () => {
+          const { id, ...datos } = f;
+          const { error } = await sb().from("mk_negocios").update({ ...datos, actualizado: new Date().toISOString() }).eq("id", id);
+          setAviso(error ? error.message : "Perfil guardado."); guardado();
+        }}>Guardar perfil</button>
+        {aviso && <span className="suave" role="status">{aviso}</span>}
+      </div>
+    </div>
+  );
+}

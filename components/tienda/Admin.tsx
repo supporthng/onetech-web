@@ -100,6 +100,7 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
         <div><p className="ceja">Tienda Onetech</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Administración</h1></div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           {total && <Interruptor />}
+          {total && <a className="btn btn-borde" href="/marketing">Marketing con IA</a>}
           <ActivarAvisos />
           <span className="suave" style={{ fontSize: 14 }}>{correo}</span>
           <button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button>

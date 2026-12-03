@@ -1,0 +1,102 @@
+import "server-only";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createHmac, createCipheriv, createDecipheriv, randomBytes, createHash, timingSafeEqual } from "node:crypto";
+import { SUPABASE_ANON, SUPABASE_URL, publico } from "@/lib/tienda";
+
+export const SECRETO = () => process.env.ONETECH_VENTAS_SECRETO ?? "";
+export const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}`;
+export const MODELO_TEXTO = process.env.MK_MODELO_TEXTO || "anthropic/claude-sonnet-5.5";
+export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3-image";
+
+/** Cliente de Supabase que actúa como el administrador que llama (token en Authorization). Null si no es administrador total. */
+export async function adminDe(req: Request): Promise<SupabaseClient | null> {
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const { data } = await sb.rpc("es_admin_total");
+  return data ? sb : null;
+}
+
+export const servidor = () => publico();
+
+/* ---------- Firma y cifrado con el secreto de Onetech ---------- */
+const llave = () => createHash("sha256").update("mk:" + SECRETO()).digest();
+export function firmar(datos: object, minutos = 15) {
+  const cuerpo = Buffer.from(JSON.stringify({ ...datos, exp: Date.now() + minutos * 60_000 })).toString("base64url");
+  const firma = createHmac("sha256", llave()).update(cuerpo).digest("base64url");
+  return `${cuerpo}.${firma}`;
+}
+export function verificar<T>(valor: string | null): T | null {
+  if (!valor) return null;
+  const [cuerpo, firma] = valor.split(".");
+  if (!cuerpo || !firma) return null;
+  const esperada = createHmac("sha256", llave()).update(cuerpo).digest("base64url");
+  if (esperada.length !== firma.length || !timingSafeEqual(Buffer.from(esperada), Buffer.from(firma))) return null;
+  const d = JSON.parse(Buffer.from(cuerpo, "base64url").toString()) as T & { exp: number };
+  return d.exp > Date.now() ? d : null;
+}
+export function cifrar(datos: unknown) {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", llave(), iv);
+  const enc = Buffer.concat([c.update(JSON.stringify(datos)), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), enc]).toString("base64url");
+}
+export function descifrar<T>(valor: string | undefined): T | null {
+  try {
+    if (!valor) return null;
+    const b = Buffer.from(valor, "base64url");
+    const d = createDecipheriv("aes-256-gcm", llave(), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString()) as T;
+  } catch { return null; }
+}
+
+/* ---------- Graph API de Meta ---------- */
+export async function graph<T = Record<string, unknown>>(ruta: string, params: Record<string, string>, metodo: "GET" | "POST" = "GET"): Promise<T> {
+  const url = new URL(`${GRAPH}/${ruta.replace(/^\//, "")}`);
+  const cuerpo = new URLSearchParams(params);
+  if (metodo === "GET") url.search = cuerpo.toString();
+  const r = await fetch(url, metodo === "POST" ? { method: "POST", body: cuerpo } : { cache: "no-store" });
+  const d = (await r.json().catch(() => ({}))) as T & { error?: { message?: string; error_user_msg?: string } };
+  if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || `Meta respondió ${r.status}`);
+  return d;
+}
+
+type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
+export async function publicar(t: Tarea) {
+  const resultado: Record<string, string> = {};
+  const errores: string[] = [];
+  if (!t.page_token || !t.page_id) {
+    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "Conecta primero la página de Facebook." });
+    return { ok: false, error: "Sin conexión con Facebook" };
+  }
+  if (t.redes.includes("facebook")) {
+    try {
+      const r = t.imagen
+        ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST")
+        : await graph<{ id: string }>(`${t.page_id}/feed`, { message: t.texto, access_token: t.page_token }, "POST");
+      resultado.facebook = (r as { post_id?: string }).post_id ?? r.id;
+    } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
+  }
+  if (t.redes.includes("instagram")) {
+    try {
+      if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
+      if (!t.imagen) throw new Error("Instagram necesita una imagen");
+      const c = await graph<{ id: string }>(`${t.ig_id}/media`, { image_url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST");
+      for (let i = 0; i < 6; i++) {
+        const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
+        if (s.status_code === "FINISHED") break;
+        if (s.status_code === "ERROR") throw new Error("Instagram no pudo procesar la imagen");
+        await espera(2000);
+      }
+      const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");
+      resultado.instagram = p.id;
+    } catch (e) { errores.push(`Instagram: ${(e as Error).message}`); }
+  }
+  const ok = errores.length === 0;
+  await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: ok, p_resultado: resultado, p_error: errores.join(" · ") || null });
+  return { ok, resultado, error: errores.join(" · ") || undefined };
+}

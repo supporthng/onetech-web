@@ -7,7 +7,7 @@ import { medir } from "@/lib/medir";
 
 const GA = process.env.NEXT_PUBLIC_GA_ID;
 const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
-const PRIVADAS = /^\/(admin|cuenta)(\/|$)/;
+const PRIVADAS = /^\/(admin|cuenta|marketing)(\/|$)/;
 
 /** Google Analytics 4 + Pixel de Meta. No carga nada si las variables no están puestas, ni en el panel. */
 export default function Medicion() {

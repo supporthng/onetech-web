@@ -497,3 +497,18 @@ table.specs th { color: var(--texto-3); font-weight: 500; width: 40%; padding-ri
 .factura-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding-top: 12px; border-top: 1px solid var(--linea); }
 .tarjeta fieldset:disabled { opacity: .75; }
 .tarjeta > fieldset > .campo-form, .tarjeta > .campo-form { flex: none; }
+
+/* Marketing con IA */
+.conexion-mk { padding: 16px 20px; flex-direction: row; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.aviso-mk { margin: 0; padding: 12px 14px; border-radius: 12px; background: #10263f; border: 1px solid var(--azul); }
+.pub-mk { padding: 16px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .pub-mk { grid-template-columns: 1fr; } }
+.pub-img { display: flex; flex-direction: column; gap: 8px; }
+.pub-img img, .pub-sin { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 12px; background: #0b0f17; }
+.pub-sin { display: grid; place-items: center; text-align: center; padding: 16px; box-sizing: border-box; border: 1.5px dashed #3a4762; color: var(--texto-3); font-size: 14px; }
+.pub-cuerpo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.texto-mk { width: 100%; box-sizing: border-box; border: 1px solid #2a3345; background: #0b0f17; color: #fff; border-radius: 12px; padding: 12px; font: inherit; font-size: 15px; line-height: 1.5; resize: vertical; }
+.chk { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-size: 15px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--azul); }
+.fila-edit > input:not([type]) { flex: 1 1 240px; }
+.dia-mk { display: block; } .dia-mk::first-letter { text-transform: uppercase; }
