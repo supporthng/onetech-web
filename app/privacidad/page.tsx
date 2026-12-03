@@ -48,6 +48,16 @@ export default function Privacidad() {
       <h2>5. Datos dentro de tus sistemas</h2>
       <p>Lo que registras en FactPOS, FumiPOS o Prezcio (ventas, clientes, inventario, precios, servicios) es información de tu negocio. Onetech la aloja para que el sistema funcione y no la usa, no la vende ni accede a ella sin tu permiso, salvo para darte soporte cuando lo pidas o cuando la ley lo exija.</p>
 
+      <h2>5.1 Aplicaciones conectadas a Facebook e Instagram</h2>
+      <p>Algunas herramientas de Onetech, como nuestra aplicación de marketing, te permiten conectar tu página de Facebook y tu cuenta profesional de Instagram. Si las conectas:</p>
+      <ul>
+        <li>Recibimos de Meta, con tu autorización, el nombre e identificador de tu página y de tu cuenta, los permisos que aceptaste, tus publicaciones y sus estadísticas (alcance, interacciones).</li>
+        <li>Usamos esos datos solo para crear, programar y publicar el contenido que tú apruebas y para mostrarte sus resultados. No los vendemos ni los usamos para publicidad de terceros.</li>
+        <li>Las llaves de acceso que entrega Meta se guardan cifradas y solo las usa la aplicación para actuar en tu nombre.</li>
+        <li>Puedes desconectar tus cuentas cuando quieras desde la aplicación o desde la configuración de Facebook (Configuración → Integraciones comerciales). Al desconectarlas dejamos de acceder a ellas, y puedes pedir que borremos lo recibido siguiendo los pasos de <Link href="/eliminar-datos">eliminación de datos</Link>.</li>
+      </ul>
+      <p>El uso de la información recibida de las plataformas de Meta cumple las Condiciones de la Plataforma de Meta.</p>
+
       <h2>6. Cuánto tiempo los guardamos</h2>
       <p>Mientras tengas cuenta, licencia o una relación comercial con nosotros. Los datos de facturas y pagos se guardan por el tiempo que exigen las normas fiscales. Después se borran o se anonimizan.</p>
 

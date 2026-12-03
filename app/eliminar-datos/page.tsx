@@ -22,6 +22,7 @@ export default function EliminarDatos() {
       <ul>
         <li>Tu cuenta de cliente de la tienda, con tu contraseña, tus datos de contacto y tu dirección.</li>
         <li>Tus conversaciones y datos de contacto guardados por Onetech.</li>
+        <li>Si conectaste Facebook o Instagram a una aplicación de Onetech: las llaves de acceso, los datos de tus páginas y cuentas, y el contenido y las estadísticas que recibimos de Meta.</li>
         <li>Si tienes un sistema (FactPOS, FumiPOS o Prezcio) y lo das de baja, los datos de tu negocio en nuestros servidores, después de darte la opción de descargarlos.</li>
       </ul>
 
