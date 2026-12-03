@@ -17,9 +17,10 @@ export async function GET(req: Request) {
       client_id: process.env.META_APP_ID!, client_secret: process.env.META_APP_SECRET!,
       redirect_uri: `${SITIO}/api/marketing/meta/callback`, code: q.get("code") ?? "",
     });
+    // Con token de usuario se cambia por uno de larga duración; el de usuario del sistema (SUAT) ya no caduca y se usa tal cual
     const largo = await graph<{ access_token: string }>("oauth/access_token", {
       grant_type: "fb_exchange_token", client_id: process.env.META_APP_ID!, client_secret: process.env.META_APP_SECRET!, fb_exchange_token: corto.access_token,
-    });
+    }).catch(() => corto);
     const r = await graph<{ data: Pagina[] }>("me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100", access_token: largo.access_token });
     if (!r.data.length) return volver({ meta: "error", motivo: "Tu usuario no administra ninguna página de Facebook, o no le diste permiso a la app." });
     const paginas = r.data.map((p) => ({ id: p.id, nombre: p.name, token: p.access_token, ig: p.instagram_business_account?.id ?? null, igUsuario: p.instagram_business_account?.username ?? null }));
