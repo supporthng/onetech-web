@@ -43,6 +43,9 @@ function Panel() {
   const [conexion, setConexion] = useState<Conexion | null>(null);
   const [vista, setVista] = useState<"calendario" | "perfil">("calendario");
   const [aviso, setAviso] = useState("");
+  const [manual, setManual] = useState(false);
+  const [tokenManual, setTokenManual] = useState("");
+  const [listaManual, setListaManual] = useState<{ id: string; nombre: string; igUsuario: string | null }[] | null>(null);
   const q = useSearchParams(), router = useRouter();
 
   const cargar = useCallback(async () => {
@@ -88,7 +91,26 @@ function Panel() {
           </>
         )}
       </div>
-      {q.get("meta") === "elegir" && <Elegir alListo={(m) => { setAviso(m); cargarConexion(); router.replace("/marketing"); }} />}
+      <button className="enlace" onClick={() => setManual(!manual)}>{manual ? "Ocultar conexión con token" : "¿El botón de Meta no funciona? Conectar con un token"}</button>
+      {manual && !listaManual && (
+        <div className="tarjeta" style={{ padding: 20, gap: 10 }}>
+          <b>Conectar con un token de Meta</b>
+          <ol className="suave" style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.6 }}>
+            <li>Abre <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">el Explorador de la API Graph</a> y elige tu app a la derecha.</li>
+            <li>En «Usuario o página» deja «Token de usuario» y agrega los permisos: pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish.</li>
+            <li>Toca «Generate Access Token», elige tu página y tu Instagram, y copia el token.</li>
+          </ol>
+          <div className="fila-edit">
+            <input aria-label="Token" placeholder="Pega aquí el token (empieza con EAA…)" value={tokenManual} onChange={(e) => setTokenManual(e.target.value)} />
+            <button className="btn btn-azul" disabled={tokenManual.length < 20} onClick={async () => {
+              try { const r = await api<{ paginas: { id: string; nombre: string; igUsuario: string | null }[] }>("/api/marketing/meta/token", { negocio: actual, token: tokenManual }); setListaManual(r.paginas); setTokenManual(""); }
+              catch (e) { setAviso((e as Error).message); }
+            }}>Buscar mis páginas</button>
+          </div>
+          <small className="suave">El token no se guarda: se usa una sola vez para obtener la llave permanente de tu página.</small>
+        </div>
+      )}
+      {(q.get("meta") === "elegir" || listaManual) && <Elegir lista={listaManual ?? undefined} alListo={(m) => { setAviso(m); setListaManual(null); setManual(false); cargarConexion(); router.replace("/marketing"); }} />}
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
       <div className="seg pestanas" role="tablist">
@@ -101,13 +123,14 @@ function Panel() {
   );
 }
 
-function Elegir({ alListo }: { alListo: (m: string) => void }) {
-  const [paginas, setPaginas] = useState<{ id: string; nombre: string; igUsuario: string | null }[]>([]);
+function Elegir({ alListo, lista }: { alListo: (m: string) => void; lista?: { id: string; nombre: string; igUsuario: string | null }[] }) {
+  const [paginas, setPaginas] = useState<{ id: string; nombre: string; igUsuario: string | null }[]>(lista ?? []);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (lista) return;
     const c = document.cookie.split("; ").find((x) => x.startsWith("mk_lista="));
     try { if (c) setPaginas(JSON.parse(atob(c.slice(9).replace(/-/g, "+").replace(/_/g, "/")))); } catch { setError("No se pudo leer la lista de páginas."); }
-  }, []);
+  }, [lista]);
   return (
     <div className="tarjeta" style={{ padding: 20, gap: 10, borderColor: "var(--azul)" }}>
       <b>¿Qué página quieres conectar?</b>
