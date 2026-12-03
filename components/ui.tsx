@@ -117,6 +117,7 @@ export function Pie() {
           <Link href="/terminos">Términos</Link>
           <Link href="/privacidad">Privacidad</Link>
           <Link href="/reembolsos">Reembolsos</Link>
+          <Link href="/eliminar-datos">Eliminar mis datos</Link>
         </div>
       </div>
     </footer>

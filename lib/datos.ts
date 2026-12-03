@@ -10,7 +10,7 @@ export const EMPRESA = {
 /** Contacto. Deja en null lo que todavía no tengas: el sitio lo oculta. */
 export const CONTACTO: { whatsapp: string | null; correo: string | null } = {
   whatsapp: "18097230340", // ej. "18095551234" (solo números, con código de país)
-  correo: null, // ej. "ventas@onetech.com.do"
+  correo: "ventas@onetechrd.com",
 };
 
 export type Periodo = "mensual" | "anual" | "unico";

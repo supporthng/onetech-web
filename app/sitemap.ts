@@ -3,6 +3,6 @@ import { PRODUCTOS } from "@/lib/datos";
 import { SITIO } from "@/lib/sitio";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const rutas = ["", ...PRODUCTOS.map((p) => `/${p.slug}`), "/comprar", "/terminos", "/privacidad", "/reembolsos"];
+  const rutas = ["", ...PRODUCTOS.map((p) => `/${p.slug}`), "/comprar", "/terminos", "/privacidad", "/reembolsos", "/eliminar-datos"];
   return rutas.map((r) => ({ url: `${SITIO}${r}`, changeFrequency: "monthly", priority: r === "" ? 1 : 0.7 }));
 }

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Términos y condiciones" };
 export default function Terminos() {
   return (
     <Legal titulo="Términos y condiciones">
-      <p>Estos términos regulan el uso de este sitio y la compra de licencias de los sistemas de Onessis Technology Group (Onetech): FactPOS, FumiPOS y Prezcio. Al comprar o usar un sistema aceptas estos términos.</p>
+      <p>Estos términos regulan el uso de onetechrd.com, la compra de licencias de los sistemas de Onessis Technology Group (Onetech) —FactPOS, FumiPOS y Prezcio— y las compras en la tienda de equipos. Al comprar, crear una cuenta o usar un sistema aceptas estos términos. Onetech es una empresa registrada en la República Dominicana.</p>
 
       <h2>1. Licencias</h2>
       <p>Al pagar recibes una licencia de uso, no la propiedad del software. Cada licencia cubre la cantidad de sucursales que compraste. No puedes revender, copiar, ceder ni modificar el software sin autorización escrita de Onetech.</p>
@@ -23,6 +23,8 @@ export default function Terminos() {
       <h2>3. Activación, instalación y soporte</h2>
       <p>Después del pago te enviamos la activación de tu licencia. La instalación, la capacitación y el soporte se acuerdan según el plan y lo que se haya cotizado.</p>
 
+      <p><b>Prueba gratis:</b> FactPOS incluye 15 días de prueba; FumiPOS y Prezcio, 30 días. Si no contratas un plan al terminar, el sistema deja de operar o pasa a solo consulta.</p>
+
       <h2>4. Uso sin internet y licencias vencidas</h2>
       <p>Los sistemas pueden seguir operando sin conexión. Si una suscripción vence o no se renueva, el sistema puede pasar a modo de solo consulta hasta que se regularice el pago.</p>
 
@@ -35,7 +37,20 @@ export default function Terminos() {
       <h2>7. Cancelaciones y reembolsos</h2>
       <p>Se rigen por la <Link href="/reembolsos">política de reembolsos</Link>.</p>
 
-      <h2>8. Cambios y ley aplicable</h2>
+      <h2>8. Tienda de equipos</h2>
+      <ul>
+        <li>Para pagar necesitas una cuenta de cliente; eres responsable de mantener tu contraseña segura y de que tus datos sean correctos.</li>
+        <li>Los precios están en pesos dominicanos (RD$) e incluyen ITBIS. Los pagos con PayPal se cobran en dólares a la tasa indicada al pagar.</li>
+        <li>Al hacer un pedido, los artículos quedan apartados. Un pedido por transferencia se confirma cuando recibimos el pago; si no llega en un plazo razonable, podemos cancelarlo.</li>
+        <li>Las cotizaciones son válidas hasta la fecha que indican y al precio cotizado.</li>
+        <li>La entrega se coordina contigo por WhatsApp o teléfono. El costo de envío, si aplica, se muestra antes de pagar.</li>
+        <li>Los equipos tienen la garantía indicada en cada producto. Las devoluciones se rigen por la <Link href="/reembolsos">política de reembolsos</Link>.</li>
+      </ul>
+
+      <h2>9. Uso aceptable</h2>
+      <p>No puedes usar el sitio ni los sistemas para actividades ilegales, para intentar acceder a datos de otros o para dañar el servicio. Podemos suspender una cuenta que lo haga.</p>
+
+      <h2>10. Cambios y ley aplicable</h2>
       <p>Podemos actualizar estos términos y publicaremos la nueva versión en esta página. Se rigen por las leyes de la República Dominicana. Para cualquier duda, escríbenos {contactoLegal()}.</p>
     </Legal>
   );

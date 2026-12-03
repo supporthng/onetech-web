@@ -1,6 +1,6 @@
 import { CONTACTO, EMPRESA } from "@/lib/datos";
 
-export const ACTUALIZADO = "27 de noviembre de 2026";
+export const ACTUALIZADO = "3 de diciembre de 2026";
 
 /** Cómo contactar a Onetech en los textos legales. */
 export function contactoLegal() {

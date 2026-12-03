@@ -19,11 +19,19 @@ export default function Reembolsos() {
         <li>Una vez activada e instalada, la licencia no es reembolsable.</li>
       </ul>
 
-      <h2>Prezcio · prueba gratis</h2>
-      <p>Prezcio incluye 30 días de prueba. Si cancelas antes de que termine, no se te cobra.</p>
+      <h2>Pruebas gratis</h2>
+      <p>FactPOS incluye 15 días de prueba; FumiPOS y Prezcio, 30 días. Si cancelas antes de que termine, no se te cobra.</p>
+
+      <h2>Equipos de la tienda</h2>
+      <ul>
+        <li>Puedes devolver un equipo dentro de los 7 días siguientes a la entrega si está sin usar, completo y en su empaque original. Te devolvemos el monto del equipo; el envío no es reembolsable.</li>
+        <li>Si un equipo llega dañado o con defecto de fábrica, avísanos dentro de las 48 horas siguientes a la entrega y lo cambiamos.</li>
+        <li>Después de esos plazos aplica la garantía indicada en el producto.</li>
+        <li>Las licencias de sistema incluidas en un combo siguen las reglas de su plan.</li>
+      </ul>
 
       <h2>Cómo pedirlo</h2>
-      <p>Escríbenos {contactoLegal()} con el correo de la compra y el número de transacción de PayPal. El reembolso se hace por PayPal, al mismo medio con que pagaste.</p>
+      <p>Escríbenos {contactoLegal()} con el correo de la compra y el número de pedido o de transacción de PayPal. El reembolso se hace por el mismo medio con que pagaste: PayPal o transferencia.</p>
     </Legal>
   );
 }
