@@ -16,7 +16,9 @@ export async function POST(req: Request) {
   const u = new URL(`https://www.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}/dialog/oauth`);
   u.search = new URLSearchParams({
     client_id: app, redirect_uri: `${SITIO}/api/marketing/meta/callback`, state: firmar({ negocio }),
-    response_type: "code", scope: PERMISOS.join(","),
+    response_type: "code",
+    // Con «inicio de sesión para empresas» Meta usa una configuración (config_id) en vez de la lista de permisos
+    ...(process.env.META_CONFIG_ID ? { config_id: process.env.META_CONFIG_ID, override_default_response_type: "true" } : { scope: PERMISOS.join(",") }),
   }).toString();
   return NextResponse.json({ url: u.toString() });
 }
