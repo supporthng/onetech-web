@@ -129,6 +129,7 @@ export const PRODUCTOS: Producto[] = [
       "Inventario por sucursal, compras, traspasos y almacén central",
       "Cuadre de caja con conteo ciego, retiros, gastos y cuentas por cobrar",
       "Sigue vendiendo sin internet y sincroniza con la administración central",
+      "Maneja tu negocio desde donde estés: inventario y ventas en tu celular o computadora",
     ],
     ramas: {
       titulo: "Ediciones de FactPOS",
@@ -150,7 +151,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
-    incluyeTodos: ["Administración desde el celular", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
+    incluyeTodos: ["Tu negocio desde el celular o la computadora: inventario, ventas y reportes", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
     precios: { mensual: 1790, anual: 1790 * MESES_ANUAL, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
