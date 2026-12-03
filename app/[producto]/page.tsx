@@ -173,7 +173,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
           <div className="contenedor">
             <div className="cabeza-seccion">
               <div><p className="ceja">Precios</p><h2 className="h2">Elige el plan que necesitas.</h2></div>
-              <p>{p.porNegocio ? "Todas las funciones en todos los planes; cambian los lectores, las sucursales y los usuarios." : `Todas las funciones en todos los niveles; cambian ${p.slug === "fumipos" ? "los equipos" : "las cajas"} y el soporte.`}</p>
+              <p>{p.porNegocio ? "Todas las funciones en todos los planes; cambian los lectores, las sucursales y los usuarios." : p.slug === "fumipos" ? "Todas las funciones en todos los niveles; cambian los equipos y el soporte." : "Cambian las cajas y el soporte; el verificador de precios y la consulta de precios desde el celular vienen del plan Pro en adelante."}</p>
             </div>
             <Precios p={p} />
             <p style={{ margin: "20px 0 0", fontSize: 13 }} className="suave">{p.notaPrecios ?? `También hay licencia de pago único con el primer año de soporte incluido; luego RD$ ${SOPORTE_ANUAL.toLocaleString("es-DO")} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.`}</p>

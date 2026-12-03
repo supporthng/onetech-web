@@ -49,8 +49,8 @@ const r900 = (v: number) => Math.round(v / 1000) * 1000 - 100;
 /** Lo que limita cada nivel. FactPOS cuenta cajas por sucursal; FumiPOS cuenta equipos (PC, teléfonos de técnicos). */
 const NIVELES_FACTPOS: [string, string, string] = [
   "1 caja por sucursal · soporte por WhatsApp y correo en horario laboral",
-  "Hasta 3 cajas por sucursal · soporte prioritario",
-  "Cajas sin límite · soporte prioritario y capacitación de tu personal",
+  "Hasta 3 cajas por sucursal · verificador de precios y consulta de precios desde el celular · soporte prioritario",
+  "Cajas sin límite · verificador de precios y consulta desde el celular · soporte prioritario y capacitación de tu personal",
 ];
 const NIVELES_FUMIPOS: [string, string, string] = [
   "Hasta 2 equipos (PC o teléfonos de técnicos) · soporte por WhatsApp y correo en horario laboral",
@@ -150,7 +150,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
-    incluyeTodos: ["Administración desde el celular", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Verificador de precios y consulta por QR", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
+    incluyeTodos: ["Administración desde el celular", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
     precios: { mensual: 1790, anual: 1790 * MESES_ANUAL, unico: 41900 },
     planes: { mensual: null, anual: null },
   },
