@@ -254,14 +254,14 @@ function Interruptor() {
   return (
     <button type="button" role="switch" aria-checked={abierta} disabled={ocupado} className={`interruptor${abierta ? " on" : ""}`}
       onClick={async () => {
-        if (abierta && !confirm("¿Cerrar la tienda? Nadie podrá ver productos ni hacer pedidos hasta que la abras.")) return;
+        if (abierta && !confirm("¿Desactivar la tienda? Nadie podrá ver productos ni hacer pedidos hasta que la actives.")) return;
         setOcupado(true);
         const { error } = await sb().from("tienda_ajustes").update({ abierta: !abierta }).eq("id", 1);
         setOcupado(false);
         if (error) alert(error.message); else setAbierta(!abierta);
       }}>
       <span className="perilla" aria-hidden="true" />
-      {abierta ? "Tienda abierta" : "Tienda cerrada"}
+      {abierta ? "Tienda activada" : "Tienda desactivada"}
     </button>
   );
 }
