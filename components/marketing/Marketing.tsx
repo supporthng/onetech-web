@@ -7,7 +7,7 @@ import { sb, useSesion } from "@/lib/sesion";
 
 type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
-type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; estado: string; resultado: Record<string, string>; error: string | null };
+type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; estado: string; resultado: Record<string, string>; error: string | null };
 
 const ESTADO: Record<string, [string, string]> = {
   borrador: ["Borrador", "e-nuevo"], aprobada: ["Aprobada · se publica sola", "e-preparando"], publicando: ["Publicando…", "e-preparando"],
@@ -189,6 +189,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
   const [lista, setLista] = useState<Pub[]>([]);
   const [desde, setDesde] = useState(hoy());
   const [cantidad, setCantidad] = useState(5);
+  const [historias, setHistorias] = useState(3);
   const [indicaciones, setIndicaciones] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -208,7 +209,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
 
   async function generar() {
     setOcupado(true); setAviso("La IA está escribiendo las publicaciones… tarda menos de un minuto.");
-    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", { negocio: negocio.id, desde, cantidad, indicaciones }); setAviso(`Listo: ${r.publicaciones.length} borradores. Revísalos, crea las imágenes y apruébalos.`); setIndicaciones(""); cargar(); }
+    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", { negocio: negocio.id, desde, cantidad, historias, indicaciones }); setAviso(`Listo: ${r.publicaciones.length} borradores. Revísalos, crea las imágenes y apruébalos.`); setIndicaciones(""); cargar(); }
     catch (e) { setAviso((e as Error).message); }
     setOcupado(false);
   }
@@ -219,7 +220,8 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
         <b>Crear publicaciones con IA</b>
         <div className="fila-edit">
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
-          <label className="campo-form" style={{ flex: "0 0 auto" }}>Cantidad<select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>{[3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Publicaciones<select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Historias<select value={historias} onChange={(e) => setHistorias(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="campo-form" style={{ flex: "1 1 260px" }}>Indicaciones (opcional)<input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: esta semana enfócate en Prezcio y en las ofertas de Navidad" /></label>
         </div>
         <button className="btn btn-azul" style={{ alignSelf: "flex-start" }} disabled={ocupado} onClick={generar}>{ocupado ? "Creando…" : "Crear borradores"}</button>
@@ -264,11 +266,12 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
     try { await fn(); recargar(); } catch (e) { setMsg((e as Error).message); }
     setOcupado("");
   }
-  const faltaImagen = f.redes.includes("instagram") && !p.imagen;
+  const historia = p.formato === "historia";
+  const faltaImagen = (historia || f.redes.includes("instagram")) && !p.imagen;
   const [nombre, clase] = ESTADO[p.estado] ?? [p.estado, "e-nuevo"];
 
   return (
-    <article className="tarjeta pub-mk">
+    <article className={"tarjeta pub-mk" + (historia ? " pub-historia" : "")}>
       <div className="pub-img">
         {p.imagen
           // eslint-disable-next-line @next/next/no-img-element
@@ -289,10 +292,11 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <span><b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
+          <span>{historia && <span className="estado e-historia">Historia</span>} <b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
           <span className="suave" style={{ fontSize: 13 }}>{hora(p.fecha)}</span>
         </div>
-        <textarea className="texto-mk" rows={7} value={f.texto} disabled={cerrada} onChange={(e) => setF({ ...f, texto: e.target.value })} aria-label="Texto de la publicación" />
+        {historia && <small className="suave">Frase de la imagen (después de cambiarla, toca «Otra imagen»)</small>}
+        <textarea className="texto-mk" rows={historia ? 3 : 7} value={f.texto} disabled={cerrada} onChange={(e) => setF({ ...f, texto: e.target.value })} aria-label="Texto de la publicación" />
         <div className="fila-edit">
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Fecha y hora<input type="datetime-local" value={local(f.fecha)} disabled={cerrada} onChange={(e) => e.target.value && setF({ ...f, fecha: desdeLocal(e.target.value) })} /></label>
           <label className="chk"><input type="checkbox" checked={f.redes.includes("facebook")} disabled={cerrada} onChange={() => red("facebook")} /> Facebook</label>

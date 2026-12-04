@@ -78,7 +78,7 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   return d;
 }
 
-type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
+type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
@@ -89,7 +89,20 @@ export async function publicar(t: Tarea) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "Conecta primero la página de Facebook." });
     return { ok: false, error: "Sin conexión con Facebook" };
   }
-  if (t.redes.includes("facebook")) {
+  const historia = t.formato === "historia";
+  if (historia && !t.imagen) {
+    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "La historia necesita imagen." });
+    return { ok: false, error: "Historia sin imagen" };
+  }
+  if (historia && t.redes.includes("facebook")) {
+    try {
+      // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
+      const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
+      const r = await graph<{ post_id?: string; id?: string }>(`${t.page_id}/photo_stories`, { photo_id: foto.id, access_token: t.page_token }, "POST");
+      resultado.facebook = r.post_id ?? r.id ?? foto.id;
+    } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
+  }
+  if (!historia && t.redes.includes("facebook")) {
     try {
       const r = t.imagen
         ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST")
@@ -101,7 +114,9 @@ export async function publicar(t: Tarea) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen) throw new Error("Instagram necesita una imagen");
-      const c = await graph<{ id: string }>(`${t.ig_id}/media`, { image_url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST");
+      const c = await graph<{ id: string }>(`${t.ig_id}/media`, historia
+        ? { image_url: t.imagen, media_type: "STORIES", access_token: t.page_token }
+        : { image_url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST");
       for (let i = 0; i < 6; i++) {
         const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
         if (s.status_code === "FINISHED") break;

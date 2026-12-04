@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
-import { imagenMarca } from "@/lib/imagen-marca";
+import { imagenHistoria, imagenMarca } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const sb = await adminDe(req);
   if (!sb) return NextResponse.json({ error: "Solo administradores" }, { status: 401 });
   const { id, prompt } = (await req.json().catch(() => ({}))) as { id?: string; prompt?: string };
-  const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, imagen, imagenes, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
+  const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, imagen, imagenes, formato, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
   if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
   const estilo = (p as unknown as { mk_negocios: { estilo_imagen: string } }).mk_negocios.estilo_imagen;
   const descripcion = (prompt ?? p.prompt_imagen).trim();
@@ -33,7 +33,21 @@ export async function POST(req: Request) {
     await sb.from("mk_publicaciones").update({ imagen: url, imagenes: [...previas, url].slice(-12), prompt_imagen: descripcion, actualizado: new Date().toISOString() }).eq("id", p.id);
     return NextResponse.json({ imagen: url });
   };
+  const historia = p.formato === "historia";
+  const contexto = `${p.tema} ${p.texto} ${descripcion}`;
+  const extra = PREZCIO.test(contexto) ? ` ${LECTOR}` : FACTPOS.test(contexto) ? ` ${CAJA}` : "";
   try {
+    if (historia) {
+      // Historia: foto vertical de fondo (si hay crédito de IA) y la frase escrita encima con la marca.
+      let fondo: { datos: Uint8Array; tipo: string } | undefined;
+      if (IMAGEN_IA) {
+        try {
+          const r = await generateImage({ model: MODELO_IMAGEN, prompt: `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style: ${estilo}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`, aspectRatio: "9:16" });
+          fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
+        } catch { /* sin crédito: solo con los colores de la marca */ }
+      }
+      return await guardar(await imagenHistoria(p.texto || p.tema, p.tema, fondo, Math.floor(Date.now() / 1000)), "image/png");
+    }
     if (IMAGEN_IA) {
       try {
         const r = await generateImage({
