@@ -563,7 +563,7 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .agente-boton { position: fixed; right: 18px; bottom: 84px; z-index: 61; display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px; border: 1px solid rgba(141,184,255,.4);
   background: linear-gradient(135deg, #1c3a8a, #3d7bff); color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 12px 30px rgba(0,0,0,.35); transition: transform .15s; }
 .agente-boton:hover { transform: translateY(-2px); }
-.agente-avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #3d7bff; font-family: var(--sora); font-weight: 800; font-size: 17px; }
+.agente-avatar { width: 40px; height: 40px; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); background: #3d7bff; }
 .agente-panel { position: fixed; right: 18px; bottom: 18px; z-index: 70; width: min(400px, calc(100vw - 24px)); height: min(620px, calc(100vh - 36px)); display: flex; flex-direction: column;
   background: #0f1624; border: 1px solid var(--borde); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; }
 .agente-cabeza { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; background: linear-gradient(135deg, #17295e, #1e4fc9); }
@@ -587,4 +587,4 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .agente-puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--texto-3); animation: agente-p 1s infinite ease-in-out; }
 .agente-puntos i:nth-child(2) { animation-delay: .15s; } .agente-puntos i:nth-child(3) { animation-delay: .3s; }
 @keyframes agente-p { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
-@media (max-width: 560px) { .agente-boton span:last-child { display: none; } .agente-boton { padding: 8px; bottom: 92px; } .agente-panel { right: 8px; bottom: 8px; } }
+@media (max-width: 560px) { .agente-boton span:last-child { display: none; } .agente-boton { padding: 6px; bottom: 92px; } .agente-boton .agente-avatar { width: 46px; height: 46px; } .agente-panel { right: 8px; bottom: 8px; } }

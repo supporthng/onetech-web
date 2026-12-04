@@ -6,7 +6,7 @@ import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 
 type Mensaje = { rol: "usuario" | "agente"; texto: string; acciones?: { tipo: string; texto: string; url: string }[] };
 const CLAVE = "onetech-agente";
-const SALUDO: Mensaje = { rol: "agente", texto: `¡Hola! 👋 Soy **${NOMBRE_AGENTE}**, el asistente virtual de Onetech. Le ayudo con FactPOS, FumiPOS, Prezcio y nuestros equipos: precios, planes o una demostración. ¿Qué tipo de negocio tiene?` };
+const SALUDO: Mensaje = { rol: "agente", texto: `¡Hola! 👋 Soy **${NOMBRE_AGENTE}**, la asistente virtual de Onetech. Le ayudo con FactPOS, FumiPOS, Prezcio y nuestros equipos: precios, planes o una demostración. ¿Qué tipo de negocio tiene?` };
 const SUGERENCIAS = ["¿Qué es FactPOS?", "¿Cuánto cuesta?", "Quiero una demostración", "Hablar con una persona"];
 
 /** Texto con **negritas**, enlaces y saltos de línea, sin HTML del modelo. */
@@ -64,14 +64,14 @@ export default function AgenteChat() {
   return (
     <>
       {!abierto && (
-        <button type="button" className="agente-boton" onClick={() => setAbierto(true)} aria-label={`Hablar con ${NOMBRE_AGENTE}, el asistente virtual`}>
-          <span className="agente-avatar" aria-hidden>{NOMBRE_AGENTE[0]}</span><span>Pregúntale a {NOMBRE_AGENTE}</span>
+        <button type="button" className="agente-boton" onClick={() => setAbierto(true)} aria-label={`Hablar con ${NOMBRE_AGENTE}, la asistente virtual`}>
+          <img className="agente-avatar" src="/valeria.svg" alt="" aria-hidden /><span>Pregúntale a {NOMBRE_AGENTE}</span>
         </button>
       )}
       {abierto && (
         <div className="agente-panel" role="dialog" aria-label={`Chat con ${NOMBRE_AGENTE}`}>
           <div className="agente-cabeza">
-            <span className="agente-avatar" aria-hidden>{NOMBRE_AGENTE[0]}</span>
+            <img className="agente-avatar" src="/valeria.svg" alt="" aria-hidden />
             <span style={{ flex: 1 }}><b>{NOMBRE_AGENTE}</b><small>Asistente virtual de Onetech · IA</small></span>
             {mensajes.length > 1 && <button type="button" className="agente-x" title="Empezar de nuevo" onClick={() => { setMensajes([SALUDO]); setProspecto(null); }}>↺</button>}
             <button type="button" className="agente-x" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</button>
