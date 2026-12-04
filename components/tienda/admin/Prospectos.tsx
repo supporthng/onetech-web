@@ -7,7 +7,7 @@ import { fecha } from "./comun";
 
 type Fila = {
   id: string; creado: string; nombre: string; negocio: string | null; telefono: string | null; correo: string | null; producto: string | null; interes: string | null;
-  demo_fecha: string | null; pagina: string | null; conversacion: { rol: string; texto: string }[]; estado: string; nota: string | null;
+  demo_fecha: string | null; pagina: string | null; tipo?: string; sistema?: string | null; conversacion: { rol: string; texto: string }[]; estado: string; nota: string | null;
 };
 const ESTADOS: [string, string, string][] = [["nuevo", "Nuevo", "#8DB8FF"], ["contactado", "Contactado", "#FBBF24"], ["cliente", "Cliente", "#A3E635"], ["descartado", "Descartado", "#9aa6bd"]];
 const cuando = (s: string) => new Intl.DateTimeFormat("es-DO", { dateStyle: "medium", timeStyle: "short" }).format(new Date(s));
@@ -29,11 +29,11 @@ export default function Prospectos() {
   if (!lista) return <p className="suave">Cargando…</p>;
   const ahora = Date.now();
   const demos = lista.filter((f) => f.demo_fecha && new Date(f.demo_fecha).getTime() > ahora - 3600_000 && f.estado !== "descartado").sort((a, b) => a.demo_fecha!.localeCompare(b.demo_fecha!));
-  const ver = lista.filter((f) => filtro === "todos" ? true : filtro === "abiertos" ? f.estado === "nuevo" || f.estado === "contactado" : f.estado === filtro);
+  const ver = lista.filter((f) => filtro === "todos" ? true : filtro === "soporte" ? f.tipo === "soporte" : filtro === "abiertos" ? f.estado === "nuevo" || f.estado === "contactado" : f.estado === filtro);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <p className="suave" style={{ margin: 0 }}>Personas que dejaron sus datos o agendaron una demostración con {NOMBRE_AGENTE}, el asistente de IA de onetechrd.com.</p>
+      <p className="suave" style={{ margin: 0 }}>Personas que dejaron sus datos, agendaron una demostración o pidieron soporte a {NOMBRE_AGENTE}, la asistente de IA de la web y de los sistemas.</p>
       {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
       {demos.length > 0 && (
         <div className="tarjeta" style={{ gap: 10, borderColor: "var(--azul)" }}>
@@ -42,7 +42,7 @@ export default function Prospectos() {
         </div>
       )}
       <div className="chips" role="group" aria-label="Filtrar">
-        {[["abiertos", "Por atender"], ...ESTADOS.map(([v, n]) => [v, n]), ["todos", "Todos"]].map(([v, n]) => (
+        {[["abiertos", "Por atender"], ["soporte", "Soporte"], ...ESTADOS.map(([v, n]) => [v, n]), ["todos", "Todos"]].map(([v, n]) => (
           <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}>{n}</button>
         ))}
       </div>
@@ -55,6 +55,7 @@ export default function Prospectos() {
             <div key={f.id} className="fila-admin" style={{ flexDirection: "column", alignItems: "stretch", cursor: "default", gap: 10 }}>
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                 <span style={{ flex: "1 1 260px", minWidth: 0 }}>
+                  {f.tipo === "soporte" && <span style={{ display: "inline-block", marginRight: 8, padding: "1px 9px", borderRadius: 999, fontSize: 12, fontWeight: 700, background: "#F28C28", color: "#1a0f05" }}>🛟 Soporte{f.sistema ? ` · ${f.sistema}` : ""}</span>}
                   <b>{f.nombre || "Sin nombre"}</b>{f.negocio ? ` · ${f.negocio}` : ""}
                   <small className="suave" style={{ display: "block" }}>{[f.producto, f.telefono, f.correo, fecha(f.creado)].filter(Boolean).join(" · ")}</small>
                   {f.interes && <small style={{ display: "block", marginTop: 4 }}>{f.interes}</small>}
