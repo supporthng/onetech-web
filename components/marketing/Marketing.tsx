@@ -47,8 +47,8 @@ function Panel() {
   const [tokenManual, setTokenManual] = useState("");
   const [listaManual, setListaManual] = useState<{ id: string; nombre: string; igUsuario: string | null }[] | null>(null);
   const q = useSearchParams(), router = useRouter();
-  const [estado, setEstado] = useState<{ secreto: boolean; secretoConfigurado: boolean; meta: boolean } | null>(null);
-  useEffect(() => { api<{ secreto: boolean; secretoConfigurado: boolean; meta: boolean }>("/api/marketing/estado", {}).then(setEstado).catch(() => {}); }, []);
+  const [estado, setEstado] = useState<Estado | null>(null);
+  useEffect(() => { api<Estado>("/api/marketing/estado", {}).then(setEstado).catch(() => {}); }, []);
 
   const cargar = useCallback(async () => {
     const { data } = await sb().from("mk_negocios").select("*").order("creado");
@@ -79,14 +79,7 @@ function Panel() {
           <a href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://portal.onetechrd.com" : "/admin"} className="btn btn-borde">Portal</a>
         </div>
       </div>
-      {estado && !estado.secreto && (
-        <div className="tarjeta" style={{ padding: 18, gap: 6, borderColor: "#FBBF24" }}>
-          <b style={{ color: "#FBBF24" }}>Falta un ajuste en Vercel para publicar solo</b>
-          <span className="suave">{estado.secretoConfigurado
-            ? "La variable ONETECH_VENTAS_SECRETO de este sitio no coincide con la guardada. Sin ella no salen las publicaciones programadas (ni se confirman los pagos de la tienda)."
-            : "Este sitio no tiene la variable ONETECH_VENTAS_SECRETO. Sin ella no salen las publicaciones programadas (ni se confirman los pagos de la tienda)."}</span>
-        </div>
-      )}
+      {estado && !estado.secreto && <AjusteClave estado={estado} listo={setEstado} />}
 
       <div className="tarjeta conexion-mk">
         {conexion ? (
@@ -129,6 +122,35 @@ function Panel() {
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+    </div>
+  );
+}
+
+type Estado = { secreto: boolean; secretoConfigurado: boolean; secretoCorto?: boolean; meta: boolean };
+
+/** La clave compartida ONETECH_VENTAS_SECRETO: se genera en este navegador (no se envía a ningún lado) y se pega en Vercel. */
+function AjusteClave({ estado, listo }: { estado: Estado; listo: (e: Estado) => void }) {
+  const [clave, setClave] = useState("");
+  const [msg, setMsg] = useState("");
+  const generar = () => { const b = new Uint8Array(32); crypto.getRandomValues(b); setClave(Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("")); };
+  return (
+    <div className="tarjeta" style={{ padding: 18, gap: 10, borderColor: "#FBBF24" }}>
+      <b style={{ color: "#FBBF24" }}>Falta la clave de ventas del sitio</b>
+      <span className="suave">Sin la variable <code>ONETECH_VENTAS_SECRETO</code> no salen las publicaciones programadas, no se confirman los pagos de la tienda ni se activan solas las licencias vendidas.</span>
+      {!estado.secretoConfigurado || estado.secretoCorto ? (<>
+        <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, color: "var(--texto-2)" }}>
+          <li>Si ya existe en Vercel en FactPOS, FumiPOS o Prezcio, copia ese mismo valor. Si no, genera una aquí: <button className="btn btn-borde" style={{ minHeight: 34, marginLeft: 6 }} onClick={generar}>Generar clave</button></li>
+          {clave && <li><code style={{ wordBreak: "break-all", userSelect: "all" }}>{clave}</code> <button className="btn btn-borde" style={{ minHeight: 34, marginLeft: 6 }} onClick={() => navigator.clipboard.writeText(clave).then(() => setMsg("Copiada."))}>Copiar</button></li>}
+          <li>En Vercel, en el proyecto de onetechrd.com (y en FactPOS, FumiPOS y Prezcio): <b>Settings → Environment Variables → Add</b>, nombre <code>ONETECH_VENTAS_SECRETO</code>, el valor, ambiente <b>Production</b>. Luego <b>Redeploy</b>.</li>
+          <li>Vuelve aquí y recarga: te saldrá el botón para activarla.</li>
+        </ol>
+      </>) : (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="suave">El sitio ya tiene la clave, falta registrarla.</span>
+          <button className="btn btn-azul" onClick={async () => { try { listo(await api<Estado>("/api/marketing/estado", { registrar: true })); } catch (e) { setMsg((e as Error).message); } }}>Activar la clave</button>
+        </div>
+      )}
+      {msg && <span role="status">{msg}</span>}
     </div>
   );
 }
