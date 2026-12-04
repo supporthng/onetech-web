@@ -24,20 +24,36 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const telefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.length === 10 ? "1" + d : d; };
 const hoyRD = () => new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date());
 
+/** Las apps (FactPOS, FumiPOS, Prezcio) llaman desde su propio dominio o desde la red de la tienda. */
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+export function OPTIONS() { return new NextResponse(null, { status: 204, headers: CORS }); }
+const responder = (d: unknown, status = 200) => NextResponse.json(d, { status, headers: CORS });
+
+const SISTEMAS: Record<string, string> = { factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" };
+
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "?";
-  if (frenar(ip)) return NextResponse.json({ texto: "Estás escribiendo muy rápido. Espera un momento o escríbenos por WhatsApp.", acciones: [] }, { status: 429 });
-  const b = (await req.json().catch(() => ({}))) as { mensajes?: Mensaje[]; pagina?: string; prospecto?: string | null };
+  if (frenar(ip)) return responder({ texto: "Estás escribiendo muy rápido. Espera un momento o escríbenos por WhatsApp.", acciones: [] }, 429);
+  const b = (await req.json().catch(() => ({}))) as {
+    mensajes?: Mensaje[]; pagina?: string; prospecto?: string | null;
+    /** Desde una app: "soporte", con el sistema y lo que el cliente está viendo. */
+    modo?: string; sistema?: string; contexto?: { empresa?: string; usuario?: string; seccion?: string; menu?: string[]; tipoNegocio?: string; version?: string };
+  };
+  const soporte = b.modo === "soporte" && !!SISTEMAS[b.sistema ?? ""];
+  const sistema = soporte ? SISTEMAS[b.sistema!] : null;
+  const ctx = b.contexto ?? {};
+  const corto = (v: unknown, n = 120) => String(v ?? "").slice(0, n);
   const mensajes = (b.mensajes ?? []).filter((m) => m && (m.rol === "usuario" || m.rol === "agente") && typeof m.texto === "string").slice(-16)
     .map((m) => ({ rol: m.rol, texto: m.texto.slice(0, 1500) }));
-  if (!mensajes.length || mensajes[mensajes.length - 1].rol !== "usuario") return NextResponse.json({ error: "Falta el mensaje" }, { status: 400 });
+  if (!mensajes.length || mensajes[mensajes.length - 1].rol !== "usuario") return responder({ error: "Falta el mensaje" }, 400);
   const pagina = String(b.pagina ?? "/").slice(0, 120);
   let prospecto: string | null = /^[0-9a-f-]{36}$/.test(String(b.prospecto ?? "")) ? String(b.prospecto) : null;
   const acciones: Accion[] = [];
 
   const guardar = async (datos: Record<string, unknown>) => {
     const conversacion = mensajes.slice(-12);
-    const { data, error } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { ...datos, pagina, conversacion } });
+    const extra = soporte ? { tipo: "soporte", sistema, negocio: corto(ctx.empresa) || undefined } : {};
+    const { data, error } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { ...extra, ...datos, pagina, conversacion } });
     if (error) throw new Error(error.message);
     const nuevo = !prospecto;
     prospecto = data as string;
@@ -88,7 +104,7 @@ export async function POST(req: Request) {
       description: "Ofrece pasar la conversación a una persona del equipo por WhatsApp (cuando el cliente lo pide, cuando no sabes algo, o para cerrar una compra o cotización).",
       inputSchema: z.object({ resumen: z.string().describe("Resumen de lo que el cliente necesita, en una o dos frases, escrito como si lo dijera el cliente") }),
       execute: async ({ resumen }) => {
-        const texto = `Hola Onetech, vengo de ${NOMBRE_AGENTE} en la web. ${resumen}`.slice(0, 600);
+        const texto = (soporte ? `Hola Onetech, necesito ayuda con ${sistema}${ctx.empresa ? ` (${corto(ctx.empresa)})` : ""}. ${resumen}` : `Hola Onetech, vengo de ${NOMBRE_AGENTE} en la web. ${resumen}`).slice(0, 600);
         acciones.push({ tipo: "whatsapp", texto: "Hablar por WhatsApp", url: `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(texto)}` });
         if (prospecto) await guardar({ interes: resumen }).catch(() => {});
         return { ok: true, nota: "Ya aparece un botón verde de WhatsApp debajo de tu respuesta." };
@@ -100,6 +116,37 @@ export async function POST(req: Request) {
       execute: async ({ busqueda }) => equiposTienda(busqueda),
     }),
   };
+
+  const toolsSoporte = {
+    hablar_con_persona: tools.hablar_con_persona,
+    registrar_caso: tool({
+      description: "Deja el problema registrado para que soporte lo atienda. Úsala cuando no puedas resolverlo o el cliente pida ayuda de una persona; pide antes su nombre y su WhatsApp.",
+      inputSchema: z.object({ nombre: z.string(), telefono: z.string(), problema: z.string().describe("El problema en una o dos frases, con la sección del sistema") }),
+      execute: async (d) => {
+        const nuevo = await guardar({ nombre: d.nombre, telefono: telefono(d.telefono), producto: `${sistema} (soporte)`, interes: d.problema });
+        if (nuevo) await avisarVentas(`🛟 Soporte ${sistema}: ${corto(ctx.empresa) || d.nombre}`,
+          `<p><b>${esc(d.nombre)}</b> · ${esc(d.telefono)}${ctx.empresa ? ` · ${esc(corto(ctx.empresa))}` : ""}</p><p>${esc(d.problema)}</p><p>Sección: ${esc(corto(ctx.seccion))}</p><p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`);
+        return { ok: true, confirmacion: "Soporte le escribirá por WhatsApp." };
+      },
+    }),
+  };
+
+  const systemSoporte = `Eres ${NOMBRE_AGENTE}, la asistente virtual de soporte de ${sistema}, dentro del sistema. Hoy es ${hoyRD()} (hora de República Dominicana).
+Atiendes a un cliente que YA usa ${sistema}: ${corto(ctx.usuario) || "un usuario"} de la empresa ${corto(ctx.empresa) || "(sin nombre)"}${ctx.tipoNegocio ? `, tipo de negocio ${corto(ctx.tipoNegocio, 40)}` : ""}. Está en la sección «${corto(ctx.seccion, 60) || "inicio"}».${ctx.version ? ` Versión ${corto(ctx.version, 20)}.` : ""}
+
+Menú del sistema que este usuario puede ver (grupo › sección):
+${(ctx.menu ?? []).slice(0, 120).map((m) => `- ${corto(m, 80)}`).join("\n") || "- (no disponible)"}
+
+Cómo ayudas:
+- Español dominicano neutro, cercano y claro; de "usted"; eres mujer y hablas en femenino. Respuestas cortas, con pasos numerados cuando hagan falta.
+- Explicas en qué sección del menú se hace cada cosa, usando los nombres exactos del menú de arriba. Si no estás segura de los pasos exactos dentro de una pantalla, lo dices y ofreces pasarle con soporte.
+- Usas también la información del producto y sus preguntas frecuentes de abajo.
+- Nunca inventas funciones, precios ni pasos. No pides contraseñas, PIN ni datos de tarjetas.
+- Si es un error, algo urgente (no puede vender o facturar) o pide una persona: pides su nombre y WhatsApp y usas registrar_caso, y también hablar_con_persona.
+- Para cambiar de plan, renovar o comprar, usas hablar_con_persona.
+
+INFORMACIÓN DE ONETECH Y SUS SISTEMAS:
+${conocimiento()}`;
 
   const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) en su página web. Hoy es ${hoyRD()} (hora de República Dominicana). El cliente está viendo la página ${pagina}.
 
@@ -123,16 +170,16 @@ ${conocimiento()}`;
   try {
     const r = await generateText({
       model: modeloTexto(),
-      system,
+      system: soporte ? systemSoporte : system,
       messages: mensajes.map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto })),
-      tools,
+      tools: soporte ? toolsSoporte : tools,
       stopWhen: stepCountIs(5),
     });
     const texto = r.text.trim() || "¿En qué más le puedo ayudar?";
     if (prospecto) await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { conversacion: [...mensajes, { rol: "agente", texto }].slice(-20) } });
-    return NextResponse.json({ texto, acciones, prospecto });
+    return responder({ texto, acciones, prospecto });
   } catch (e) {
     console.error("agente", e);
-    return NextResponse.json({ texto: "Ahora mismo no puedo responder. Escríbenos por WhatsApp y te atendemos enseguida.", acciones: [{ tipo: "whatsapp", texto: "Escribir por WhatsApp", url: `https://wa.me/${CONTACTO.whatsapp}` }], prospecto }, { status: 200 });
+    return responder({ texto: "Ahora mismo no puedo responder. Escríbenos por WhatsApp y te atendemos enseguida.", acciones: [{ tipo: "whatsapp", texto: "Escribir por WhatsApp", url: `https://wa.me/${CONTACTO.whatsapp}` }], prospecto });
   }
 }
