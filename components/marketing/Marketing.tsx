@@ -104,7 +104,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
           <b>Conectar con un token de Meta</b>
           <ol className="suave" style={{ margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.6 }}>
             <li>Abre <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">el Explorador de la API Graph</a> y elige tu app a la derecha.</li>
-            <li>En «Usuario o página» deja «Token de usuario» y agrega los permisos: pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish.</li>
+            <li>En «Usuario o página» deja «Token de usuario» y agrega los permisos: pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish, pages_messaging, pages_manage_metadata, pages_manage_engagement, pages_read_user_content, read_insights, instagram_manage_messages, instagram_manage_comments, instagram_manage_insights.</li>
             <li>Toca «Generate Access Token», elige tu página y tu Instagram, y copia el token.</li>
           </ol>
           <div className="fila-edit">
