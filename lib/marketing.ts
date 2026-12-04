@@ -7,7 +7,7 @@ import { SUPABASE_ANON, SUPABASE_URL, publico } from "@/lib/tienda";
 export const SECRETO = () => (process.env.ONETECH_VENTAS_SECRETO ?? "").trim();
 export const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}`;
 export const MODELO_TEXTO = process.env.MK_MODELO_TEXTO || "anthropic/claude-sonnet-5.5";
-export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3-image";
+export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3.1-image";
 /** Texto: con GROQ_API_KEY usa Groq (gratis); si no, el modelo de Vercel AI Gateway. */
 export function modeloTexto() {
   const k = process.env.GROQ_API_KEY?.trim();
