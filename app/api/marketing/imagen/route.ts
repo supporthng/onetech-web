@@ -11,7 +11,7 @@ const PREZCIO = /prezcio|verificador|lector(es)? de precio|consulta(r)? (el )?pr
 const LECTOR = "The price checker is a compact 5 to 7 inch touchscreen with a built-in barcode scanner, mounted at eye level on a blue branded panel fixed to a supermarket pillar (column), next to the shelves; a shopper holds a product under the scanner and the screen shows the product and its price in RD$. Not a large freestanding kiosk.";
 /** FactPOS se vende a supermercados, minimarkets y licorerías: la imagen no debe parecer un colmado pequeño. */
 const FACTPOS = /factpos|punto de venta|caja|factura|e-cf/i;
-const CAJA = "Setting: a modern, well-lit Dominican supermarket checkout lane, a tidy minimarket or a liquor store with organized wine and rum shelves; clean point-of-sale with touchscreen, barcode scanner and receipt printer. Not a small corner colmado.";
+const CAJA = "Main subject, in the foreground and in sharp focus: a modern point-of-sale (POS) terminal on the checkout counter, a 15-inch touchscreen monitor on a stand showing a sales screen with product list and total, a small customer-facing display, a cash drawer underneath, a barcode scanner and a receipt printer; the cashier is using the touchscreen. Setting: a modern, well-lit Dominican supermarket checkout lane, a tidy minimarket or a liquor store with organized wine and rum shelves. Not a small corner colmado, not a tablet or phone as the register.";
 export const maxDuration = 120;
 
 /** Genera la imagen de una publicación, la sube al almacenamiento público y la guarda. */
@@ -36,7 +36,8 @@ export async function POST(req: Request) {
       try {
         const r = await generateImage({
           model: MODELO_IMAGEN,
-          prompt: `${descripcion}.${PREZCIO.test(`${p.tema} ${p.texto} ${descripcion}`) ? ` ${LECTOR}` : FACTPOS.test(`${p.tema} ${p.texto} ${descripcion}`) ? ` ${CAJA}` : ""} Style: ${estilo}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
+          // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
+          prompt: `${PREZCIO.test(`${p.tema} ${p.texto} ${descripcion}`) ? `${LECTOR} ` : FACTPOS.test(`${p.tema} ${p.texto} ${descripcion}`) ? `${CAJA} ` : ""}${descripcion}. Style: ${estilo}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
           size: "1024x1024",
         });
         return await guardar(r.image.uint8Array, r.image.mediaType || "image/png");
