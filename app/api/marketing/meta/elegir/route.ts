@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { SECRETO, adminDe, descifrar, servidor } from "@/lib/marketing";
+import { SECRETO, adminDe, descifrar } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 type Guardado = { negocio: string; exp: number; paginas: { id: string; nombre: string; token: string; ig: string | null; igUsuario: string | null }[] };
@@ -14,7 +14,8 @@ export async function POST(req: Request) {
   if (!g || g.exp < Date.now()) return NextResponse.json({ error: "La conexión venció. Conecta de nuevo." }, { status: 400 });
   const p = g.paginas.find((x) => x.id === pagina);
   if (!p) return NextResponse.json({ error: "Página no encontrada" }, { status: 400 });
-  const { error } = await servidor().rpc("mk_guardar_conexion", { p_secreto: SECRETO(), p_negocio: g.negocio, p_page_id: p.id, p_page_nombre: p.nombre, p_token: p.token, p_ig_id: p.ig, p_ig_usuario: p.igUsuario });
+  // Como el administrador que conecta: no depende del secreto del sitio.
+  const { error } = await sb.rpc("mk_guardar_conexion", { p_secreto: SECRETO(), p_negocio: g.negocio, p_page_id: p.id, p_page_nombre: p.nombre, p_token: p.token, p_ig_id: p.ig, p_ig_usuario: p.igUsuario });
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const res = NextResponse.json({ ok: true, pagina: p.nombre, instagram: p.igUsuario });
   res.cookies.delete({ name: "mk_paginas", path: "/api/marketing" });

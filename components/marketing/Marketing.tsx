@@ -47,6 +47,8 @@ function Panel() {
   const [tokenManual, setTokenManual] = useState("");
   const [listaManual, setListaManual] = useState<{ id: string; nombre: string; igUsuario: string | null }[] | null>(null);
   const q = useSearchParams(), router = useRouter();
+  const [estado, setEstado] = useState<{ secreto: boolean; secretoConfigurado: boolean; meta: boolean } | null>(null);
+  useEffect(() => { api<{ secreto: boolean; secretoConfigurado: boolean; meta: boolean }>("/api/marketing/estado", {}).then(setEstado).catch(() => {}); }, []);
 
   const cargar = useCallback(async () => {
     const { data } = await sb().from("mk_negocios").select("*").order("creado");
@@ -77,6 +79,14 @@ function Panel() {
           <a href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://portal.onetechrd.com" : "/admin"} className="btn btn-borde">Portal</a>
         </div>
       </div>
+      {estado && !estado.secreto && (
+        <div className="tarjeta" style={{ padding: 18, gap: 6, borderColor: "#FBBF24" }}>
+          <b style={{ color: "#FBBF24" }}>Falta un ajuste en Vercel para publicar solo</b>
+          <span className="suave">{estado.secretoConfigurado
+            ? "La variable ONETECH_VENTAS_SECRETO de este sitio no coincide con la guardada. Sin ella no salen las publicaciones programadas (ni se confirman los pagos de la tienda)."
+            : "Este sitio no tiene la variable ONETECH_VENTAS_SECRETO. Sin ella no salen las publicaciones programadas (ni se confirman los pagos de la tienda)."}</span>
+        </div>
+      )}
 
       <div className="tarjeta conexion-mk">
         {conexion ? (
