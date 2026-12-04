@@ -284,7 +284,8 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
             </div>
           );
         })()}
-        {!cerrada && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen"}</button>}
+        {/* Las piezas de diseño fijas (cuadrícula, materiales) no se reemplazan con otra imagen */}
+        {!cerrada && !p.imagen?.includes("/materiales/") && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen"}</button>}
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
