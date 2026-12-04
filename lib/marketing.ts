@@ -13,8 +13,8 @@ export function modeloTexto() {
   const k = process.env.GROQ_API_KEY?.trim();
   return k ? createGroq({ apiKey: k })(process.env.MK_MODELO_GROQ || "openai/gpt-oss-120b") : MODELO_TEXTO;
 }
-/** Imágenes con IA solo si MK_IMAGEN_IA=1 (gastan crédito de AI Gateway); si no, imagen de marca gratis. */
-export const IMAGEN_IA = process.env.MK_IMAGEN_IA === "1";
+/** Imágenes con IA salvo MK_IMAGEN_IA=0; si la IA falla (sin crédito), se usa la imagen de marca gratis. */
+export const IMAGEN_IA = process.env.MK_IMAGEN_IA !== "0";
 
 /** Cliente de Supabase que actúa como el administrador que llama (token en Authorization). Null si no es administrador total. */
 export async function adminDe(req: Request): Promise<SupabaseClient | null> {
