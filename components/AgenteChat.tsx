@@ -65,13 +65,13 @@ export default function AgenteChat() {
     <>
       {!abierto && (
         <button type="button" className="agente-boton" onClick={() => setAbierto(true)} aria-label={`Hablar con ${NOMBRE_AGENTE}, el asistente virtual`}>
-          <span className="agente-avatar" aria-hidden>✦</span><span>Pregúntale a {NOMBRE_AGENTE}</span>
+          <span className="agente-avatar" aria-hidden>{NOMBRE_AGENTE[0]}</span><span>Pregúntale a {NOMBRE_AGENTE}</span>
         </button>
       )}
       {abierto && (
         <div className="agente-panel" role="dialog" aria-label={`Chat con ${NOMBRE_AGENTE}`}>
           <div className="agente-cabeza">
-            <span className="agente-avatar" aria-hidden>✦</span>
+            <span className="agente-avatar" aria-hidden>{NOMBRE_AGENTE[0]}</span>
             <span style={{ flex: 1 }}><b>{NOMBRE_AGENTE}</b><small>Asistente virtual de Onetech · IA</small></span>
             {mensajes.length > 1 && <button type="button" className="agente-x" title="Empezar de nuevo" onClick={() => { setMensajes([SALUDO]); setProspecto(null); }}>↺</button>}
             <button type="button" className="agente-x" aria-label="Cerrar" onClick={() => setAbierto(false)}>✕</button>
