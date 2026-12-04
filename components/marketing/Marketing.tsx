@@ -32,7 +32,7 @@ export default function Marketing() {
   const [total, setTotal] = useState<boolean | null>(null);
   useEffect(() => { if (sesion) sb().rpc("es_admin_total").then(({ data }) => setTotal(!!data)); }, [sesion]);
   if (sesion === undefined || (sesion && total === null)) return <p className="suave">Cargando…</p>;
-  if (!sesion) return <div className="tarjeta" style={{ padding: 24, maxWidth: 480, gap: 12 }}><b>Marketing con IA</b><p className="suave" style={{ margin: 0 }}>Entra con tu cuenta de administrador.</p><Link className="btn btn-azul" href="/admin" style={{ alignSelf: "flex-start" }}>Entrar</Link></div>;
+  if (!sesion) return <div className="tarjeta" style={{ padding: 24, maxWidth: 480, gap: 12 }}><b>Marketing con IA</b><p className="suave" style={{ margin: 0 }}>Entra con tu cuenta de administrador.</p><Link className="btn btn-azul" href="/admin?sitio=1" style={{ alignSelf: "flex-start" }}>Entrar</Link></div>;
   if (!total) return <p>Esta sección es solo para administradores con acceso total.</p>;
   return <Panel />;
 }
@@ -74,7 +74,7 @@ function Panel() {
         <div><p className="ceja">Onetech · beta</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Marketing con IA</h1></div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           {negocios.length > 1 && <select className="select-admin" value={actual} onChange={(e) => setActual(e.target.value)} aria-label="Negocio">{negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}</select>}
-          <Link href="/admin" className="btn btn-borde">Panel de la tienda</Link>
+          <a href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://portal.onetechrd.com" : "/admin"} className="btn btn-borde">Portal</a>
         </div>
       </div>
 

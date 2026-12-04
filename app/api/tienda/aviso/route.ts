@@ -43,7 +43,7 @@ export async function POST(req: Request) {
       <p style="margin:0 0 12px">${esc(c.nombre)}${c.negocio ? " · " + esc(c.negocio) : ""} · ${esc(c.telefono)} · ${esc(c.correo)}<br>${esc(c.direccion)}${c.ciudad ? ", " + esc(c.ciudad) : ""}<br>
       Pago: <b>${METODO[p.metodo] ?? p.metodo}</b>${c.comprobante ? `<br><b>Factura con comprobante fiscal</b>: RNC ${esc(c.rnc)} · ${esc(c.razon_social)}` : ""}</p>
       ${tabla}
-      <p><a href="${SITIO}/admin">Abrir el panel</a></p>
+      <p><a href="https://portal.onetechrd.com">Abrir el portal</a></p>
     </div>`);
   if (c.correo) enviar(c.correo, `Recibimos tu pedido #${p.numero} · Onetech`, `
     <div style="font-family:Arial,sans-serif;color:#111">

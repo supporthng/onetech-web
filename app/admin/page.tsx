@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
 import Admin from "@/components/tienda/Admin";
 
-export const metadata: Metadata = { title: "Administración de la tienda", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { absolute: "Portal Onetech" }, robots: { index: false, follow: false } };
 
+/** El portal (portal.onetechrd.com) va sin la cabecera ni el pie del sitio: los oculta la clase .portal (ver globals.css). */
 export default function PaginaAdmin() {
-  return (
-    <section className="seccion" style={{ paddingTop: 36 }}>
-      <div className="contenedor"><Admin /></div>
-    </section>
-  );
+  return <div className="portal"><Admin /></div>;
 }

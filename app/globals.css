@@ -512,3 +512,48 @@ table.specs th { color: var(--texto-3); font-weight: 500; width: 40%; padding-ri
 .chk input { width: 18px; height: 18px; accent-color: var(--azul); }
 .fila-edit > input:not([type]) { flex: 1 1 240px; }
 .dia-mk { display: block; } .dia-mk::first-letter { text-transform: uppercase; }
+
+/* ================================================================ Portal (portal.onetechrd.com) */
+body:has(.portal) .cabecera, body:has(.portal) .pie, body:has(.portal) .wa-flotante { display: none; }
+.portal { min-height: 100vh; }
+.portal-acceso { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+.portal-marca { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 48px 56px;
+  background: radial-gradient(900px 600px at 15% 10%, rgba(61,123,255,.30), transparent 60%), radial-gradient(700px 500px at 90% 90%, rgba(45,212,191,.16), transparent 60%), #0b1220;
+  border-right: 1px solid var(--linea); }
+.portal-marca::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 56px 56px; mask-image: radial-gradient(ellipse at 30% 40%, #000 20%, transparent 75%); }
+.portal-marca > * { position: relative; }
+.portal-marca h1 { margin: 0; font-family: var(--sora); font-weight: 800; font-size: clamp(34px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.03em; }
+.portal-marca h1 span { color: var(--azul-claro); }
+.portal-marca .lead { margin: 18px 0 0; max-width: 460px; color: var(--texto-2); font-size: 18px; line-height: 1.5; }
+.portal-lista { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 14px; max-width: 460px; }
+.portal-lista li { display: flex; gap: 14px; align-items: flex-start; color: var(--texto-2); font-size: 15px; line-height: 1.45; }
+.portal-lista li b { display: block; color: #fff; font-weight: 600; font-size: 16px; }
+.portal-lista .ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(61,123,255,.14); border: 1px solid rgba(61,123,255,.35); font-size: 18px; }
+.portal-productos { display: flex; flex-wrap: wrap; gap: 10px; }
+.portal-productos span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--borde); font-weight: 600; font-size: 14px; }
+.portal-productos img { width: 26px; height: 26px; border-radius: 7px; }
+.portal-form { display: flex; align-items: center; justify-content: center; padding: 48px 24px; background: var(--grafito); }
+.portal-tarjeta { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+.portal-tarjeta .campo-form { flex: none; }
+.portal-tarjeta h2 { margin: 0; font-family: var(--sora); font-weight: 800; font-size: 28px; letter-spacing: -0.02em; }
+.portal-tarjeta .btn { min-height: 50px; font-size: 16px; }
+.portal-clave { position: relative; display: flex; }
+.portal-clave input { flex: 1; padding-right: 76px !important; }
+.portal-clave button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: #1a2232; color: var(--texto-2); font: inherit; font-size: 13px; cursor: pointer; }
+.portal-pie-acceso { margin-top: 8px; font-size: 13px; color: var(--texto-3); }
+.portal-pie-acceso a { color: var(--texto-2); }
+.portal-barra { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid var(--linea); background: rgba(13,18,27,.85); backdrop-filter: blur(10px); }
+.portal-barra .contenedor { display: flex; align-items: center; gap: 14px; min-height: 64px; flex-wrap: wrap; }
+.portal-barra .logo-portal { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none; color: #fff; }
+.portal-barra .logo-portal img { height: 22px; }
+.portal-barra .logo-portal em { font-style: normal; font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--azul-claro); padding: 3px 8px; border: 1px solid rgba(141,184,255,.35); border-radius: 999px; }
+.portal-cuerpo { padding: 28px 0 60px; }
+@media (max-width: 860px) {
+  .portal-acceso { grid-template-columns: 1fr; }
+  .portal-marca { padding: 32px 24px; border-right: 0; border-bottom: 1px solid var(--linea); gap: 24px; }
+  .portal-marca .portal-lista, .portal-marca .portal-pie-marca { display: none; }
+  .portal-marca .lead { font-size: 16px; }
+  .portal-form { padding: 32px 20px 48px; align-items: flex-start; }
+}

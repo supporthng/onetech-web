@@ -155,7 +155,7 @@ function Admins({ miId }: { miId: string }) {
         </select>
         <button className="btn btn-azul" disabled={!correo.includes("@")} onClick={async () => {
           const { error } = await sb().rpc("tienda_agregar_admin", { p_correo: correo, p_rol: rol });
-          setAviso(error ? error.message : `${correo} ya puede entrar a onetechrd.com/admin con su cuenta.`); if (!error) setCorreo(""); cargar();
+          setAviso(error ? error.message : `${correo} ya puede entrar a portal.onetechrd.com con su cuenta.`); if (!error) setCorreo(""); cargar();
         }}>Dar acceso</button>
       </div>
       <p className="suave" style={{ margin: 0, fontSize: 13 }}>La persona primero crea su cuenta en onetechrd.com/cuenta; luego le das acceso aquí.</p>

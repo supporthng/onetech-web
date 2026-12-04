@@ -5,6 +5,9 @@ const PORTAL = "portal.onetechrd.com";
 
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").toLowerCase().replace(/^www\./, "");
+  // El panel ya no vive en onetechrd.com/admin: se manda al portal (solo en el dominio propio, no en vistas previas).
+  // ?sitio=1 lo deja abrir aquí: Marketing con IA usa la sesión de www.onetechrd.com.
+  if (host === "onetechrd.com" && req.nextUrl.pathname === "/admin" && !req.nextUrl.searchParams.has("sitio")) return NextResponse.redirect(`https://${PORTAL}/`, 308);
   if (host !== PORTAL) return NextResponse.next();
   const res = req.nextUrl.pathname === "/" ? NextResponse.rewrite(new URL("/admin", req.url)) : NextResponse.redirect(new URL("/", req.url), 308);
   res.headers.set("x-robots-tag", "noindex, nofollow");
