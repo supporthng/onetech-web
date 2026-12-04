@@ -557,3 +557,34 @@ body:has(.portal) .cabecera, body:has(.portal) .pie, body:has(.portal) .wa-flota
   .portal-marca .lead { font-size: 16px; }
   .portal-form { padding: 32px 20px 48px; align-items: flex-start; }
 }
+
+/* ================================================================ Asistente de IA (Oni) */
+body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none; }
+.agente-boton { position: fixed; right: 18px; bottom: 84px; z-index: 61; display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px; border: 1px solid rgba(141,184,255,.4);
+  background: linear-gradient(135deg, #1c3a8a, #3d7bff); color: #fff; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; box-shadow: 0 12px 30px rgba(0,0,0,.35); transition: transform .15s; }
+.agente-boton:hover { transform: translateY(-2px); }
+.agente-avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #3d7bff; font-size: 18px; }
+.agente-panel { position: fixed; right: 18px; bottom: 18px; z-index: 70; width: min(400px, calc(100vw - 24px)); height: min(620px, calc(100vh - 36px)); display: flex; flex-direction: column;
+  background: #0f1624; border: 1px solid var(--borde); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; }
+.agente-cabeza { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 16px; background: linear-gradient(135deg, #17295e, #1e4fc9); }
+.agente-cabeza small { display: block; color: #c9d8ff; font-size: 12px; }
+.agente-x { width: 34px; height: 34px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; font-size: 15px; cursor: pointer; }
+.agente-cuerpo { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.agente-msg { max-width: 86%; padding: 10px 14px; border-radius: 16px; font-size: 14.5px; line-height: 1.45; }
+.agente-msg.agente { align-self: flex-start; background: #1a2333; border: 1px solid #243049; border-bottom-left-radius: 6px; }
+.agente-msg.usuario { align-self: flex-end; background: var(--azul); color: #fff; border-bottom-right-radius: 6px; }
+.agente-msg a { color: var(--azul-claro); }
+.agente-accion { display: inline-flex; margin-top: 10px; padding: 9px 14px; border-radius: 12px; background: #25d366; color: #062b16 !important; font-weight: 700; text-decoration: none; }
+.agente-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; }
+.agente-sugerencias button { padding: 8px 12px; border-radius: 999px; border: 1px solid #2b3a57; background: transparent; color: var(--texto-2); font: inherit; font-size: 13.5px; cursor: pointer; }
+.agente-sugerencias button:hover { border-color: var(--azul); color: #fff; }
+.agente-pie { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--linea); }
+.agente-pie input { flex: 1; min-height: 44px; border: 1px solid #2a3345; background: #0b0f17; color: #fff; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 15px; }
+.agente-pie button { width: 44px; border: 0; border-radius: 12px; background: var(--azul); color: #fff; font-size: 16px; cursor: pointer; }
+.agente-pie button:disabled { opacity: .45; cursor: default; }
+.agente-aviso { padding: 0 14px 10px; color: var(--texto-3); font-size: 11.5px; }
+.agente-puntos { display: inline-flex; gap: 4px; }
+.agente-puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--texto-3); animation: agente-p 1s infinite ease-in-out; }
+.agente-puntos i:nth-child(2) { animation-delay: .15s; } .agente-puntos i:nth-child(3) { animation-delay: .3s; }
+@keyframes agente-p { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (max-width: 560px) { .agente-boton span:last-child { display: none; } .agente-boton { padding: 8px; bottom: 92px; } .agente-panel { right: 8px; bottom: 8px; } }

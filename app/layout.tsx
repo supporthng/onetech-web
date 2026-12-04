@@ -11,6 +11,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Cabecera, Pie, BotonWhatsApp } from "@/components/ui";
 import { SITIO } from "@/lib/sitio";
 import { ProveedorCarrito } from "@/components/tienda/Carrito";
+import AgenteChat from "@/components/AgenteChat";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main>{children}</main>
           <Pie />
           <BotonWhatsApp />
+          <AgenteChat />
         </ProveedorCarrito>
         <Analytics />
         <Medicion />

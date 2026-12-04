@@ -1,0 +1,66 @@
+import "server-only";
+import { CONTACTO, EMPRESA, EQUIPOS, MESES_ANUAL, PRODUCTOS, SOPORTE_ANUAL, TASA, type Nivel } from "@/lib/datos";
+import { PREGUNTAS, PRUEBA } from "@/lib/contenido-producto";
+import { publico, rd } from "@/lib/tienda";
+
+/** Lo que el agente sabe: sale de los mismos datos que la web, así no se desactualiza. */
+const dinero = (v: number | null | undefined) => (v == null ? "se cotiza" : rd(v));
+const nivel = (n: Nivel) => `   - ${n.nombre}: ${dinero(n.precios.mensual)}/mes, ${dinero(n.precios.anual)}/año${n.precios.unico ? `, pago único ${dinero(n.precios.unico)}` : ""}. ${n.incluye}`;
+
+export function conocimiento() {
+  const productos = PRODUCTOS.map((p) => {
+    const l = [`## ${p.nombre} — ${p.titulo}`, p.para, `Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`, "Funciones:", ...p.funciones.map((f) => `- ${f}`)];
+    if (p.incluyeTodos?.length) l.push(`Todos los planes incluyen: ${p.incluyeTodos.join("; ")}.`);
+    if (p.ediciones?.length) {
+      l.push("Ediciones y planes (precio por sucursal):");
+      for (const e of p.ediciones) {
+        l.push(` * ${e.nombre}: desde ${dinero(e.precios.mensual)}/mes`);
+        for (const n of e.niveles ?? []) l.push(nivel(n));
+      }
+    } else if (p.niveles?.length) {
+      l.push(`Planes (${p.porNegocio ? "precio por negocio" : "precio por sucursal"}):`);
+      for (const n of p.niveles) l.push(nivel(n));
+    }
+    if (p.extras?.length) l.push("Adicionales: " + p.extras.map((x) => `${x.nombre} ${rd(x.mensual)}/mes por ${x.unidad}`).join("; ") + ".");
+    if (p.notaPrecios) l.push(`Nota de precios: ${p.notaPrecios}`);
+    if (p.slug === "factpos") l.push("La instalación de FactPOS tiene un costo adicional (se cotiza). El verificador de precios y la consulta de precios desde el celular vienen del plan Pro en adelante.");
+    const faq = PREGUNTAS[p.slug] ?? [];
+    if (faq.length) l.push("Preguntas frecuentes:", ...faq.map(([q, a]) => `P: ${q}\nR: ${a}`));
+    return l.join("\n");
+  });
+  return [
+    `# ${EMPRESA.nombre} (${EMPRESA.marca}) — empresa dominicana desde ${EMPRESA.desde}. ${EMPRESA.eslogan}`,
+    `Contacto: WhatsApp ${CONTACTO.whatsapp ? `+${CONTACTO.whatsapp}` : "809-723-0340"} · ${CONTACTO.correo} · https://www.onetechrd.com`,
+    `Pagos: en pesos dominicanos (RD$). Pago anual = 12 meses por el precio de ${MESES_ANUAL} (un mes gratis). Licencia de pago único: incluye el primer año de soporte y actualizaciones; luego ${rd(SOPORTE_ANUAL)} al año (opcional). En línea se paga con PayPal, que cobra el equivalente en US$ (tasa ${TASA}).`,
+    "Servicios: " + EQUIPOS.map((e) => `${e.titulo} (${e.texto})`).join("; ") + "; software a la medida, soporte técnico y redes.",
+    ...productos,
+  ].join("\n\n");
+}
+
+/** Equipos de la tienda en línea (si está activa), para recomendar y dar precios. */
+export async function equiposTienda(texto: string) {
+  const s = publico();
+  const { data: aj } = await s.from("tienda_ajustes").select("abierta").eq("id", 1).maybeSingle();
+  if (!aj?.abierta) return { tienda: "La tienda en línea todavía no está abierta: los equipos se cotizan por WhatsApp.", productos: [] };
+  const palabras = texto.toLowerCase().split(/\s+/).filter((w) => w.length > 2).slice(0, 4);
+  let q = s.from("productos").select("nombre, marca, resumen, precio, precio_antes, existencia, garantia, slug").eq("activo", true).limit(8);
+  if (palabras.length) q = q.or(palabras.map((w) => `nombre.ilike.%${w.replace(/[%,()]/g, "")}%,resumen.ilike.%${w.replace(/[%,()]/g, "")}%`).join(","));
+  const { data } = await q;
+  return {
+    tienda: "https://www.onetechrd.com/tienda",
+    productos: (data ?? []).map((p) => ({ nombre: p.nombre, marca: p.marca, resumen: p.resumen, precio: rd(p.precio), antes: p.precio_antes ? rd(p.precio_antes) : null, disponible: p.existencia > 0, garantia: p.garantia, enlace: `https://www.onetechrd.com/tienda/${p.slug}` })),
+  };
+}
+
+/** Aviso por correo al equipo de ventas (mismo destino que los pedidos de la tienda). */
+export async function avisarVentas(asunto: string, html: string) {
+  const clave = process.env.RESEND_API_KEY;
+  if (!clave) return;
+  const { data: aj } = await publico().from("tienda_ajustes").select("avisar_a").eq("id", 1).maybeSingle();
+  const para = (aj as { avisar_a?: string } | null)?.avisar_a || CONTACTO.correo;
+  if (!para) return;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.AVISOS_DESDE || "Onetech <tienda@onetechrd.com>", to: [para], subject: asunto, html }),
+  }).catch(() => {});
+}
