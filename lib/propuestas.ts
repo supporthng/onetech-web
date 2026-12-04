@@ -37,7 +37,7 @@ export const SISTEMAS: Sistema[] = [
     descripcion: "Punto de venta y facturación electrónica e-CF.",
     plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
 
-Le invito a conocer *FactPOS*, el sistema de punto de venta y facturación electrónica hecho en República Dominicana para minimarkets, colmados, licorerías, supermercados y tiendas en general.
+Le presento *FactPOS*: el punto de venta que pone su caja a cobrar en segundos, le quita el dolor de cabeza de la facturación electrónica y le dice cuánto gana cada día. Ideal para minimarkets, licorerías, supermercados y tiendas.
 
 Con FactPOS usted puede:
 ${lista([
@@ -59,7 +59,7 @@ ${cierre("FactPOS", 15, "FumiPOS y Prezcio")}`,
     descripcion: "Rutas, técnicos, constancias y facturación para empresas de servicios.",
     plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
 
-Le invito a conocer *FumiPOS*, el sistema hecho en República Dominicana para fumigadoras y empresas de servicios en sitio: rutas, técnicos, constancias y facturación en un solo lugar.
+Le presento *FumiPOS*: sus rutas, sus técnicos y sus cobros bajo control desde el celular. Se acabaron las constancias perdidas, los servicios olvidados y los cobros que se escapan.
 
 Con FumiPOS usted puede:
 ${lista([
@@ -80,7 +80,7 @@ ${cierre("FumiPOS", 30, "FactPOS y Prezcio")}`,
     descripcion: "Verificadores de precios para tiendas y supermercados.",
     plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
 
-Le invito a conocer *Prezcio*, los verificadores de precios hechos en República Dominicana para supermercados, farmacias y tiendas.
+Le presento *Prezcio*: verificadores de precios para que sus clientes vean el precio correcto en cada pasillo, sin preguntarle a nadie, y compren con confianza.
 
 Con Prezcio usted puede:
 ${lista([

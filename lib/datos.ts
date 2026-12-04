@@ -8,6 +8,9 @@ export const EMPRESA = {
 };
 
 /** Contacto. Deja en null lo que todavía no tengas: el sitio lo oculta. */
+/** Oficina (sale en el pie de página, en los datos para Google y la conoce Valeria). */
+export const DIRECCION = { calle: "Av. Abraham Lincoln 1069", ciudad: "Santo Domingo", region: "Distrito Nacional" };
+
 export const CONTACTO: { whatsapp: string | null; correo: string | null } = {
   whatsapp: "18097230340", // ej. "18095551234" (solo números, con código de país)
   correo: "ventas@onetechrd.com",

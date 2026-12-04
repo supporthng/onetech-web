@@ -10,6 +10,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { Cabecera, Pie, BotonWhatsApp } from "@/components/ui";
 import { SITIO } from "@/lib/sitio";
+import { DIRECCION } from "@/lib/datos";
 import { ProveedorCarrito } from "@/components/tienda/Carrito";
 import AgenteChat from "@/components/AgenteChat";
 
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </ProveedorCarrito>
         <Analytics />
         <Medicion />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen", contactPoint: { "@type": "ContactPoint", telephone: "+1-809-723-0340", contactType: "sales", areaServed: "DO", availableLanguage: "Spanish" } }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "Organization", name: "Onessis Technology Group", alternateName: "Onetech", url: SITIO, logo: `${SITIO}/logo.svg`, foundingDate: "2016", areaServed: "DO", slogan: "Ingeniería para negocios que crecen", address: { "@type": "PostalAddress", streetAddress: DIRECCION.calle, addressLocality: DIRECCION.ciudad, addressRegion: DIRECCION.region, addressCountry: "DO" }, contactPoint: { "@type": "ContactPoint", telephone: "+1-809-723-0340", contactType: "sales", areaServed: "DO", availableLanguage: "Spanish" } }) }} />
       </body>
     </html>
   );

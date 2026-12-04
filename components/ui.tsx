@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONTACTO, EMPRESA, PRODUCTOS } from "@/lib/datos";
+import { CONTACTO, EMPRESA, PRODUCTOS, DIRECCION } from "@/lib/datos";
 import { BotonCarrito } from "@/components/tienda/Carrito";
 import SiAbierta from "@/components/tienda/SiAbierta";
 
@@ -108,6 +108,7 @@ export function Pie() {
       <div className="contenedor interior">
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 10 }}>
           <Logo alto={22} />
+          <p style={{ margin: 0, fontSize: 13 }} className="suave">{DIRECCION.calle}, {DIRECCION.ciudad}</p>
           <p style={{ margin: 0, fontSize: 13 }} className="suave">© {new Date().getFullYear()} {EMPRESA.nombre}</p>
         </div>
         <div className="enlaces">

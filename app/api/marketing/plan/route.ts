@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       model: modeloTexto(),
       output: Output.object({ schema: Plan }),
       providerOptions: { groq: { structuredOutputs: true } },
-      system: "Eres el community manager de una empresa en República Dominicana. Escribes en español dominicano neutro, claro y sin exagerar. Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
+      system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como "hecho en RD", "soluciones innovadoras" o "calidad y servicio". Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
       prompt: `Crea ${n} publicaciones para Facebook e Instagram repartidas en los próximos ${Math.max(n, 7)} días a partir de ${desde}.
 
 NEGOCIO: ${p.nombre}
