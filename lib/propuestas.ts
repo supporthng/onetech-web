@@ -1,0 +1,108 @@
+/** Propuestas por WhatsApp de cada sistema: textos y materiales. Los enlaces pasan por /p/<código>/<qué>, que cuenta quién los abre. */
+export type SistemaId = "factpos" | "fumipos" | "prezcio";
+export type Que = "video" | "presentacion" | "web" | "hablar";
+
+export const CONTACTO_NOMBRE = "Onessis De Leon";
+export const WEB_PRODUCTOS = "https://www.onetechrd.com/#productos";
+
+type Sistema = {
+  id: SistemaId; nombre: string; color: string; dias: number;
+  video: string; presentacion: string; previaVideo: string; previaPresentacion: string;
+  descripcion: string; plantilla: string;
+};
+
+const base = "https://www.onetechrd.com/materiales";
+
+const cierre = (nombre: string, dias: number, otros: string) => `🎬 Vea el video (1 minuto):
+{video}
+
+📊 Presentación con planes y precios:
+{presentacion}
+
+🌐 Conozca nuestros demás productos (${otros}):
+{web}
+
+Puede probarlo *gratis por ${dias} días*. ¿Le gustaría que coordinemos una demostración esta semana?
+
+📲 *Solicite información* por WhatsApp:
+{hablar}`;
+
+const lista = (v: string[]) => v.map((x) => `✅ ${x}`).join("\n");
+
+export const SISTEMAS: Sistema[] = [
+  {
+    id: "factpos", nombre: "FactPOS", color: "#60A5FA", dias: 15,
+    video: `${base}/factpos-promo.mp4`, presentacion: `${base}/presentacion-factpos.pdf`,
+    previaVideo: `${base}/factpos-video.jpg`, previaPresentacion: `${base}/presentacion-factpos.jpg`,
+    descripcion: "Punto de venta y facturación electrónica e-CF.",
+    plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
+
+Le invito a conocer *FactPOS*, el sistema de punto de venta y facturación electrónica hecho en República Dominicana para minimarkets, colmados, licorerías, supermercados y tiendas en general.
+
+Con FactPOS usted puede:
+${lista([
+  "Cobrar rápido: escáner, pago mixto y ventas en pausa",
+  "Facturar con e-CF ante la DGII desde la misma caja",
+  "Tener el inventario al día, con el costo y la ganancia de cada producto",
+  "Aplicar ofertas, 2x1 y precios por cliente de forma automática",
+  "Seguir vendiendo aunque se caiga el internet",
+  "Controlar varias sucursales, cuadres de caja y permisos con PIN",
+  "Manejar su negocio desde donde esté: revise su inventario y sus ventas desde el celular o la computadora, todo en uno",
+])}
+
+${cierre("FactPOS", 15, "FumiPOS y Prezcio")}`,
+  },
+  {
+    id: "fumipos", nombre: "FumiPOS", color: "#5EEAD4", dias: 30,
+    video: `${base}/fumipos-promo.mp4`, presentacion: `${base}/presentacion-fumipos.pdf`,
+    previaVideo: `${base}/fumipos-video.jpg`, previaPresentacion: `${base}/presentacion-fumipos.jpg`,
+    descripcion: "Rutas, técnicos, constancias y facturación para empresas de servicios.",
+    plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
+
+Le invito a conocer *FumiPOS*, el sistema hecho en República Dominicana para fumigadoras y empresas de servicios en sitio: rutas, técnicos, constancias y facturación en un solo lugar.
+
+Con FumiPOS usted puede:
+${lista([
+  "Organizar rutas, agenda y servicios recurrentes por técnico",
+  "Darle a cada técnico su app en el celular, aunque no tenga internet",
+  "Entregar constancias con lo aplicado y la firma del cliente",
+  "Cotizar, facturar con e-CF y llevar las cuentas por cobrar",
+  "Controlar estaciones, productos aplicados e inventario",
+  "Manejar su negocio desde donde esté: revise servicios, cobros y técnicos desde el celular o la computadora, todo en uno",
+])}
+
+${cierre("FumiPOS", 30, "FactPOS y Prezcio")}`,
+  },
+  {
+    id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 30,
+    video: `${base}/prezcio-promo.mp4`, presentacion: `${base}/presentacion-prezcio.pdf`,
+    previaVideo: `${base}/prezcio-video.jpg`, previaPresentacion: `${base}/presentacion-prezcio.jpg`,
+    descripcion: "Verificadores de precios para tiendas y supermercados.",
+    plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
+
+Le invito a conocer *Prezcio*, los verificadores de precios hechos en República Dominicana para supermercados, farmacias y tiendas.
+
+Con Prezcio usted puede:
+${lista([
+  "Que el cliente escanee y vea el precio al instante en pantalla",
+  "Usar tableta, teléfono o PC, aun sin internet",
+  "Cargar los precios desde Excel, Google Sheets o directo de su sistema, y que se actualicen solos",
+  "Mostrar ofertas en pantalla con su logo y sus colores",
+  "Controlar equipos y sucursales desde un solo panel, en el celular o la computadora",
+])}
+
+${cierre("Prezcio", 30, "FactPOS y FumiPOS")}`,
+  },
+];
+
+export const sistema = (id: string) => SISTEMAS.find((s) => s.id === id);
+
+/** El mensaje listo para enviar: nombre (o saludo sin nombre) y los enlaces de esta propuesta. */
+export function completar(texto: string, o: { nombre: string; codigo: string; sitio: string }) {
+  const n = o.nombre.trim();
+  const e = (q: Que) => `${o.sitio}/p/${o.codigo}/${q}`;
+  return (n ? texto.replaceAll("{nombre}", n) : texto.replace(/ ?\{nombre\}/g, ""))
+    .replaceAll("{contacto}", CONTACTO_NOMBRE)
+    .replaceAll("{video}", e("video")).replaceAll("{presentacion}", e("presentacion"))
+    .replaceAll("{web}", e("web")).replaceAll("{hablar}", e("hablar"));
+}

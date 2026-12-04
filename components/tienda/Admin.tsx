@@ -9,6 +9,7 @@ import Pedidos from "./admin/Pedidos";
 import Cotizaciones from "./admin/Cotizaciones";
 import Productos from "./admin/Productos";
 import Clientes from "./admin/Clientes";
+import Propuestas from "./admin/Propuestas";
 import Ajustes from "./admin/Ajustes";
 
 export default function Admin() {
@@ -75,7 +76,7 @@ function Entrar() {
 
 const PESTANAS: { v: Vista; n: string; total?: boolean }[] = [
   { v: "inicio", n: "Inicio" }, { v: "pedidos", n: "Pedidos" }, { v: "cotizaciones", n: "Cotizaciones" },
-  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "ajustes", n: "Ajustes" },
+  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "propuestas", n: "Propuestas" }, { v: "ajustes", n: "Ajustes" },
 ];
 
 function Panel({ correo, miId }: { correo: string; miId: string }) {
@@ -97,10 +98,10 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "center" }}>
-        <div><p className="ceja">Tienda Onetech</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Administración</h1></div>
+        <div><p className="ceja">Portal Onetech</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Administración</h1></div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           {total && <Interruptor />}
-          {total && <a className="btn btn-borde" href="/marketing">Marketing con IA</a>}
+          {total && <a className="btn btn-borde" href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://www.onetechrd.com/marketing" : "/marketing"}>Marketing con IA</a>}
           <ActivarAvisos />
           <span className="suave" style={{ fontSize: 14 }}>{correo}</span>
           <button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Salir</button>
@@ -125,6 +126,7 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
       {vista === "cotizaciones" && <Cotizaciones />}
       {vista === "productos" && total && <Productos />}
       {vista === "clientes" && <Clientes />}
+      {vista === "propuestas" && <Propuestas />}
       {vista === "ajustes" && <Ajustes total={total} miId={miId} />}
     </div>
   );
