@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
 
-type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null };
+type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
-type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; estado: string; resultado: Record<string, string>; error: string | null };
+type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; clics?: number; metricas?: Record<string, number> | null; estado: string; resultado: Record<string, string>; error: string | null };
 
 const ESTADO: Record<string, [string, string]> = {
   borrador: ["Borrador", "e-nuevo"], aprobada: ["Aprobada · se publica sola", "e-preparando"], publicando: ["Publicando…", "e-preparando"],
@@ -278,7 +278,8 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
     try { await fn(); recargar(); } catch (e) { setMsg((e as Error).message); }
     setOcupado("");
   }
-  const historia = p.formato === "historia";
+  const historia = p.formato === "historia" || p.formato === "reel";
+  const reel = p.formato === "reel";
   const faltaImagen = (historia || f.redes.includes("instagram")) && !p.imagen;
   const [nombre, clase] = ESTADO[p.estado] ?? [p.estado, "e-nuevo"];
 
@@ -300,7 +301,11 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
           );
         })()}
         {/* Las piezas de diseño fijas (cuadrícula, materiales) no se reemplazan con otra imagen */}
-        {!cerrada && !p.imagen?.includes("/materiales/") && (
+        {!cerrada && !reel && p.formato === "feed" && !p.festivo && (
+          <button className="btn btn-borde" disabled={!!ocupado} title="Un video de 9 segundos con el gancho en grande y música: llega a más gente que una foto" onClick={() => guardar({ formato: "reel", imagen: `${location.origin.replace(/\/\/portal\./, "//www.")}/api/marketing/reel/${p.id}.mp4` })}>🎬 Convertir en Reel</button>
+        )}
+        {!cerrada && reel && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => guardar({ formato: "feed", imagen: (p.imagenes ?? []).filter((x) => !x.endsWith(".mp4")).at(-1) ?? null })}>Volver a publicación con foto</button>}
+        {!cerrada && !reel && !p.imagen?.includes("/materiales/") && (
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id, tipo: "foto" }))}>{ocupado === "imagen" ? "Creando…" : historia ? (p.imagen ? "Otra imagen" : "Crear imagen") : "📷 Foto"}</button>
             {!historia && <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} title="El título en grande con la marca: ideal para tips y mensajes" onClick={() => correr("tarjeta", () => api("/api/marketing/imagen", { id: p.id, tipo: "tarjeta" }))}>{ocupado === "tarjeta" ? "Creando…" : "🅰 Tarjeta"}</button>}
@@ -309,11 +314,12 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <span>{historia && <span className="estado e-historia">Historia</span>}{p.festivo && <span className="estado e-historia">🎉 Fecha especial</span>} <b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
+          <span>{reel ? <span className="estado e-historia">🎬 Reel</span> : historia && <span className="estado e-historia">Historia</span>}{p.festivo && <span className="estado e-historia">🎉 Fecha especial</span>}{p.estado === "publicada" && !!p.clics && <span className="estado e-historia" title="Personas que tocaron el enlace de WhatsApp de esta publicación">👆 {p.clics} a WhatsApp</span>}{p.estado === "publicada" && p.metricas && <span className="estado" title="Alcance · me gusta · comentarios · guardados">👁 {p.metricas.alcance ?? 0} · ❤ {p.metricas.reacciones ?? 0} · 💬 {p.metricas.comentarios ?? 0}{p.metricas.guardados ? ` · 🔖 ${p.metricas.guardados}` : ""}</span>} <b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
           <span className="suave" style={{ fontSize: 13 }}>{hora(p.fecha)}</span>
         </div>
-        {historia && <small className="suave">Frase de la imagen (después de cambiarla, toca «Otra imagen»)</small>}
-        <textarea className="texto-mk" rows={historia ? 3 : 7} value={f.texto} disabled={cerrada} onChange={(e) => setF({ ...f, texto: e.target.value })} aria-label="Texto de la publicación" />
+        {historia && !reel && <small className="suave">Frase de la imagen (después de cambiarla, toca «Otra imagen»)</small>}
+        {reel && <small className="suave">El gancho del video es el título; esto es la descripción.</small>}
+        <textarea className="texto-mk" rows={historia && !reel ? 3 : 7} value={f.texto} disabled={cerrada} onChange={(e) => setF({ ...f, texto: e.target.value })} aria-label="Texto de la publicación" />
         <div className="fila-edit">
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Fecha y hora<input type="datetime-local" value={local(f.fecha)} disabled={cerrada} onChange={(e) => e.target.value && setF({ ...f, fecha: desdeLocal(e.target.value) })} /></label>
           <label className="chk"><input type="checkbox" checked={f.redes.includes("facebook")} disabled={cerrada} onChange={() => red("facebook")} /> Facebook</label>
@@ -354,7 +360,7 @@ const CAMPOS: [keyof Negocio, string, string][] = [
 ];
 /** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
 function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
-  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "" });
+  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "" });
   const [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(false);
   const guardar = async (cambios: Partial<typeof f> = {}) => {
     const nuevo = { ...f, ...cambios }; setF(nuevo);
@@ -377,7 +383,7 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
       <div style={{ display: "flex", alignItems: "center", gap: 14, justifyContent: "space-between", flexWrap: "wrap" }}>
         <div>
           <b style={{ fontSize: 18 }}>🤖 Agente de marketing autónomo</b>
-          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Cada domingo a las 6:00 p.m. planifica la semana siguiente: escribe, crea las imágenes, agrega las fechas especiales con Valeria y una historia en video, lo programa todo y te manda el resumen por correo.</p>
+          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Cada domingo a las 6:00 p.m. revisa qué funcionó y planifica la semana siguiente: escribe, crea las imágenes y los Reels, agrega las fechas especiales con Valeria y una historia en video, lo programa todo y te manda el resumen por correo.</p>
         </div>
         <button type="button" role="switch" aria-checked={f.piloto} className={"interruptor" + (f.piloto ? " on" : "")} onClick={() => guardar({ piloto: !f.piloto })}><span className="perilla" />{f.piloto ? "Agente encendido" : "Agente apagado"}</button>
       </div>
@@ -393,6 +399,9 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
         </label>
         <label className="campo-form" style={{ flex: "1 1 160px" }}>Historias por semana
           <input type="number" min={0} max={14} value={f.piloto_historias} onChange={(e) => setF({ ...f, piloto_historias: Math.max(0, Math.min(14, +e.target.value)) })} onBlur={() => guardar()} />
+        </label>
+        <label className="campo-form" style={{ flex: "1 1 160px" }}>Reels por semana
+          <input type="number" min={0} max={7} value={f.piloto_reels} onChange={(e) => setF({ ...f, piloto_reels: Math.max(0, Math.min(7, +e.target.value)) })} onBlur={() => guardar()} />
         </label>
         <label className="campo-form" style={{ flex: "1 1 200px" }}>De qué habla
           <select value={f.piloto_enfoque} onChange={(e) => guardar({ piloto_enfoque: e.target.value })}>
@@ -410,6 +419,59 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
         {n.piloto_ultimo && <span className="suave" style={{ fontSize: 14 }}>Última semana planificada: {n.piloto_ultimo}</span>}
       </div>
       {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
+      <Respuestas n={n} conectado={conectado} guardado={guardado} />
+    </div>
+  );
+}
+
+type Conv = { id: string; canal: string; nombre: string | null; mensajes: { rol: string; texto: string }[]; pausa_hasta: string | null; actualizado: string };
+const CANALES: Record<string, string> = { messenger: "Messenger", instagram: "Instagram DM", "comentario-facebook": "Comentario FB", "comentario-instagram": "Comentario IG" };
+
+/** Valeria en comentarios y mensajes de Facebook e Instagram. */
+function Respuestas({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
+  const [activo, setActivo] = useState(!!n.responder), [comentarios, setComentarios] = useState(n.responder_comentarios !== false);
+  const [datos, setDatos] = useState<{ url: string; token: string } | null>(null);
+  const [aviso, setAviso] = useState(""), [convs, setConvs] = useState<Conv[]>([]);
+  useEffect(() => { sb().from("mk_conversaciones").select("*").eq("negocio_id", n.id).order("actualizado", { ascending: false }).limit(15).then(({ data }) => setConvs((data ?? []) as Conv[])); }, [n.id]);
+  const cambiar = async (a: boolean, c = comentarios) => {
+    setActivo(a); setComentarios(c); setAviso(a ? "Activando…" : "");
+    try { const r = await api<{ url: string; token: string }>("/api/marketing/meta/suscribir", { negocio: n.id, activo: a, comentarios: c }); setDatos(r); setAviso(a ? "Valeria ya responde en tu página. Falta el paso de Meta de abajo (una sola vez)." : "Valeria dejó de responder en redes."); guardado(); }
+    catch (e) { setAviso((e as Error).message); api<{ url: string; token: string }>("/api/marketing/meta/suscribir", { negocio: n.id, activo: false }).then(setDatos).catch(() => {}); setActivo(false); }
+  };
+  const copiar = (t: string) => navigator.clipboard?.writeText(t).then(() => setAviso("Copiado."));
+  return (
+    <div style={{ borderTop: "1px solid #ffffff1a", paddingTop: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div>
+          <b style={{ fontSize: 17 }}>💬 Valeria responde en Facebook e Instagram</b>
+          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Contesta los mensajes al instante y, cuando alguien comenta con interés («precio», «info»), le agradece en público y le escribe por privado. Si alguien del equipo responde a mano, ella se calla 12 horas en esa conversación. Las quejas te llegan por correo y no las responde.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={activo} disabled={!conectado} className={"interruptor" + (activo ? " on" : "")} onClick={() => cambiar(!activo)}><span className="perilla" />{activo ? "Respondiendo" : "Apagado"}</button>
+      </div>
+      {activo && <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14 }}><input type="checkbox" checked={comentarios} onChange={(e) => cambiar(true, e.target.checked)} /> También responder comentarios</label>}
+      {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
+      {datos && activo && (
+        <details className="tarjeta" style={{ padding: 16, gap: 8 }} open>
+          <summary style={{ cursor: "pointer", fontWeight: 700 }}>Paso único en Meta (developers.facebook.com → tu app → Webhooks)</summary>
+          <ol style={{ margin: "8px 0 0", paddingLeft: 20, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+            <li>En <b>Page</b>, toca «Suscribirse» y pega esta URL y esta clave; marca <b>feed</b>, <b>messages</b> y <b>message_echoes</b>.</li>
+            <li>En <b>Instagram</b>, la misma URL y clave; marca <b>comments</b> y <b>messages</b>.</li>
+            <li>Vuelve a conectar la página aquí en Marketing para aceptar los permisos nuevos (mensajes, comentarios y métricas).</li>
+          </ol>
+          <div className="fila-edit"><code style={{ flex: 1, overflowWrap: "anywhere" }}>{datos.url}</code><button className="btn btn-borde" onClick={() => copiar(datos.url)}>Copiar URL</button></div>
+          <div className="fila-edit"><code style={{ flex: 1, overflowWrap: "anywhere" }}>{datos.token}</code><button className="btn btn-borde" onClick={() => copiar(datos.token)}>Copiar clave</button></div>
+        </details>
+      )}
+      {convs.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <b style={{ fontSize: 15 }}>Últimas conversaciones</b>
+          {convs.map((c) => { const u = c.mensajes.at(-1); return (
+            <div key={c.id} className="tarjeta" style={{ padding: "10px 14px", gap: 2 }}>
+              <small className="suave">{CANALES[c.canal] ?? c.canal} · {c.nombre ?? "Sin nombre"} · {new Date(c.actualizado).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "short", timeStyle: "short" })}{c.pausa_hasta && new Date(c.pausa_hasta) > new Date() ? " · 🙋 la atiende una persona" : ""}</small>
+              <span style={{ fontSize: 14 }}>{u ? `${u.rol === "agente" ? `${"Valeria"}: ` : ""}${u.texto.slice(0, 160)}` : ""}</span>
+            </div>); })}
+        </div>
+      )}
     </div>
   );
 }

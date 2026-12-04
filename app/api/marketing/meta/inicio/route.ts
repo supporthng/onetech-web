@@ -3,7 +3,9 @@ import { adminDe, firmar } from "@/lib/marketing";
 import { SITIO } from "@/lib/sitio";
 
 export const runtime = "nodejs";
-const PERMISOS = ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "instagram_basic", "instagram_content_publish"];
+const PERMISOS = ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "instagram_basic", "instagram_content_publish",
+  // Valeria en comentarios y mensajes, y métricas de cada publicación
+  "pages_messaging", "pages_manage_engagement", "pages_read_user_content", "pages_manage_metadata", "read_insights", "instagram_manage_messages", "instagram_manage_comments", "instagram_manage_insights"];
 
 /** Devuelve el enlace para conectar Facebook e Instagram de un negocio. */
 export async function POST(req: Request) {

@@ -94,7 +94,11 @@ export async function publicar(t: Tarea) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "La historia necesita imagen." });
     return { ok: false, error: "Historia sin imagen" };
   }
-  const video = /\.mp4($|\?)/i.test(t.imagen ?? "");
+  const video = /\.mp4($|\?)/i.test(t.imagen ?? "") || t.formato === "reel";
+  // Cada publicación lleva su enlace de WhatsApp con seguimiento (en Facebook es clicable; en Instagram va el número).
+  const enlace = `https://www.onetechrd.com/w/${t.id.slice(0, 8)}`;
+  const textoFb = /onetechrd\.com\/w\//.test(t.texto) ? t.texto : t.texto.includes("{enlace}") ? t.texto.replaceAll("{enlace}", enlace) : `${t.texto.trimEnd()}\n\n👉 Escríbenos por WhatsApp: ${enlace}`;
+  const textoIg = t.texto.replaceAll("{enlace}", "WhatsApp 809-723-0340");
   if (historia && video && t.redes.includes("facebook")) {
     try {
       // Historia en video de Facebook: se abre la subida, Meta descarga el video del enlace y se publica.
@@ -113,11 +117,22 @@ export async function publicar(t: Tarea) {
       resultado.facebook = r.post_id ?? r.id ?? foto.id;
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
-  if (!historia && t.redes.includes("facebook")) {
+  const reel = t.formato === "reel";
+  if (reel && t.redes.includes("facebook")) {
+    try {
+      // Reel de Facebook: se abre la subida, Meta descarga el video del enlace y se publica con su descripción.
+      const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_reels`, { upload_phase: "start", access_token: t.page_token }, "POST");
+      const sub = await fetch(ini.upload_url, { method: "POST", headers: { Authorization: `OAuth ${t.page_token}`, file_url: t.imagen! } });
+      if (!sub.ok) throw new Error(`no se pudo subir el video (${sub.status})`);
+      await graph(`${t.page_id}/video_reels`, { upload_phase: "finish", video_id: ini.video_id, video_state: "PUBLISHED", description: textoFb, access_token: t.page_token }, "POST");
+      resultado.facebook = ini.video_id;
+    } catch (e) { errores.push(`Reel de Facebook: ${(e as Error).message}`); }
+  }
+  if (!historia && !reel && t.redes.includes("facebook")) {
     try {
       const r = t.imagen
-        ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST")
-        : await graph<{ id: string }>(`${t.page_id}/feed`, { message: t.texto, access_token: t.page_token }, "POST");
+        ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: textoFb, access_token: t.page_token }, "POST")
+        : await graph<{ id: string }>(`${t.page_id}/feed`, { message: textoFb, access_token: t.page_token }, "POST");
       resultado.facebook = (r as { post_id?: string }).post_id ?? r.id;
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
@@ -125,10 +140,12 @@ export async function publicar(t: Tarea) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen) throw new Error("Instagram necesita una imagen");
-      const c = await graph<{ id: string }>(`${t.ig_id}/media`, historia
+      const c = await graph<{ id: string }>(`${t.ig_id}/media`, reel
+        ? { video_url: t.imagen, media_type: "REELS", caption: textoIg, share_to_feed: "true", access_token: t.page_token }
+        : historia
         ? { [video ? "video_url" : "image_url"]: t.imagen, media_type: "STORIES", access_token: t.page_token }
-        : { image_url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST");
-      for (let i = 0; i < (video ? 25 : 6); i++) {
+        : { image_url: t.imagen, caption: textoIg, access_token: t.page_token }, "POST");
+      for (let i = 0; i < (reel ? 45 : video ? 25 : 6); i++) {
         const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
         if (s.status_code === "FINISHED") break;
         if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");

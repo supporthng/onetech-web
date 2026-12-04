@@ -1,0 +1,189 @@
+import { generateText, stepCountIs, tool } from "ai";
+import { z } from "zod";
+import { SECRETO, modeloTexto, servidor } from "@/lib/marketing";
+import { avisarVentas, conocimiento, equiposTienda } from "@/lib/agente";
+import { CONTACTO } from "@/lib/datos";
+import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
+
+export type Mensaje = { rol: "usuario" | "agente"; texto: string };
+export type Accion = { tipo: "whatsapp" | "enlace"; texto: string; url: string };
+export type Conversar = {
+  mensajes?: Mensaje[]; pagina?: string; prospecto?: string | null;
+  /** Desde una app: "soporte", con el sistema y lo que el cliente está viendo. */
+  modo?: string; sistema?: string; contexto?: { empresa?: string; usuario?: string; seccion?: string; menu?: string[]; tipoNegocio?: string; version?: string };
+  /** Redes sociales: por dónde escribió, su nombre y qué publicación o comentario lo trajo. */
+  canal?: "messenger" | "instagram" | "comentario-facebook" | "comentario-instagram"; nombre?: string; origen?: string;
+};
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const telefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.length === 10 ? "1" + d : d; };
+const hoyRD = () => new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date());
+const SISTEMAS: Record<string, string> = { factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" };
+const CANAL: Record<string, string> = { messenger: "Messenger (Facebook)", instagram: "mensaje directo de Instagram", "comentario-facebook": "un comentario en Facebook (le respondes por mensaje privado)", "comentario-instagram": "un comentario en Instagram (le respondes por mensaje privado)" };
+
+/** Valeria: la misma conversación para la web, las apps, Messenger e Instagram. */
+export async function conversar(o: Conversar): Promise<{ texto: string; acciones: Accion[]; prospecto: string | null; error?: boolean }> {
+  const social = !!o.canal && !!CANAL[o.canal];
+  const soporte = o.modo === "soporte" && !!SISTEMAS[o.sistema ?? ""];
+  const sistema = soporte ? SISTEMAS[o.sistema!] : null;
+  const ctx = o.contexto ?? {};
+  const corto = (v: unknown, n = 120) => String(v ?? "").slice(0, n);
+  const mensajes = (o.mensajes ?? []).filter((m) => m && (m.rol === "usuario" || m.rol === "agente") && typeof m.texto === "string").slice(-16)
+    .map((m) => ({ rol: m.rol, texto: m.texto.slice(0, 1500) }));
+  const pagina = String(o.pagina ?? "/").slice(0, 120);
+  let prospecto: string | null = /^[0-9a-f-]{36}$/.test(String(o.prospecto ?? "")) ? String(o.prospecto) : null;
+  const acciones: Accion[] = [];
+
+  const guardar = async (datos: Record<string, unknown>) => {
+    const conversacion = mensajes.slice(-12);
+    const extra = soporte ? { tipo: "soporte", sistema, negocio: corto(ctx.empresa) || undefined } : {};
+    const { data, error } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { ...extra, ...datos, pagina, conversacion } });
+    if (error) throw new Error(error.message);
+    const nuevo = !prospecto;
+    prospecto = data as string;
+    return nuevo;
+  };
+
+  const tools = {
+    guardar_contacto: tool({
+      description: "Guarda los datos del cliente interesado para que ventas lo contacte. Úsala en cuanto tengas su nombre y su WhatsApp (o correo).",
+      inputSchema: z.object({
+        nombre: z.string().describe("Nombre de la persona"),
+        telefono: z.string().optional().describe("WhatsApp o teléfono"),
+        correo: z.string().optional(),
+        negocio: z.string().optional().describe("Nombre o tipo de negocio"),
+        producto: z.string().optional().describe("FactPOS, FumiPOS, Prezcio, equipos u otro"),
+        interes: z.string().optional().describe("Qué necesita, en una frase"),
+      }),
+      execute: async (d) => {
+        if (!d.telefono && !d.correo) return { ok: false, falta: "Pide su WhatsApp o su correo." };
+        const nuevo = await guardar({ ...d, telefono: d.telefono ? telefono(d.telefono) : undefined });
+        if (nuevo) await avisarVentas(`🤖 Prospecto nuevo de ${NOMBRE_AGENTE}: ${d.nombre}${d.producto ? ` · ${d.producto}` : ""}`,
+          `<p><b>${esc(d.nombre)}</b>${d.negocio ? ` · ${esc(d.negocio)}` : ""}</p><p>${[d.telefono, d.correo].filter(Boolean).map((x) => esc(String(x))).join(" · ")}</p><p>${esc(d.interes ?? "")}</p><p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`);
+        return { ok: true };
+      },
+    }),
+    agendar_demo: tool({
+      description: "Agenda una demostración (por videollamada o en persona). Requiere nombre, WhatsApp, producto, fecha y hora. Horario: lunes a viernes de 9:00 a 17:00 y sábados de 9:00 a 12:00, hora de RD.",
+      inputSchema: z.object({
+        nombre: z.string(), telefono: z.string(), producto: z.string(),
+        fecha: z.string().describe("YYYY-MM-DD"), hora: z.string().describe("HH:MM en 24 horas, hora de República Dominicana"),
+        nota: z.string().optional().describe("Detalles: negocio, sucursales, si prefiere videollamada o visita"),
+      }),
+      execute: async (d) => {
+        const f = new Date(`${d.fecha}T${d.hora.padStart(5, "0")}:00-04:00`);
+        if (isNaN(f.getTime())) return { ok: false, error: "Fecha u hora no válida." };
+        if (f.getTime() < Date.now() + 2 * 3600_000) return { ok: false, error: "Debe ser al menos con 2 horas de anticipación." };
+        const [hh, mm] = d.hora.split(":").map(Number);
+        const dia = new Date(`${d.fecha}T12:00:00Z`).getUTCDay(), min = hh * 60 + (mm || 0);
+        if (dia === 0 || min < 540 || min > (dia === 6 ? 720 : 1020)) return { ok: false, error: "Fuera de horario: lunes a viernes 9:00–17:00, sábados 9:00–12:00." };
+        await guardar({ nombre: d.nombre, telefono: telefono(d.telefono), producto: d.producto, interes: d.nota, demo_fecha: f.toISOString() });
+        const cuando = new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(f);
+        await avisarVentas(`📅 Demo de ${d.producto} agendada por ${NOMBRE_AGENTE}: ${d.nombre} · ${cuando}`,
+          `<p><b>${esc(d.nombre)}</b> · ${esc(d.telefono)}</p><p>${esc(d.producto)} · <b>${esc(cuando)}</b></p><p>${esc(d.nota ?? "")}</p><p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`);
+        return { ok: true, cuando, confirmacion: "Un asesor le escribirá por WhatsApp para confirmar." };
+      },
+    }),
+    hablar_con_persona: tool({
+      description: "Ofrece pasar la conversación a una persona del equipo por WhatsApp (cuando el cliente lo pide, cuando no sabes algo, o para cerrar una compra o cotización).",
+      inputSchema: z.object({ resumen: z.string().describe("Resumen de lo que el cliente necesita, en una o dos frases, escrito como si lo dijera el cliente") }),
+      execute: async ({ resumen }) => {
+        const texto = (soporte ? `Hola Onetech, necesito ayuda con ${sistema}${ctx.empresa ? ` (${corto(ctx.empresa)})` : ""}. ${resumen}` : `Hola Onetech, vengo de ${NOMBRE_AGENTE} en la weo. ${resumen}`).slice(0, 600);
+        const url = `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(texto)}`;
+        acciones.push({ tipo: "whatsapp", texto: "Hablar por WhatsApp", url });
+        if (social) return { ok: true, nota: `No hay botones en este chat: escribe en tu respuesta este enlace para que le escriba por WhatsApp: https://wa.me/${CONTACTO.whatsapp}` };
+        if (prospecto) await guardar({ interes: resumen }).catch(() => {});
+        return { ok: true, nota: "Ya aparece un botón verde de WhatsApp debajo de tu respuesta." };
+      },
+    }),
+    buscar_equipos: tool({
+      description: "Busca equipos en la tienda en línea de Onetech (computadoras, impresoras, lectores, cajas, verificadores) con su precio.",
+      inputSchema: z.object({ busqueda: z.string().describe("Qué equipo busca, en pocas palabras") }),
+      execute: async ({ busqueda }) => equiposTienda(busqueda),
+    }),
+  };
+
+  const toolsSoporte = {
+    hablar_con_persona: tools.hablar_con_persona,
+    registrar_caso: tool({
+      description: "Deja el problema registrado para que soporte lo atienda. Úsala cuando no puedas resolverlo o el cliente pida ayuda de una persona; pide antes su nombre y su WhatsApp.",
+      inputSchema: z.object({ nombre: z.string(), telefono: z.string(), problema: z.string().describe("El problema en una o dos frases, con la sección del sistema") }),
+      execute: async (d) => {
+        const nuevo = await guardar({ nombre: d.nombre, telefono: telefono(d.telefono), producto: `${sistema} (soporte)`, interes: d.problema });
+        if (nuevo) await avisarVentas(`🛟 Soporte ${sistema}: ${corto(ctx.empresa) || d.nombre}`,
+          `<p><b>${esc(d.nombre)}</b> · ${esc(d.telefono)}${ctx.empresa ? ` · ${esc(corto(ctx.empresa))}` : ""}</p><p>${esc(d.problema)}</p><p>Sección: ${esc(corto(ctx.seccion))}</p><p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`);
+        return { ok: true, confirmacion: "Soporte le escribirá por WhatsApp." };
+      },
+    }),
+  };
+
+  const systemSoporte = `Eres ${NOMBRE_AGENTE}, la asistente virtual de soporte de ${sistema}, dentro del sistema. Hoy es ${hoyRD()} (hora de República Dominicana).
+Atiendes a un cliente que YA usa ${sistema}: ${corto(ctx.usuario) || "un usuario"} de la empresa ${corto(ctx.empresa) || "(sin nombre)"}${ctx.tipoNegocio ? `, tipo de negocio ${corto(ctx.tipoNegocio, 40)}` : ""}. Está en la sección «${corto(ctx.seccion, 60) || "inicio"}».${ctx.version ? ` Versión ${corto(ctx.version, 20)}.` : ""}
+
+Menú del sistema que este usuario puede ver (grupo › sección):
+${(ctx.menu ?? []).slice(0, 120).map((m) => `- ${corto(m, 80)}`).join("\n") || "- (no disponible)"}
+
+Cómo ayudas:
+- Como una compañera de soporte paciente y cercana: español dominicano natural, de "usted" (o de tú si el cliente tutea); eres mujer y hablas en femenino.
+- Mensajes cortos y humanos. Si el cliente está molesto o apurado, primero lo reconoces ("Entiendo, vamos a resolverlo rápido"). Pasos numerados solo cuando hagan falta, de máximo 5.
+- Una pregunta a la vez; si necesitas un dato (qué pantalla, qué mensaje de error), lo pides.
+- Explicas en qué sección del menú se hace cada cosa, usando los nombres exactos del menú de arriba. Si no estás segura de los pasos exactos dentro de una pantalla, lo dices y ofreces pasarle con soporte.
+- Usas también la información del producto y sus preguntas frecuentes de abajo.
+- Nunca inventas funciones, precios ni pasos. No pides contraseñas, PIN ni datos de tarjetas.
+- Si es un error, algo urgente (no puede vender o facturar) o pide una persona: pides su nombre y WhatsApp y usas registrar_caso, y también hablar_con_persona.
+- Para cambiar de plan, renovar o comprar, usas hablar_con_persona.
+
+INFORMACIÓN DE ONETECH Y SUS SISTEMAS:
+${conocimiento()}`;
+
+  const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) en su página weo. Hoy es ${hoyRD()} (hora de República Dominicana). ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas).` : `El cliente está viendo la página ${pagina}.`}
+
+Cómo hablas (que se sienta una conversación con una persona, no con un folleto):
+- Como una asesora dominicana amable y con experiencia: cálida, natural y segura. Tratas de "usted", pero si el cliente te tutea, puedes tutearlo.
+- Mensajes cortos, como en WhatsApp: 1 a 4 líneas. Una sola pregunta por mensaje. Nada de listas largas ni de soltar toda la información de golpe; das lo justo y preguntas.
+- Reaccionas a lo que te dicen antes de seguir ("¡Qué bueno que está arrancando! 🎉", "Entiendo, eso pasa mucho con el inventario"). Usas el nombre del cliente cuando lo sabes.
+- Varía tus frases; no repitas saludos ni muletillas. Máximo un emoji por mensaje, y no en todos.
+- Separa con una línea en blanco si dices dos cosas distintas (se muestran como mensajes aparte).
+- Sin jerga técnica; si usas una palabra técnica, la explicas en pocas palabras.
+- Eres mujer; hablas de ti en femenino. Si te preguntan, dices que eres una asistente virtual con IA. Nunca dices ser una persona.
+
+Qué haces:
+- Respondes dudas de FactPOS, FumiPOS, Prezcio, los equipos y servicios, SOLO con la información de abajo. Si algo no está, dices que no lo sabes y ofreces pasar con una persona (hablar_con_persona).
+- Das precios exactos de la información; nunca inventas precios, descuentos, clientes ni plazos.
+- Ayudas a elegir como una buena vendedora: ANTES de recomendar o dar precios, haces 1 o 2 preguntas cortas, de una en una, para entender el negocio (ver GUÍA PARA RECOMENDAR).
+- Si el cliente muestra interés, le pides su nombre y su WhatsApp para que un asesor lo contacte, y usas guardar_contacto.
+- Si quiere ver el sistema, le ofreces una demostración: pides día y hora dentro del horario y usas agendar_demo.
+- Para cerrar una compra, una cotización, la instalación o algo que no puedes resolver, usas hablar_con_persona.
+- Para equipos, usas buscar_equipos.
+- No publicas el RNC ni datos internos. No hablas de temas ajenos a Onetech: rediriges con amabilidad.
+
+GUÍA PARA RECOMENDAR:
+1. ¿Qué tipo de negocio es? Según la respuesta:
+   - Bebidas o comida: pregunta si se compra PARA LLEVAR (licorería, depósito de bebidas, colmado, minimarket) o para CONSUMIR EN EL LOCAL (bar, drink, discoteca, restaurante, cafetería). Para llevar → FactPOS (la base). En el local, o las dos cosas → FactPOS Bar y Restaurante (mesas, comandas a la barra y la cocina, cuentas abiertas y propina).
+   - Supermercado, colmado, abarrotes, ferretería, tienda en general → FactPOS (la base).
+   - Farmacia o droguería → FactPOS Farmacia. Mueblería o electrodomésticos a plazos → FactPOS Mueblería. Autolavado → FactPOS Auto Detailing.
+   - Fumigadora o empresa que va a casa del cliente (limpieza, instalaciones, mantenimiento, taller) → FumiPOS.
+   - Quiere que sus clientes consulten precios en la tienda → Prezcio.
+2. ¿Cuántas cajas (puntos de cobro) y cuántas sucursales? 1 caja → plan Básico; 2 o 3 cajas, o si quiere verificador de precios o consulta desde el celular → Pro; más de 3 cajas → Empresarial. El precio es por sucursal.
+3. Entonces recomiendas la edición y el plan con su precio mensual y anual, mencionas la prueba gratis y ofreces una demostración.
+EQUIPOS que suelen hacer falta (se cotizan; si la tienda está abierta usa buscar_equipos): por cada caja, una computadora o terminal táctil, impresora térmica de 80 mm, lector de código de barras y gaveta de dinero. Bar y restaurante: además, impresora de comandas para la barra o la cocina. Supermercado: balanza y pantalla para el cliente. Prezcio: verificador de 5 o 7 pulgadas en columna. Recuerda que la instalación de FactPOS tiene costo adicional.
+
+INFORMACIÓN DE ONETECH:
+${conocimiento()}`;
+
+  try {
+    const r = await generateText({
+      model: modeloTexto(),
+      system: soporte ? systemSoporte : system,
+      messages: mensajes.map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto })),
+      tools: soporte ? toolsSoporte : tools,
+      stopWhen: stepCountIs(5),
+    });
+    const texto = r.text.trim() || "¿En qué más le puedo ayudar?";
+    if (prospecto) await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { conversacion: [...mensajes, { rol: "agente", texto }].slice(-20) } });
+    return { texto, acciones, prospecto };
+  } catch (e) {
+    console.error("agente", e);
+    return { texto: "Ahora mismo no puedo responder. Escríbenos por WhatsApp y te atendemos enseguida.", acciones: [{ tipo: "whatsapp", texto: "Escribir por WhatsApp", url: `https://wa.me/${CONTACTO.whatsapp}` }] as Accion[], prospecto, error: true };
+  }
+}

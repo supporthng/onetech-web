@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { SECRETO, adminDe, publicar, servidor } from "@/lib/marketing";
 
 export const runtime = "nodejs";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Publica ya una publicación. */
 export async function POST(req: Request) {
