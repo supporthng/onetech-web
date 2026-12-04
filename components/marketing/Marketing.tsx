@@ -190,6 +190,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
   const [desde, setDesde] = useState(hoy());
   const [cantidad, setCantidad] = useState(5);
   const [historias, setHistorias] = useState(3);
+  const [enfoque, setEnfoque] = useState("mezcla");
   const [indicaciones, setIndicaciones] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -209,7 +210,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
 
   async function generar() {
     setOcupado(true); setAviso("La IA está escribiendo las publicaciones… tarda menos de un minuto.");
-    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", { negocio: negocio.id, desde, cantidad, historias, indicaciones }); setAviso(`Listo: ${r.publicaciones.length} borradores. Revísalos, crea las imágenes y apruébalos.`); setIndicaciones(""); cargar(); }
+    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", { negocio: negocio.id, desde, cantidad, historias, enfoque, indicaciones }); setAviso(`Listo: ${r.publicaciones.length} borradores. Revísalos, crea las imágenes y apruébalos.`); setIndicaciones(""); cargar(); }
     catch (e) { setAviso((e as Error).message); }
     setOcupado(false);
   }
@@ -221,6 +222,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
         <div className="fila-edit">
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Publicaciones<select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Sobre<select value={enfoque} onChange={(e) => setEnfoque(e.target.value)}><option value="mezcla">Onetech y los sistemas</option><option value="marca">Onetech (empresa y servicios)</option><option value="productos">Solo los sistemas</option></select></label>
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Historias<select value={historias} onChange={(e) => setHistorias(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="campo-form" style={{ flex: "1 1 260px" }}>Indicaciones (opcional)<input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: esta semana enfócate en Prezcio y en las ofertas de Navidad" /></label>
         </div>
