@@ -22,6 +22,10 @@ type Cuenta = { negocio_id: string; nombre: string; page_id: string; ig_id: stri
 type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null } | null;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+/** Deja constancia de lo que llega y de los errores, para poder revisar si algo falla (se borra a los 14 días). */
+export const anotar = (objeto: string, tipo: string, detalle: string) =>
+  servidor().rpc("mk_webhook_anotar", { p_secreto: SECRETO(), p_objeto: objeto, p_tipo: tipo, p_detalle: detalle }).then(() => {}, () => {});
+
 async function cuenta(id: string): Promise<Cuenta | null> {
   const { data } = await servidor().rpc("mk_webhook_cuenta", { p_secreto: SECRETO(), p_id: id });
   const c = (data as Cuenta[] | null)?.[0];
@@ -60,7 +64,7 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
     if (String(m.app_id ?? "") !== String(process.env.META_APP_ID ?? "")) await guardar(c, canal, ev.recipient.id, { pausa_hasta: new Date(Date.now() + 12 * 3600_000).toISOString() });
     return;
   }
-  if (!m.text || !c.responder) return;
+  if (!m.text || !c.responder) { if (!c.responder) await anotar(canal, "ignorado", "Valeria está apagada"); return; }
   const usuario = ev.sender.id;
   const previa = await leer(canal, usuario);
   if (previa?.pausa_hasta && new Date(previa.pausa_hasta) > new Date()) {
@@ -113,8 +117,10 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
   const ig = cuerpo.object === "instagram";
   for (const e of cuerpo.entry ?? []) {
     const c = await cuenta(e.id);
+    const tipos = [...(e.messaging ?? []).map((m) => (m.message?.is_echo ? "eco" : m.message ? "mensaje" : "otro")), ...(e.changes ?? []).map((ch) => `${ch.field}:${String(ch.value?.item ?? ch.value?.verb ?? "")}`)].join(",");
+    await anotar(cuerpo.object ?? "?", tipos || "vacío", c ? `cuenta ${e.id}` : `sin cuenta conectada para ${e.id}`);
     if (!c) continue;
-    for (const ev of e.messaging ?? []) await mensaje(c, ig, ev).catch((x) => console.error("valeria dm", x));
+    for (const ev of e.messaging ?? []) await mensaje(c, ig, ev).catch((x) => anotar(cuerpo.object ?? "?", "error mensaje", (x as Error).message));
     for (const ch of e.changes ?? []) {
       const v = ch.value;
       try {
@@ -122,7 +128,7 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
           await comentario(c, false, { id: String(v.comment_id), texto: String(v.message ?? ""), deId: String(v.from?.id ?? ""), deNombre: v.from?.name, publicacion: String(v.post_id ?? "") });
         if (ig && ch.field === "comments")
           await comentario(c, true, { id: String(v.id), texto: String(v.text ?? ""), deId: String(v.from?.id ?? ""), deNombre: v.from?.username, publicacion: String((v.media as { id?: string } | undefined)?.id ?? "") });
-      } catch (x) { console.error("valeria comentario", x); }
+      } catch (x) { await anotar(cuerpo.object ?? "?", "error comentario", (x as Error).message); }
     }
   }
 }
