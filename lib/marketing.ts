@@ -94,7 +94,18 @@ export async function publicar(t: Tarea) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "La historia necesita imagen." });
     return { ok: false, error: "Historia sin imagen" };
   }
-  if (historia && t.redes.includes("facebook")) {
+  const video = /\.mp4($|\?)/i.test(t.imagen ?? "");
+  if (historia && video && t.redes.includes("facebook")) {
+    try {
+      // Historia en video de Facebook: se abre la subida, Meta descarga el video del enlace y se publica.
+      const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_stories`, { upload_phase: "start", access_token: t.page_token }, "POST");
+      const sub = await fetch(ini.upload_url, { method: "POST", headers: { Authorization: `OAuth ${t.page_token}`, file_url: t.imagen! } });
+      if (!sub.ok) throw new Error(`no se pudo subir el video (${sub.status})`);
+      const r = await graph<{ post_id?: string; success?: boolean }>(`${t.page_id}/video_stories`, { upload_phase: "finish", video_id: ini.video_id, access_token: t.page_token }, "POST");
+      resultado.facebook = r.post_id ?? ini.video_id;
+    } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
+  }
+  if (historia && !video && t.redes.includes("facebook")) {
     try {
       // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
       const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
@@ -115,12 +126,12 @@ export async function publicar(t: Tarea) {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen) throw new Error("Instagram necesita una imagen");
       const c = await graph<{ id: string }>(`${t.ig_id}/media`, historia
-        ? { image_url: t.imagen, media_type: "STORIES", access_token: t.page_token }
+        ? { [video ? "video_url" : "image_url"]: t.imagen, media_type: "STORIES", access_token: t.page_token }
         : { image_url: t.imagen, caption: t.texto, access_token: t.page_token }, "POST");
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < (video ? 25 : 6); i++) {
         const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
         if (s.status_code === "FINISHED") break;
-        if (s.status_code === "ERROR") throw new Error("Instagram no pudo procesar la imagen");
+        if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");
         await espera(2000);
       }
       const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");

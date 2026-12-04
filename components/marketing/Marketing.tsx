@@ -285,7 +285,7 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
       <div className="pub-img">
         {p.imagen
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={p.imagen} alt={p.tema} />
+          ? /\.mp4($|\?)/i.test(p.imagen) ? <video src={p.imagen} controls muted playsInline loop preload="metadata" /> : <img src={p.imagen} alt={p.tema} />
           : <div className="pub-sin">{f.redes.includes("instagram") ? "Instagram necesita imagen" : "Sin imagen"}</div>}
         {!cerrada && (p.imagenes?.length ?? 0) > 1 && (() => {
           const l = p.imagenes!, i = Math.max(0, l.indexOf(p.imagen ?? ""));
