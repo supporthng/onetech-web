@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const sb = await adminDe(req);
   if (!sb) return NextResponse.json({ error: "Solo administradores" }, { status: 401 });
   const { id, prompt } = (await req.json().catch(() => ({}))) as { id?: string; prompt?: string };
-  const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
+  const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, imagen, imagenes, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
   if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
   const estilo = (p as unknown as { mk_negocios: { estilo_imagen: string } }).mk_negocios.estilo_imagen;
   const descripcion = (prompt ?? p.prompt_imagen).trim();
@@ -28,7 +28,9 @@ export async function POST(req: Request) {
     const { error } = await sb.storage.from("marketing").upload(ruta, Buffer.from(datos), { contentType: tipo, upsert: false });
     if (error) throw error;
     const url = `${SUPABASE_URL}/storage/v1/object/public/marketing/${ruta}`;
-    await sb.from("mk_publicaciones").update({ imagen: url, prompt_imagen: descripcion, actualizado: new Date().toISOString() }).eq("id", p.id);
+    // Se guardan todas: «Anterior» permite volver a una imagen que gustaba más.
+    const previas = (p.imagenes as string[] | null)?.length ? (p.imagenes as string[]) : p.imagen ? [p.imagen as string] : [];
+    await sb.from("mk_publicaciones").update({ imagen: url, imagenes: [...previas, url].slice(-12), prompt_imagen: descripcion, actualizado: new Date().toISOString() }).eq("id", p.id);
     return NextResponse.json({ imagen: url });
   };
   try {

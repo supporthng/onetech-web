@@ -7,7 +7,7 @@ import { sb, useSesion } from "@/lib/sesion";
 
 type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
-type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; estado: string; resultado: Record<string, string>; error: string | null };
+type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; estado: string; resultado: Record<string, string>; error: string | null };
 
 const ESTADO: Record<string, [string, string]> = {
   borrador: ["Borrador", "e-nuevo"], aprobada: ["Aprobada · se publica sola", "e-preparando"], publicando: ["Publicando…", "e-preparando"],
@@ -274,6 +274,16 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={p.imagen} alt={p.tema} />
           : <div className="pub-sin">{f.redes.includes("instagram") ? "Instagram necesita imagen" : "Sin imagen"}</div>}
+        {!cerrada && (p.imagenes?.length ?? 0) > 1 && (() => {
+          const l = p.imagenes!, i = Math.max(0, l.indexOf(p.imagen ?? ""));
+          return (
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado || i === 0} onClick={() => guardar({ imagen: l[i - 1] })}>← Anterior</button>
+              <span className="suave" style={{ fontSize: 13, minWidth: 36, textAlign: "center" }}>{i + 1}/{l.length}</span>
+              <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado || i >= l.length - 1} onClick={() => guardar({ imagen: l[i + 1] })}>Siguiente →</button>
+            </div>
+          );
+        })()}
         {!cerrada && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen"}</button>}
       </div>
       <div className="pub-cuerpo">
