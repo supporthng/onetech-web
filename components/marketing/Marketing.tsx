@@ -7,7 +7,7 @@ import { sb, useSesion } from "@/lib/sesion";
 
 type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
-type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; estado: string; resultado: Record<string, string>; error: string | null };
+type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; estado: string; resultado: Record<string, string>; error: string | null };
 
 const ESTADO: Record<string, [string, string]> = {
   borrador: ["Borrador", "e-nuevo"], aprobada: ["Aprobada · se publica sola", "e-preparando"], publicando: ["Publicando…", "e-preparando"],
@@ -215,6 +215,13 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
     setOcupado(false);
   }
 
+  async function fiestas() {
+    setOcupado(true); setAviso("Valeria está preparando las felicitaciones…");
+    try { const r = await api<{ publicaciones: Pub[] }>("/api/marketing/festivos", { negocio: negocio.id, dias: 60 }); setAviso(r.publicaciones.length ? `Listo: ${r.publicaciones.length} felicitaciones con Valeria. Crea la imagen de cada una y apruébalas.` : "Las fechas especiales de los próximos 60 días ya tienen su publicación."); cargar(); }
+    catch (e) { setAviso((e as Error).message); }
+    setOcupado(false);
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div className="tarjeta" style={{ padding: 20, gap: 12 }}>
@@ -226,7 +233,8 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Historias<select value={historias} onChange={(e) => setHistorias(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="campo-form" style={{ flex: "1 1 260px" }}>Indicaciones (opcional)<input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: esta semana enfócate en Prezcio y en las ofertas de Navidad" /></label>
         </div>
-        <button className="btn btn-azul" style={{ alignSelf: "flex-start" }} disabled={ocupado} onClick={generar}>{ocupado ? "Creando…" : "Crear borradores"}</button>
+        <div className="fila-edit"><button className="btn btn-azul" disabled={ocupado} onClick={generar}>{ocupado ? "Creando…" : "Crear borradores"}</button>
+        <button className="btn btn-borde" disabled={ocupado} onClick={fiestas}>🎉 Fechas especiales (próximos 60 días)</button></div>
         {aviso && <span className="suave" role="status">{aviso}</span>}
       </div>
 
@@ -299,7 +307,7 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
-          <span>{historia && <span className="estado e-historia">Historia</span>} <b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
+          <span>{historia && <span className="estado e-historia">Historia</span>}{p.festivo && <span className="estado e-historia">🎉 Fecha especial</span>} <b>{p.tema || "Publicación"}</b> <span className={`estado ${clase}`}>{nombre}</span></span>
           <span className="suave" style={{ fontSize: 13 }}>{hora(p.fecha)}</span>
         </div>
         {historia && <small className="suave">Frase de la imagen (después de cambiarla, toca «Otra imagen»)</small>}

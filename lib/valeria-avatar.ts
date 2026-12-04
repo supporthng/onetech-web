@@ -19,7 +19,8 @@ export function atuendoDe(fecha = new Date()): Atuendo {
   if (m === 1 && d === 1) return { id: "ano-nuevo", nombre: "Año Nuevo", ...base, ropa: "#1B1B1F", cuello: "#E9C46A", extras: GORRO_FIESTA + CONFETI };
   if ((m === 12 && d >= 1) || (m === 1 && d <= 6)) return { id: "navidad", nombre: "Navidad", ...base, ropa: "#7A1020", cuello: "#E9E2D0", extras: "", fondo: NIEVE, delante: GORRO_NAVIDAD };
   if (m === 2 && d === 14) return { id: "san-valentin", nombre: "San Valentín", ...base, ropa: "#8E1D4A", cuello: "#FF8FB1", extras: CORAZON };
-  if ((m === 2 && d === 27) || (m === 8 && d === 16) || (m === 11 && d === 6)) return patria("Fiesta patria");
+  if ((m === 1 && d === 26) || (m === 2 && d === 27) || (m === 8 && d === 16) || (m === 11 && d === 6)) return patria("Fiesta patria");
+  if (m === 3 && d === 8) return { id: "mujer", nombre: "Día de la Mujer", ...base, ropa: "#5B2A6E", cuello: "#C9A0FF", extras: FLOR };
   if (m === 2) return { id: "carnaval", nombre: "Carnaval", ...base, cuello: "#F4C542", extras: CARNAVAL };
   if (m === 5 && d === diaMadres(y)) return { id: "madres", nombre: "Día de las Madres", ...base, ropa: "#5B2A6E", cuello: "#F7A8C4", extras: FLOR };
   if (m === 10 && d === 31) return { id: "halloween", nombre: "Halloween", ...base, ropa: "#1E1430", cuello: "#F28C28", extras: "", delante: SOMBRERO_BRUJA };

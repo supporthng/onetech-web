@@ -83,3 +83,29 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   );
   return new Uint8Array(await r.arrayBuffer());
 }
+
+/** Felicitación de una fecha especial: Valeria vestida para el día, el saludo en grande y la marca. 1080×1350. */
+export async function imagenFestiva(saludo: string, fecha: string, frase = ""): Promise<Uint8Array> {
+  const { atuendoDe, valeriaSvg } = await import("@/lib/valeria-avatar");
+  const valeria = `data:image/svg+xml;base64,${Buffer.from(valeriaSvg(atuendoDe(new Date(`${fecha}T16:00:00Z`)))).toString("base64")}`;
+  const patria = /independencia|duarte|restauraci|constituci/i.test(saludo);
+  const acento = patria ? "#CE1126" : /navidad|nochebuena/i.test(saludo) ? "#D62839" : /madre|valent|mujer/i.test(saludo) ? "#FF8FB1" : "#3D7BFF";
+  const tam = saludo.length > 32 ? 80 : 96;
+  const r = new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "80px 80px 70px", background: "#0d121b",
+        backgroundImage: `radial-gradient(circle at 50% 32%, ${acento}55, transparent 52%), radial-gradient(circle at 90% 95%, #3D7BFF33, transparent 50%)`, fontFamily: "Plex", color: "#fff" }}>
+        <img src={svg(LOGO)} height={48} style={{ height: 48 }} />
+        {patria && <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 18, display: "flex" }}><div style={{ flex: 1, background: "#002D62" }} /><div style={{ flex: 1, background: "#CE1126" }} /></div>}
+        <img src={valeria} width={520} height={520} style={{ width: 520, height: 520, borderRadius: 260, border: `10px solid ${acento}` }} />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
+          <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, textAlign: "center", display: "flex", justifyContent: "center" }}>{saludo}</div>
+          {frase && <div style={{ fontSize: 38, color: "#c9d2e3", textAlign: "center", display: "flex", justifyContent: "center", maxWidth: 880 }}>{frase}</div>}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30, color: "#c9d2e3" }}>Valeria y todo el equipo de Onetech</div>
+      </div>
+    ),
+    { width: 1080, height: 1350, fonts: [{ name: "Sora", data: buf(SORA_800), weight: 800, style: "normal" }, { name: "Plex", data: buf(PLEX_500), weight: 500, style: "normal" }] },
+  );
+  return new Uint8Array(await r.arrayBuffer());
+}

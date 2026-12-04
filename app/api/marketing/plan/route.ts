@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { adminDe, modeloTexto } from "@/lib/marketing";
+import { festivosEntre } from "@/lib/festivos";
+import { crearFestivos } from "@/lib/marketing-festivos";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -41,6 +43,9 @@ export async function POST(req: Request) {
   if (!p) return NextResponse.json({ error: "Negocio no encontrado" }, { status: 404 });
   const { data: previas } = await sb.from("mk_publicaciones").select("tema").eq("negocio_id", negocio).order("fecha", { ascending: false }).limit(20);
 
+  const dias = Math.max(cantidad, historias, 7);
+  const fin = new Date(new Date(`${desde}T12:00:00Z`).getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
+  const fiestas = festivosEntre(desde, fin);
   try {
     const r = await generateText({
       model: modeloTexto(),
@@ -60,6 +65,7 @@ EVITAR: ${p.evitar}
 ESTILO DE IMAGEN: ${p.estilo_imagen}
 TEMAS YA USADOS (no repetir): ${(previas ?? []).map((x) => x.tema).join("; ") || "ninguno"}
 INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
+${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
@@ -73,7 +79,9 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
     });
     const { data, error } = await sb.from("mk_publicaciones").insert(filas).select();
     if (error) throw error;
-    return NextResponse.json({ publicaciones: data });
+    // Las fechas especiales del período llevan su felicitación con Valeria.
+    const extra = await crearFestivos(sb, negocio, desde, fin, p.nombre).catch(() => []);
+    return NextResponse.json({ publicaciones: [...(data ?? []), ...extra] });
   } catch (e) {
     return NextResponse.json({ error: `La IA no pudo crear el plan: ${(e as Error).message}` }, { status: 502 });
   }
