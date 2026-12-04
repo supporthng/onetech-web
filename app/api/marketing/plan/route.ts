@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { MODELO_TEXTO, adminDe } from "@/lib/marketing";
+import { adminDe, modeloTexto } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -11,7 +11,7 @@ const Plan = z.object({
     dia: z.number().int().min(0).max(30).describe("Días después de la fecha de inicio (0 = el mismo día)"),
     hora: z.string().describe("Hora local de República Dominicana, formato HH:MM"),
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
-    tema: z.string().describe("Tema en pocas palabras"),
+    tema: z.string().describe("Titular corto y atractivo, máximo 7 palabras; va escrito en la imagen de la publicación"),
     texto: z.string().describe("Texto final listo para publicar, con llamado a la acción y hashtags al final"),
     prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen"),
   })),
@@ -30,8 +30,9 @@ export async function POST(req: Request) {
 
   try {
     const r = await generateText({
-      model: MODELO_TEXTO,
+      model: modeloTexto(),
       output: Output.object({ schema: Plan }),
+      providerOptions: { groq: { structuredOutputs: true } },
       system: "Eres el community manager de una empresa en República Dominicana. Escribes en español dominicano neutro, claro y sin exagerar. Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
       prompt: `Crea ${n} publicaciones para Facebook e Instagram repartidas en los próximos ${Math.max(n, 7)} días a partir de ${desde}.
 

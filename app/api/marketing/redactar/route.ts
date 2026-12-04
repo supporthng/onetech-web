@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
-import { MODELO_TEXTO, adminDe } from "@/lib/marketing";
+import { adminDe, modeloTexto } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const n = (p as unknown as { mk_negocios: Record<string, string> }).mk_negocios;
   try {
     const r = await generateText({
-      model: MODELO_TEXTO,
+      model: modeloTexto(),
       system: "Eres el community manager de una empresa en República Dominicana. Devuelves solo el texto final de la publicación, sin comillas ni explicaciones. Nunca inventas testimonios ni cifras.",
       prompt: `Negocio: ${n.nombre}. Tono: ${n.tono}. Productos: ${n.productos}. Llamado: ${n.llamado}. Evitar: ${n.evitar}.\n\nTexto actual:\n${p.texto}\n\nCambio pedido: ${indicacion || "mejóralo y hazlo más atractivo"}`,
     });

@@ -270,7 +270,7 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={p.imagen} alt={p.tema} />
           : <div className="pub-sin">{f.redes.includes("instagram") ? "Instagram necesita imagen" : "Sin imagen"}</div>}
-        {!cerrada && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen con IA"}</button>}
+        {!cerrada && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen"}</button>}
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
