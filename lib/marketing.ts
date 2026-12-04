@@ -27,6 +27,14 @@ export async function adminDe(req: Request): Promise<SupabaseClient | null> {
 
 export const servidor = () => publico();
 
+/** Las listas de páginas se comparten entre www.onetechrd.com (donde vuelve Meta) y portal.onetechrd.com (donde se elige). */
+export function dominioGalleta(req: Request) {
+  const host = (req.headers.get("host") ?? "").toLowerCase();
+  return host.endsWith("onetechrd.com") ? { domain: ".onetechrd.com" } : {};
+}
+/** A dónde vuelve el usuario después de conectar con Meta: la pestaña Marketing del portal (o /marketing fuera de producción). */
+export const VOLVER_MARKETING = process.env.VERCEL_ENV === "production" ? "https://portal.onetechrd.com/?pestana=marketing&" : "/marketing?";
+
 /* ---------- Firma y cifrado con el secreto de Onetech ---------- */
 const llave = () => createHash("sha256").update("mk:" + SECRETO()).digest();
 export function firmar(datos: object, minutos = 15) {

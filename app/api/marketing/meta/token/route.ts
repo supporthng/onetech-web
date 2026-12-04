@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminDe, cifrar, graph } from "@/lib/marketing";
+import { adminDe, cifrar, dominioGalleta, graph } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 type Pagina = { id: string; name: string; access_token: string; instagram_business_account?: { id: string; username?: string } };
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     if (!r.data.length) return NextResponse.json({ error: "Ese token no tiene acceso a ninguna página. Revisa que marcaste pages_show_list y elegiste tu página al generarlo." }, { status: 400 });
     const paginas = r.data.map((p) => ({ id: p.id, nombre: p.name, token: p.access_token, ig: p.instagram_business_account?.id ?? null, igUsuario: p.instagram_business_account?.username ?? null }));
     const res = NextResponse.json({ paginas: paginas.map(({ id, nombre, igUsuario }) => ({ id, nombre, igUsuario })) });
-    res.cookies.set("mk_paginas", cifrar({ negocio, paginas, exp: Date.now() + 15 * 60_000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/api/marketing", maxAge: 900 });
+    res.cookies.set("mk_paginas", cifrar({ negocio, paginas, exp: Date.now() + 15 * 60_000 }), { httpOnly: true, secure: true, sameSite: "lax", path: "/api/marketing", maxAge: 900, ...dominioGalleta(req) });
     return res;
   } catch (e) {
     return NextResponse.json({ error: `Meta no aceptó el token: ${(e as Error).message}` }, { status: 400 });

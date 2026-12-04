@@ -37,7 +37,8 @@ export default function Marketing() {
   return <Panel />;
 }
 
-function Panel() {
+/** El panel de Marketing; en el portal va como pestaña, sin su propio encabezado. */
+export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
@@ -72,6 +73,7 @@ function Panel() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {!enPortal && (
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "space-between", alignItems: "flex-end" }}>
         <div><p className="ceja">Onetech · beta</p><h1 className="h2" style={{ margin: "6px 0 0" }}>Marketing con IA</h1></div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -79,6 +81,8 @@ function Panel() {
           <a href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://portal.onetechrd.com" : "/admin"} className="btn btn-borde">Portal</a>
         </div>
       </div>
+      )}
+      {enPortal && negocios.length > 1 && <select className="select-admin" style={{ alignSelf: "flex-start" }} value={actual} onChange={(e) => setActual(e.target.value)} aria-label="Negocio">{negocios.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}</select>}
       {estado && !estado.secreto && <AjusteClave estado={estado} listo={setEstado} />}
 
       <div className="tarjeta conexion-mk">
@@ -113,7 +117,7 @@ function Panel() {
           <small className="suave">El token no se guarda: se usa una sola vez para obtener la llave permanente de tu página.</small>
         </div>
       )}
-      {(q.get("meta") === "elegir" || listaManual) && <Elegir lista={listaManual ?? undefined} alListo={(m) => { setAviso(m); setListaManual(null); setManual(false); cargarConexion(); router.replace("/marketing"); }} />}
+      {(q.get("meta") === "elegir" || listaManual) && <Elegir lista={listaManual ?? undefined} alListo={(m) => { setAviso(m); setListaManual(null); setManual(false); cargarConexion(); router.replace(enPortal ? "/" : "/marketing"); }} />}
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
       <div className="seg pestanas" role="tablist">

@@ -11,6 +11,8 @@ import Productos from "./admin/Productos";
 import Clientes from "./admin/Clientes";
 import Propuestas from "./admin/Propuestas";
 import Ajustes from "./admin/Ajustes";
+import { Suspense } from "react";
+import { Panel as Marketing } from "@/components/marketing/Marketing";
 
 export default function Admin() {
   const sesion = useSesion();
@@ -141,12 +143,13 @@ function Entrar() {
 
 const PESTANAS: { v: Vista; n: string; total?: boolean }[] = [
   { v: "inicio", n: "Inicio" }, { v: "pedidos", n: "Pedidos" }, { v: "cotizaciones", n: "Cotizaciones" },
-  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "propuestas", n: "Propuestas" }, { v: "ajustes", n: "Ajustes" },
+  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "propuestas", n: "Propuestas" }, { v: "marketing", n: "Marketing", total: true }, { v: "ajustes", n: "Ajustes" },
 ];
 
 function Panel({ correo, miId }: { correo: string; miId: string }) {
   const [rol, setRol] = useState<string | null>(null);
-  const [vista, setVista] = useState<Vista>("inicio");
+  // ?pestana=marketing: Meta devuelve aquí después de conectar Facebook e Instagram.
+  const [vista, setVista] = useState<Vista>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("pestana") === "marketing" ? "marketing" : "inicio");
   const [filtro, setFiltro] = useState<FiltroPedidos>("abiertos");
   const [nuevos, setNuevos] = useState(0);
   const [recarga, setRecarga] = useState(0);
@@ -172,7 +175,6 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
         <h1 className="h2" style={{ margin: 0 }}>Bienvenido 👋</h1>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
           {total && <Interruptor />}
-          {total && <a className="btn btn-borde" href={process.env.NEXT_PUBLIC_VERCEL_ENV === "production" ? "https://www.onetechrd.com/marketing" : "/marketing"}>Marketing con IA</a>}
           <ActivarAvisos />
         </div>
       </div>
@@ -196,6 +198,7 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
       {vista === "productos" && total && <Productos />}
       {vista === "clientes" && <Clientes />}
       {vista === "propuestas" && <Propuestas />}
+      {vista === "marketing" && total && <Suspense><Marketing enPortal /></Suspense>}
       {vista === "ajustes" && <Ajustes total={total} miId={miId} />}
     </div>
     </>
