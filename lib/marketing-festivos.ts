@@ -9,10 +9,17 @@ const Saludos = z.object({ saludos: z.array(z.object({ id: z.string(), frase: z.
 
 /** Crea los borradores de felicitación (con Valeria) de las fechas especiales entre dos días que aún no tengan uno. */
 export async function crearFestivos(sb: SupabaseClient, negocio: string, desde: string, hasta: string, nombre = "Onetech") {
-  const lista = festivosEntre(desde, hasta);
-  if (!lista.length) return [];
   const { data: ya } = await sb.from("mk_publicaciones").select("festivo, fecha").eq("negocio_id", negocio).not("festivo", "is", null);
-  const faltan = lista.filter((f) => !(ya ?? []).some((x) => x.festivo === f.id && String(x.fecha).slice(0, 4) === f.fecha.slice(0, 4)));
+  const filas = await filasFestivos(negocio, desde, hasta, nombre, (ya ?? []).map((x) => `${x.festivo}:${String(x.fecha).slice(0, 4)}`));
+  if (!filas.length) return [];
+  const { data, error } = await sb.from("mk_publicaciones").insert(filas).select();
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Las felicitaciones que faltan entre dos días, listas para guardar. «hechos» = ["navidad:2026", …]. */
+export async function filasFestivos(negocio: string, desde: string, hasta: string, nombre: string, hechos: string[]) {
+  const faltan = festivosEntre(desde, hasta).filter((f) => !hechos.includes(`${f.id}:${f.fecha.slice(0, 4)}`));
   if (!faltan.length) return [];
   let escritos: z.infer<typeof Saludos>["saludos"] = [];
   try {
@@ -35,7 +42,5 @@ export async function crearFestivos(sb: SupabaseClient, negocio: string, desde: 
       prompt_imagen: e?.frase ?? "",
     };
   });
-  const { data, error } = await sb.from("mk_publicaciones").insert(filas).select();
-  if (error) throw error;
-  return data ?? [];
+  return filas;
 }

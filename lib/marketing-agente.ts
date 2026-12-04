@@ -1,0 +1,63 @@
+import { randomUUID } from "crypto";
+import { SECRETO, servidor } from "@/lib/marketing";
+import { planear, type Perfil } from "@/lib/marketing-plan";
+import { filasFestivos } from "@/lib/marketing-festivos";
+import { avisarVentas } from "@/lib/agente";
+
+type Pendiente = { perfil: Perfil & { piloto_auto: boolean; piloto_feed: number; piloto_historias: number; piloto_enfoque: string; piloto_indicaciones: string }; previas: string[]; hechos: string[]; conectado: boolean };
+
+const SITIO = "https://www.onetechrd.com";
+/** Las historias en video de los productos: el agente pone una cada semana, rotando. */
+const VIDEOS = [
+  ["onetech", "¿Conoces Onetech? (video)"], ["factpos-v2", "¿Conoces FactPOS? (video)"],
+  ["prezcio-v2", "¿Conoces Prezcio? (video)"], ["fumipos-v2", "¿Conoces FumiPOS? (video)"],
+] as const;
+
+/** El lunes de la semana que toca planificar, en hora dominicana. */
+export function proximoLunes(ahora = new Date()) {
+  const local = new Date(ahora.getTime() - 4 * 3600000);
+  const dow = local.getUTCDay(); // 0 domingo
+  const faltan = ((8 - dow) % 7) || 7;
+  return new Date(local.getTime() + faltan * 86400000).toISOString().slice(0, 10);
+}
+const fechaCorta = (iso: string) => new Date(iso).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+/** El agente de marketing: planifica la semana, escribe, pone imagen, programa y avisa. */
+export async function correrAgente(forzar?: string) {
+  const sb = servidor(), semana = proximoLunes();
+  const { data, error } = await sb.rpc("mk_piloto_pendientes", { p_secreto: SECRETO(), p_semana: semana, p_forzar: forzar ?? null });
+  if (error) throw new Error(error.message);
+  const hechos: { negocio: string; total: number; error?: string }[] = [];
+  for (const n of (data ?? []) as Pendiente[]) {
+    const p = n.perfil;
+    try {
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas });
+      const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
+      const estado = p.piloto_auto ? "aprobada" : "borrador";
+      const todas = [...filas, ...fiestas].map((f) => {
+        const id = randomUUID();
+        return { ...f, id, estado, imagen: `${SITIO}/api/marketing/img/${id}.png`, festivo: (f as { festivo?: string }).festivo ?? null };
+      });
+      // Una historia en video por semana, rotando entre Onetech y los productos (miércoles 7:30 p.m.).
+      const semanaN = Math.floor(new Date(`${semana}T12:00:00Z`).getTime() / (7 * 86400000));
+      const [archivo, tema] = VIDEOS[semanaN % VIDEOS.length];
+      todas.push({ id: randomUUID(), negocio_id: p.id, formato: "historia", redes: ["facebook", "instagram"], estado, tema, texto: tema, prompt_imagen: "", festivo: null,
+        fecha: new Date(new Date(`${semana}T19:30:00-04:00`).getTime() + 2 * 86400000).toISOString(), imagen: `${SITIO}/materiales/historia-${archivo}.mp4` });
+      todas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const r = await sb.rpc("mk_piloto_guardar", { p_secreto: SECRETO(), p_negocio: p.id, p_semana: semana, p_filas: todas });
+      if (r.error) throw new Error(r.error.message);
+      hechos.push({ negocio: p.nombre, total: todas.length });
+      const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
+      await avisarVentas(
+        p.piloto_auto ? `🤖 Agente de marketing: ${todas.length} publicaciones programadas` : `🤖 Agente de marketing: ${todas.length} publicaciones esperan tu aprobación`,
+        `<p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
+        <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
+        ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
+        <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);
+    } catch (e) {
+      hechos.push({ negocio: p.nombre, total: 0, error: (e as Error).message });
+      await avisarVentas("⚠️ El agente de marketing no pudo planificar la semana", `<p>${p.nombre}: ${(e as Error).message.replace(/</g, "&lt;")}</p><p>Puedes intentarlo desde el portal con «Planificar ahora».</p>`);
+    }
+  }
+  return { semana, hechos };
+}

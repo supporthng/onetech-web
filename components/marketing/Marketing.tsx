@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
 
-type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
+type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
 type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; estado: string; resultado: Record<string, string>; error: string | null };
 
@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"calendario" | "perfil">("calendario");
+  const [vista, setVista] = useState<"agente" | "calendario" | "perfil">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -121,11 +121,13 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
       <div className="seg pestanas" role="tablist">
+        <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+      {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
     </div>
   );
 }
@@ -350,6 +352,68 @@ const CAMPOS: [keyof Negocio, string, string][] = [
   ["hashtags", "Hashtags de la marca", "#…"], ["evitar", "Qué evitar", "Temas, palabras o promesas que no deben salir"],
   ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, sin texto…"],
 ];
+/** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
+function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
+  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "" });
+  const [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(false);
+  const guardar = async (cambios: Partial<typeof f> = {}) => {
+    const nuevo = { ...f, ...cambios }; setF(nuevo);
+    const { error } = await sb().from("mk_negocios").update({ ...nuevo, actualizado: new Date().toISOString() }).eq("id", n.id);
+    setAviso(error ? error.message : nuevo.piloto ? "Guardado. El agente trabaja cada domingo a las 6:00 p.m." : "Guardado. El agente está apagado."); guardado();
+  };
+  const ahora = async () => {
+    setOcupado(true); setAviso("El agente está planificando la próxima semana… tarda alrededor de un minuto.");
+    try {
+      await guardar();
+      const r = await api<{ semana: string; hechos: { total: number; error?: string }[] }>("/api/marketing/piloto", { forzar: n.id });
+      const h = r.hechos[0];
+      setAviso(h?.error ? `No pudo: ${h.error}` : `Listo: ${h?.total ?? 0} publicaciones para la semana del ${r.semana}. ${f.piloto_auto ? "Ya están programadas." : "Revísalas y apruébalas en el Calendario."} Te llegó el resumen por correo.`);
+      guardado();
+    } catch (e) { setAviso((e as Error).message); }
+    setOcupado(false);
+  };
+  return (
+    <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 14, justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div>
+          <b style={{ fontSize: 18 }}>🤖 Agente de marketing autónomo</b>
+          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Cada domingo a las 6:00 p.m. planifica la semana siguiente: escribe, crea las imágenes, agrega las fechas especiales con Valeria y una historia en video, lo programa todo y te manda el resumen por correo.</p>
+        </div>
+        <button type="button" role="switch" aria-checked={f.piloto} className={"interruptor" + (f.piloto ? " on" : "")} onClick={() => guardar({ piloto: !f.piloto })}><span className="perilla" />{f.piloto ? "Agente encendido" : "Agente apagado"}</button>
+      </div>
+      {!conectado && <p className="aviso-mk" style={{ margin: 0 }}>Conecta la página de Facebook para que el agente pueda publicar.</p>}
+      <div className="seg" role="radiogroup" aria-label="Cómo publica">
+        <button type="button" aria-pressed={!f.piloto_auto} onClick={() => guardar({ piloto_auto: false })}>Yo apruebo antes</button>
+        <button type="button" aria-pressed={f.piloto_auto} onClick={() => guardar({ piloto_auto: true })}>Publica solo</button>
+      </div>
+      <small className="suave">{f.piloto_auto ? "Todo sale a su hora sin esperar por ti. Puedes cambiar o quitar cualquier publicación en el Calendario antes de que salga." : "Quedan en borrador y te avisa por correo; solo sale lo que apruebes."}</small>
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+        <label className="campo-form" style={{ flex: "1 1 160px" }}>Publicaciones por semana
+          <input type="number" min={0} max={14} value={f.piloto_feed} onChange={(e) => setF({ ...f, piloto_feed: Math.max(0, Math.min(14, +e.target.value)) })} onBlur={() => guardar()} />
+        </label>
+        <label className="campo-form" style={{ flex: "1 1 160px" }}>Historias por semana
+          <input type="number" min={0} max={14} value={f.piloto_historias} onChange={(e) => setF({ ...f, piloto_historias: Math.max(0, Math.min(14, +e.target.value)) })} onBlur={() => guardar()} />
+        </label>
+        <label className="campo-form" style={{ flex: "1 1 200px" }}>De qué habla
+          <select value={f.piloto_enfoque} onChange={(e) => guardar({ piloto_enfoque: e.target.value })}>
+            <option value="mezcla">Mezcla: tips y mensajes + productos</option>
+            <option value="marca">Solo Onetech: tips y mensajes</option>
+            <option value="productos">Solo los sistemas</option>
+          </select>
+        </label>
+      </div>
+      <label className="campo-form">Indicaciones fijas para el agente (opcional)
+        <textarea rows={2} value={f.piloto_indicaciones} placeholder="Ej.: este mes empuja FactPOS para licorerías; menciona la oferta de instalación" onChange={(e) => setF({ ...f, piloto_indicaciones: e.target.value })} onBlur={() => guardar()} />
+      </label>
+      <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <button className="btn btn-azul" disabled={ocupado} onClick={ahora}>{ocupado ? "Planificando…" : "Planificar la próxima semana ahora"}</button>
+        {n.piloto_ultimo && <span className="suave" style={{ fontSize: 14 }}>Última semana planificada: {n.piloto_ultimo}</span>}
+      </div>
+      {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
+    </div>
+  );
+}
+
 function Perfil({ n, guardado }: { n: Negocio; guardado: () => void }) {
   const [f, setF] = useState(n);
   const [aviso, setAviso] = useState("");
@@ -360,8 +424,8 @@ function Perfil({ n, guardado }: { n: Negocio; guardado: () => void }) {
       {CAMPOS.map(([k, et, ph]) => (
         <label key={k} className="campo-form">{et}
           {k === "nombre" || k === "tono" || k === "llamado" || k === "hashtags"
-            ? <input value={f[k]} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-            : <textarea rows={3} value={f[k]} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
+            ? <input value={String(f[k] ?? "")} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+            : <textarea rows={3} value={String(f[k] ?? "")} placeholder={ph} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
         </label>
       ))}
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
