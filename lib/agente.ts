@@ -10,6 +10,7 @@ const nivel = (n: Nivel) => `   - ${n.nombre}: ${dinero(n.precios.mensual)}/mes,
 export function conocimiento() {
   const productos = PRODUCTOS.map((p) => {
     const l = [`## ${p.nombre} — ${p.titulo}`, p.para, `Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`, "Funciones:", ...p.funciones.map((f) => `- ${f}`)];
+    if (p.ramas?.items.length) l.push(`${p.ramas.titulo}: ${p.ramas.nota}`, ...p.ramas.items.map((r) => `- ${r.nombre}: ${r.texto}`));
     if (p.incluyeTodos?.length) l.push(`Todos los planes incluyen: ${p.incluyeTodos.join("; ")}.`);
     if (p.ediciones?.length) {
       l.push("Ediciones y planes (precio por sucursal):");
