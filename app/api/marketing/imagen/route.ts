@@ -5,6 +5,10 @@ import { imagenMarca } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 export const runtime = "nodejs";
+
+/** Los lectores de Prezcio son equipos pequeños de 5 y 7 pulgadas pegados en las columnas del supermercado, no quioscos grandes. */
+const PREZCIO = /prezcio|verificador|lector(es)? de precio|consulta(r)? (el )?precio/i;
+const LECTOR = "The price checker is a compact 5 to 7 inch touchscreen with a built-in barcode scanner, mounted at eye level on a blue branded panel fixed to a supermarket pillar (column), next to the shelves; a shopper holds a product under the scanner and the screen shows the product and its price in RD$. Not a large freestanding kiosk.";
 export const maxDuration = 120;
 
 /** Genera la imagen de una publicación, la sube al almacenamiento público y la guarda. */
@@ -29,7 +33,7 @@ export async function POST(req: Request) {
       try {
         const r = await generateImage({
           model: MODELO_IMAGEN,
-          prompt: `${descripcion}. Style: ${estilo}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
+          prompt: `${descripcion}.${PREZCIO.test(`${p.tema} ${p.texto} ${descripcion}`) ? ` ${LECTOR}` : ""} Style: ${estilo}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
           size: "1024x1024",
         });
         return await guardar(r.image.uint8Array, r.image.mediaType || "image/png");
