@@ -16,6 +16,12 @@ export default function Admin() {
   const sesion = useSesion();
   const [esAdmin, setEsAdmin] = useState<boolean | null>(null);
   const [cambiar, setCambiar] = useState<boolean | null>(null);
+  // Vino del enlace de «Recuperar contraseña»: se pide la contraseña nueva antes de entrar.
+  const [recuperar, setRecuperar] = useState(() => typeof window !== "undefined" && /type=recovery/.test(window.location.hash));
+  useEffect(() => {
+    const { data } = sb().auth.onAuthStateChange((evento) => { if (evento === "PASSWORD_RECOVERY") setRecuperar(true); });
+    return () => data.subscription.unsubscribe();
+  }, []);
   useEffect(() => {
     if (!sesion) return;
     sb().rpc("es_admin").then(({ data }) => setEsAdmin(!!data));
@@ -27,6 +33,7 @@ export default function Admin() {
   if (!sesion) return <Entrar />;
   if (esAdmin === null || cambiar === null) return <Acceso><p className="suave">Cargando…</p></Acceso>;
   if (!esAdmin) return <Acceso><h2>Sin acceso</h2><p className="suave" style={{ margin: 0 }}>La cuenta {sesion.user.email} no es administradora del portal. Pídele acceso a quien te invitó.</p><button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Entrar con otra cuenta</button></Acceso>;
+  if (recuperar) return <CambiarClave recuperar listo={() => { setRecuperar(false); setCambiar(false); history.replaceState(null, "", window.location.pathname + window.location.search); }} />;
   if (cambiar) return <CambiarClave listo={() => setCambiar(false)} />;
   return <Panel correo={sesion.user.email ?? ""} miId={sesion.user.id} />;
 }
@@ -56,7 +63,7 @@ function Acceso({ children }: { children: React.ReactNode }) {
   );
 }
 
-function CambiarClave({ listo }: { listo: () => void }) {
+function CambiarClave({ listo, recuperar }: { listo: () => void; recuperar?: boolean }) {
   const [a, setA] = useState(""), [b, setB] = useState(""), [error, setError] = useState(""), [ocupado, setOcupado] = useState(false);
   const ok = a.length >= 8 && a === b;
   return (
@@ -67,9 +74,9 @@ function CambiarClave({ listo }: { listo: () => void }) {
       if (!error) return listo();
       if (error) setError(error.message.includes("different") ? "La contraseña nueva debe ser distinta a la temporal." : error.message);
     }}>
-      <p className="ceja">Primer acceso</p>
-      <h2>Crea tu contraseña</h2>
-      <p className="suave" style={{ margin: 0, fontSize: 14 }}>Estás usando una contraseña temporal. Pon una nueva para entrar al panel.</p>
+      <p className="ceja">{recuperar ? "Recuperar contraseña" : "Primer acceso"}</p>
+      <h2>{recuperar ? "Contraseña nueva" : "Crea tu contraseña"}</h2>
+      <p className="suave" style={{ margin: 0, fontSize: 14 }}>{recuperar ? "Escribe tu contraseña nueva para entrar al portal." : "Estás usando una contraseña temporal. Pon una nueva para entrar al panel."}</p>
       <label className="campo-form">Contraseña nueva (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={a} onChange={(e) => setA(e.target.value)} required /></label>
       {a && a.length < 8 && <p style={{ margin: 0, color: "#FFD76A", fontSize: 14 }}>Le faltan {8 - a.length} caracter(es).</p>}
       <label className="campo-form">Repítela<input type="password" autoComplete="new-password" value={b} onChange={(e) => setB(e.target.value)} required /></label>
@@ -83,6 +90,34 @@ function CambiarClave({ listo }: { listo: () => void }) {
 
 function Entrar() {
   const [correo, setCorreo] = useState(""), [clave, setClave] = useState(""), [ver, setVer] = useState(false), [error, setError] = useState(""), [ocupado, setOcupado] = useState(false);
+  const [modo, setModo] = useState<"entrar" | "recuperar" | "enviado">("entrar");
+  const pie = <p className="portal-pie-acceso">© Onessis Technology Group · <a href="https://www.onetechrd.com">onetechrd.com</a></p>;
+  if (modo === "enviado") return (
+    <Acceso>
+      <h2>Revisa tu correo</h2>
+      <p className="suave" style={{ margin: 0 }}>Si <b style={{ color: "#fff" }}>{correo.trim()}</b> tiene cuenta en el portal, te llegó un enlace para poner una contraseña nueva. Revisa también la carpeta de spam.</p>
+      <button className="btn btn-borde" onClick={() => { setModo("entrar"); setError(""); }}>Volver a entrar</button>
+      {pie}
+    </Acceso>
+  );
+  if (modo === "recuperar") return (
+    <Acceso>
+      <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={async (e) => {
+        e.preventDefault(); setOcupado(true); setError("");
+        const { error } = await sb().auth.resetPasswordForEmail(correo.trim(), { redirectTo: window.location.origin + window.location.pathname + window.location.search });
+        setOcupado(false);
+        if (error) setError(/rate|seconds|limit/i.test(error.message) ? "Ya se envió un enlace hace poco. Espera unos minutos y vuelve a intentarlo." : error.message);
+        else setModo("enviado");
+      }}>
+        <div><h2>Recuperar contraseña</h2><p className="suave" style={{ margin: "6px 0 0" }}>Te enviamos un enlace a tu correo para crear una contraseña nueva.</p></div>
+        <label className="campo-form">Correo<input type="email" autoComplete="username" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="tu@correo.com" required autoFocus /></label>
+        <button className="btn btn-azul" disabled={ocupado}>{ocupado ? "Enviando…" : "Enviar enlace"}</button>
+        {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
+        <button type="button" className="btn btn-borde" onClick={() => { setModo("entrar"); setError(""); }}>← Volver</button>
+        {pie}
+      </form>
+    </Acceso>
+  );
   return (
     <Acceso>
       <form style={{ display: "flex", flexDirection: "column", gap: 16 }} onSubmit={async (e) => {
@@ -97,7 +132,8 @@ function Entrar() {
             <button type="button" onClick={() => setVer(!ver)} aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}>{ver ? "Ocultar" : "Mostrar"}</button></span></label>
         <button className="btn btn-azul" disabled={ocupado}>{ocupado ? "Entrando…" : "Entrar"}</button>
         {error && <p role="alert" style={{ margin: 0, color: "#FF8A80" }}>{error}</p>}
-        <p className="portal-pie-acceso">© Onessis Technology Group · <a href="https://www.onetechrd.com">onetechrd.com</a></p>
+        <button type="button" onClick={() => { setModo("recuperar"); setError(""); }} style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0, color: "var(--azul-claro)", font: "inherit", fontSize: 15, cursor: "pointer" }}>¿Olvidaste tu contraseña?</button>
+        {pie}
       </form>
     </Acceso>
   );
