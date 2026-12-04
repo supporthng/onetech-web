@@ -12,16 +12,19 @@ const Plan = z.object({
     hora: z.string().describe("Hora local de República Dominicana, formato HH:MM"),
     formato: z.enum(["feed", "historia"]).describe("feed = publicación normal; historia = historia vertical"),
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
-    tema: z.string().describe("Titular corto y atractivo, máximo 7 palabras; va escrito en la imagen de la publicación"),
+    tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
     prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen"),
   })),
 });
 
+/** Contenido que engancha sin vender: lo que hace que la gente comente, guarde y comparta. */
+const VALOR = "Contenido de valor = tips prácticos para dueños de negocio (caja, inventario, ventas, seguridad, tecnología), errores comunes y cómo evitarlos, mensajes que motivan a emprendedores, preguntas que invitan a comentar, listas de 3 cosas, mitos y verdades. El tema es el GANCHO: una frase corta y potente que va escrita en la imagen (ej.: «Lo que no se mide, no crece», «3 señales de que ya necesitas un sistema», «Tu contraseña no puede ser 1234»). El texto empieza con ese gancho, da el tip en pocas líneas con emojis como viñetas y cierra con una pregunta o un «guárdalo y compártelo». Nunca inventes estadísticas ni casos.";
+
 /** Qué tanto se habla de la empresa y qué tanto de los sistemas. */
 const ENFOQUE: Record<string, string> = {
-  mezcla: "ENFOQUE: mitad sobre la EMPRESA y sus servicios (soporte técnico, redes y cableado, venta e instalación de equipos, software a la medida, consejos de tecnología para negocios, el equipo y su forma de trabajar, fechas especiales) y mitad sobre los SISTEMAS (FactPOS, FumiPOS, Prezcio).",
-  marca: "ENFOQUE: todas sobre la EMPRESA y sus servicios, no sobre un sistema en particular: soporte técnico rápido, redes y cableado para oficinas, venta e instalación de computadoras, impresoras y equipos de punto de venta, software a la medida, consejos de tecnología para dueños de negocio, cómo trabaja el equipo (diagnóstico, propuesta, implementación y soporte), fechas especiales y saludos. Puedes mencionar los sistemas solo de pasada.",
+  mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
+  marca: `ENFOQUE: todas son CONTENIDO DE VALOR de Onetech; los sistemas solo de pasada, si acaso. ${VALOR}`,
   productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FumiPOS y Prezcio, repartidos.",
 };
 

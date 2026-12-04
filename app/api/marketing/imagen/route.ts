@@ -18,7 +18,7 @@ export const maxDuration = 120;
 export async function POST(req: Request) {
   const sb = await adminDe(req);
   if (!sb) return NextResponse.json({ error: "Solo administradores" }, { status: 401 });
-  const { id, prompt } = (await req.json().catch(() => ({}))) as { id?: string; prompt?: string };
+  const { id, prompt, tipo } = (await req.json().catch(() => ({}))) as { id?: string; prompt?: string; tipo?: "foto" | "tarjeta" };
   const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, imagen, imagenes, formato, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
   if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
   const estilo = (p as unknown as { mk_negocios: { estilo_imagen: string } }).mk_negocios.estilo_imagen;
@@ -37,6 +37,8 @@ export async function POST(req: Request) {
   const contexto = `${p.tema} ${p.texto} ${descripcion}`;
   const extra = PREZCIO.test(contexto) ? ` ${LECTOR}` : FACTPOS.test(contexto) ? ` ${CAJA}` : "";
   try {
+    // «Tarjeta con texto»: el gancho (tema) en grande con la marca, ideal para tips y mensajes.
+    if (tipo === "tarjeta" && !historia) return await guardar(await imagenMarca(p.tema, p.texto, Math.floor(Date.now() / 1000)), "image/png");
     if (historia) {
       // Historia: foto vertical de fondo (si hay crédito de IA) y la frase escrita encima con la marca.
       let fondo: { datos: Uint8Array; tipo: string } | undefined;

@@ -290,7 +290,12 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
           );
         })()}
         {/* Las piezas de diseño fijas (cuadrícula, materiales) no se reemplazan con otra imagen */}
-        {!cerrada && !p.imagen?.includes("/materiales/") && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id }))}>{ocupado === "imagen" ? "Creando imagen…" : p.imagen ? "Otra imagen" : "Crear imagen"}</button>}
+        {!cerrada && !p.imagen?.includes("/materiales/") && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id, tipo: "foto" }))}>{ocupado === "imagen" ? "Creando…" : historia ? (p.imagen ? "Otra imagen" : "Crear imagen") : "📷 Foto"}</button>
+            {!historia && <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} title="El título en grande con la marca: ideal para tips y mensajes" onClick={() => correr("tarjeta", () => api("/api/marketing/imagen", { id: p.id, tipo: "tarjeta" }))}>{ocupado === "tarjeta" ? "Creando…" : "🅰 Tarjeta"}</button>}
+          </div>
+        )}
       </div>
       <div className="pub-cuerpo">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
