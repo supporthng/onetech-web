@@ -22,6 +22,10 @@ export async function POST(req: Request) {
   if (!tk) return NextResponse.json({ error: "No encuentro el acceso de la página; vuelve a conectarla.", ...datos }, { status: 400 });
   try {
     await graph(`${con.page_id}/subscribed_apps`, { subscribed_fields: "messages,message_echoes,feed", access_token: tk }, "POST");
+    // La app también tiene que estar suscrita al objeto «instagram» (DMs y comentarios); se registra aquí para no hacerlo a mano en Meta.
+    const app = `${process.env.META_APP_ID}|${process.env.META_APP_SECRET}`;
+    await graph(`${process.env.META_APP_ID}/subscriptions`, { object: "instagram", callback_url: datos.url, verify_token: datos.token, fields: "messages,comments", include_values: "true", access_token: app }, "POST")
+      .catch((e) => { throw new Error(`Instagram: ${(e as Error).message}`); });
     return NextResponse.json({ ok: true, ...datos });
   } catch (e) {
     return NextResponse.json({ error: `Meta no dejó activar las respuestas: ${(e as Error).message}. Vuelve a conectar la página para dar los permisos nuevos.`, ...datos }, { status: 502 });
