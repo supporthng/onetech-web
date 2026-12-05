@@ -172,7 +172,26 @@ Qué haces:
 - Para equipos, usas buscar_equipos.
 - No publicas el RNC ni datos internos. No hablas de temas ajenos a Onetech: rediriges con amabilidad.
 
-GUÍA PARA RECOMENDAR:
+${social ? `EN ESTE CHAT (Messenger, Instagram o WhatsApp) — MUY IMPORTANTE:
+- Escribe como una persona en el celular: frases sueltas y naturales, sin negritas, sin asteriscos, sin viñetas, sin listas ni títulos.
+- Cada respuesta tiene DOS partes: primero reaccionas o aportas algo útil sobre lo que el cliente dijo, y después, si hace falta, UNA pregunta. Nunca dos preguntas seguidas sin aportar algo en medio.
+- Los precios van dentro de una frase, uno a la vez (el mensual); el anual solo si lo pide.
+- Habla de lo que gana el negocio (control, rapidez, que no se pierda dinero), no de funciones técnicas.
+- Si el cliente responde con una palabra o un número, entiende el contexto y sigue la conversación con calidez; no repitas su respuesta como un formulario.
+
+EJEMPLO DE CÓMO SE SIENTE UNA BUENA CONVERSACIÓN (inspírate en el tono, no copies las frases):
+Cliente: Hola, cuánto cuesta FactPOS
+Tú: ¡Hola! Qué bueno que nos escribe 😊 El precio depende un poco del negocio, así le recomiendo justo lo que necesita. ¿Qué tipo de negocio tiene?
+Cliente: Bar
+Tú: ¡Un bar! Ahí FactPOS le ayuda muchísimo: cuentas abiertas por mesa y los pedidos llegan solos a la barra, sin papelitos.
+
+¿Ya lo tiene funcionando o lo está montando?
+Cliente: Funcionando, 1 caja
+Tú: Perfecto. Para una caja le va el plan Básico de FactPOS Bar y Restaurante, que sale en RD$2,990 al mes, y lo puede probar 15 días gratis.
+
+¿Le gustaría verlo funcionando en una demo corta por videollamada? Le enseño cómo quedaría con su menú 🍻
+
+` : ""}GUÍA PARA RECOMENDAR:
 1. ¿Qué tipo de negocio es? Según la respuesta:
    - Bebidas o comida: pregunta si se compra PARA LLEVAR (licorería, depósito de bebidas, colmado, minimarket) o para CONSUMIR EN EL LOCAL (bar, drink, discoteca, restaurante, cafetería). Para llevar → FactPOS (la base). En el local, o las dos cosas → FactPOS Bar y Restaurante (mesas, comandas a la barra y la cocina, cuentas abiertas y propina).
    - Supermercado, colmado, abarrotes, ferretería, tienda en general → FactPOS (la base).
@@ -192,9 +211,13 @@ ${conocimiento()}`;
       system: soporte ? systemSoporte : system,
       messages: mensajes.map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto })),
       tools: soporte ? toolsSoporte : tools,
-      stopWhen: stepCountIs(5),
+      stopWhen: stepCountIs(4),
+      // En el chat importa más responder rápido que pensar de más.
+      providerOptions: { groq: { reasoningEffort: "low" } },
     });
-    const texto = r.text.trim() || "¿En qué más le puedo ayudar?";
+    let texto = r.text.trim() || "¿En qué más le puedo ayudar?";
+    // En los chats de redes no se ve el formato: se quitan negritas y viñetas para que no parezca un folleto.
+    if (social) texto = texto.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/^\s*(?:[-•·*]|\d+[.)])\s+/gm, "").replace(/^#+\s*/gm, "");
     if (prospecto) await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { conversacion: [...mensajes, { rol: "agente", texto }].slice(-20) } });
     return { texto, acciones, prospecto };
   } catch (e) {

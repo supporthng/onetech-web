@@ -53,6 +53,11 @@ async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string 
     if (!recipient) break;
     // Se anota antes de enviar: el eco de Meta puede llegar antes de que termine el envío.
     await marcarEnviado(p.slice(0, 1900));
+    if (i > 0 && "id" in destino) {
+      // Entre un mensaje y otro, «escribiendo…» y una pausa corta, como cuando una persona escribe.
+      await graph("me/messages", { recipient: JSON.stringify(destino), sender_action: "typing_on", access_token: c.page_token }, "POST").catch(() => {});
+      await new Promise((r) => setTimeout(r, Math.min(2500, 700 + p.length * 18)));
+    }
     const r = await graph<{ recipient_id?: string }>("me/messages", { recipient: JSON.stringify(recipient), messaging_type: "RESPONSE", message: JSON.stringify({ text: p.slice(0, 1900) }), access_token: c.page_token }, "POST");
     quien ??= r.recipient_id ?? null;
   }
@@ -108,6 +113,8 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
     await guardar(c, canal, usuario, { mensajes: [...(previa.mensajes ?? []), { rol: "usuario", texto: m.text }].slice(-30) });
     return;
   }
+  // «Visto» y «escribiendo…» al instante, como una persona, mientras Valeria piensa la respuesta.
+  for (const accion of ["mark_seen", "typing_on"]) graph("me/messages", { recipient: JSON.stringify({ id: usuario }), sender_action: accion, access_token: c.page_token }, "POST").catch(() => {});
   const nombre = previa?.nombre ?? (await nombreDe(c, usuario, ig));
   // Si pasaron más de 12 horas, es una conversación nueva: Valeria vuelve a saludar y presentarse (el historial se guarda igual).
   const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
