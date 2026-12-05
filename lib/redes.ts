@@ -19,7 +19,7 @@ export function firmaValida(cuerpo: string, firma: string | null) {
 }
 
 type Cuenta = { negocio_id: string; nombre: string; page_id: string; ig_id: string | null; page_token: string; responder: boolean; responder_comentarios: boolean };
-type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null } | null;
+type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string } | null;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Deja constancia de lo que llega y de los errores, para poder revisar si algo falla (se borra a los 14 días). */
@@ -72,10 +72,13 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
     return;
   }
   const nombre = previa?.nombre ?? (await nombreDe(c, usuario, ig));
-  const mensajes: Mensaje[] = [...(previa?.mensajes ?? []), { rol: "usuario" as const, texto: m.text.slice(0, 1500) }].slice(-16);
+  // Si pasaron más de 12 horas, es una conversación nueva: Valeria vuelve a saludar y presentarse (el historial se guarda igual).
+  const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
+  const historial = nueva ? [] : (previa?.mensajes ?? []);
+  const mensajes: Mensaje[] = [...historial, { rol: "usuario" as const, texto: m.text.slice(0, 1500) }].slice(-16);
   const r = await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal, nombre: nombre ?? undefined, pagina: ig ? "Instagram (DM)" : "Messenger" });
   await enviar(c, { id: usuario }, r.texto);
-  await guardar(c, canal, usuario, { nombre, mensajes: [...mensajes, { rol: "agente", texto: r.texto }].slice(-30), prospecto: r.prospecto ?? "" });
+  await guardar(c, canal, usuario, { nombre, mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: r.texto }].slice(-30), prospecto: r.prospecto ?? "" });
 }
 
 const Clase = z.object({

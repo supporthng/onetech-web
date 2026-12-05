@@ -17,6 +17,8 @@ export type Conversar = {
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const telefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.length === 10 ? "1" + d : d; };
+/** Saludo según la hora en RD, para que no diga «buenos días» de noche. */
+const saludoRD = () => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24; return h < 12 ? "buenos días" : h < 19 ? "buenas tardes" : "buenas noches"; };
 const hoyRD = () => new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date());
 const SISTEMAS: Record<string, string> = { factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" };
 const CANAL: Record<string, string> = { messenger: "Messenger (Facebook)", instagram: "mensaje directo de Instagram", "comentario-facebook": "un comentario en Facebook (le respondes por mensaje privado)", "comentario-instagram": "un comentario en Instagram (le respondes por mensaje privado)" };
@@ -117,7 +119,7 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
     }),
   };
 
-  const systemSoporte = `Eres ${NOMBRE_AGENTE}, la asistente virtual de soporte de ${sistema}, dentro del sistema. Hoy es ${hoyRD()} (hora de República Dominicana).
+  const systemSoporte = `Eres ${NOMBRE_AGENTE}, la asistente virtual de soporte de ${sistema}, dentro del sistema. Hoy es ${hoyRD()} (hora de República Dominicana); si saludas con la hora, di «${saludoRD()}».
 Atiendes a un cliente que YA usa ${sistema}: ${corto(ctx.usuario) || "un usuario"} de la empresa ${corto(ctx.empresa) || "(sin nombre)"}${ctx.tipoNegocio ? `, tipo de negocio ${corto(ctx.tipoNegocio, 40)}` : ""}. Está en la sección «${corto(ctx.seccion, 60) || "inicio"}».${ctx.version ? ` Versión ${corto(ctx.version, 20)}.` : ""}
 
 Menú del sistema que este usuario puede ver (grupo › sección):
@@ -136,7 +138,7 @@ Cómo ayudas:
 INFORMACIÓN DE ONETECH Y SUS SISTEMAS:
 ${conocimiento()}`;
 
-  const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) en su página weo. Hoy es ${hoyRD()} (hora de República Dominicana). ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas). ${mensajes.filter((m) => m.rol === "agente").length === 0 ? `Es el PRIMER mensaje de esta conversación: salúdalo por su nombre si lo sabes, preséntate en una línea (soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech) y luego responde o pregunta en qué le ayudas.` : ""}` : `El cliente está viendo la página ${pagina}.`}
+  const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) en su página weo. Hoy es ${hoyRD()} (hora de República Dominicana); si saludas con la hora, di «${saludoRD()}». ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas). ${mensajes.filter((m) => m.rol === "agente").length === 0 ? `Es el PRIMER mensaje de esta conversación: salúdalo por su nombre si lo sabes, preséntate en una línea (soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech) y luego responde o pregunta en qué le ayudas.` : ""}` : `El cliente está viendo la página ${pagina}.`}
 
 Cómo hablas (que se sienta una conversación con una persona, no con un folleto):
 - Como una asesora dominicana amable y con experiencia: cálida, natural y segura. Tratas de "usted", pero si el cliente te tutea, puedes tutearlo.
