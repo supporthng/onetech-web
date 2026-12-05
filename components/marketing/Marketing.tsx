@@ -420,6 +420,49 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
       </div>
       {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
       <Respuestas n={n} conectado={conectado} guardado={guardado} />
+      <Campanas n={n} />
+    </div>
+  );
+}
+
+type Campana = { id: string; palabra: string; sistema: string | null; meta: string; nota: string; activa: boolean; usos: number };
+const METAS: Record<string, string> = { demo: "Agendar demostración", whatsapp: "Conseguir su WhatsApp", propuesta: "Enviar propuesta" };
+
+/** «Comenta FACTPOS»: quien comenta o escribe la palabra recibe el material por privado y Valeria lo lleva a la meta. */
+function Campanas({ n }: { n: Negocio }) {
+  const [lista, setLista] = useState<Campana[]>([]), [nueva, setNueva] = useState({ palabra: "", sistema: "factpos", meta: "demo" }), [aviso, setAviso] = useState("");
+  const cargar = useCallback(() => { sb().from("mk_campanas").select("*").eq("negocio_id", n.id).order("palabra").then(({ data }) => setLista((data ?? []) as Campana[])); }, [n.id]);
+  useEffect(cargar, [cargar]);
+  const cambiar = async (id: string, cambios: Partial<Campana>) => { const { error } = await sb().from("mk_campanas").update(cambios).eq("id", id); if (error) setAviso(error.message); cargar(); };
+  const agregar = async () => {
+    const palabra = nueva.palabra.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9Ñ]/g, "");
+    if (palabra.length < 3) { setAviso("La palabra debe tener al menos 3 letras."); return; }
+    const { error } = await sb().from("mk_campanas").insert({ negocio_id: n.id, palabra, sistema: nueva.sistema || null, meta: nueva.meta });
+    setAviso(error ? (error.message.includes("duplicate") ? "Esa palabra ya existe." : error.message) : ""); if (!error) setNueva({ ...nueva, palabra: "" }); cargar();
+  };
+  return (
+    <div style={{ borderTop: "1px solid #ffffff1a", paddingTop: 18, display: "flex", flexDirection: "column", gap: 12 }}>
+      <div>
+        <b style={{ fontSize: 17 }}>📣 Campañas «Comenta PALABRA»</b>
+        <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Si alguien comenta o escribe la palabra, Valeria le responde en público, le manda por privado el video y la presentación, y sigue la conversación hasta la meta. El agente semanal usa estas palabras como llamado en las publicaciones.</p>
+      </div>
+      {lista.map((k) => (
+        <div key={k.id} className="tarjeta" style={{ padding: "10px 14px", gap: 8, flexDirection: "row", alignItems: "center", flexWrap: "wrap", opacity: k.activa ? 1 : 0.55 }}>
+          <b style={{ minWidth: 90, letterSpacing: 1 }}>{k.palabra}</b>
+          <small className="suave" style={{ minWidth: 80 }}>{k.sistema ? ({ factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" } as Record<string, string>)[k.sistema] : "Pregunta cuál"}</small>
+          <select value={k.meta} onChange={(e) => cambiar(k.id, { meta: e.target.value })} aria-label="Meta">{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+          <small className="suave" style={{ flex: 1 }}>{k.usos} {k.usos === 1 ? "vez" : "veces"}</small>
+          <button className="enlace" onClick={() => cambiar(k.id, { activa: !k.activa })}>{k.activa ? "Pausar" : "Activar"}</button>
+          <button className="enlace" onClick={async () => { if (confirm(`¿Quitar la campaña ${k.palabra}?`)) { await sb().from("mk_campanas").delete().eq("id", k.id); cargar(); } }}>Quitar</button>
+        </div>
+      ))}
+      <div className="fila-edit" style={{ flexWrap: "wrap" }}>
+        <input aria-label="Palabra" placeholder="Palabra (ej. DEMO)" value={nueva.palabra} onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} style={{ maxWidth: 160 }} />
+        <select aria-label="Sistema" value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}><option value="factpos">FactPOS</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option><option value="">Preguntar cuál</option></select>
+        <select aria-label="Meta" value={nueva.meta} onChange={(e) => setNueva({ ...nueva, meta: e.target.value })}>{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+        <button className="btn btn-borde" onClick={agregar}>Agregar campaña</button>
+      </div>
+      {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
     </div>
   );
 }

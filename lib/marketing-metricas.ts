@@ -51,3 +51,19 @@ export async function resultados(negocio: string): Promise<Resultado[]> {
   const { data } = await servidor().rpc("mk_resultados", { p_secreto: SECRETO(), p_negocio: negocio });
   return ((data ?? []) as Resultado[]).sort((a, b) => puntaje(b) - puntaje(a));
 }
+
+/** Las franjas de 2 horas en que mejor le va al público (hora de RD), con al menos 8 publicaciones medidas. */
+export function mejoresHoras(res: Resultado[]): string {
+  const medidas = res.filter((r) => r.m && (r.m.alcance ?? 0) > 0 && r.formato !== "historia");
+  if (medidas.length < 8) return "";
+  const grupos = new Map<number, number[]>();
+  for (const r of medidas) {
+    const h = (new Date(r.fecha).getUTCHours() + 20) % 24; // UTC-4
+    const f = Math.floor(h / 2) * 2;
+    grupos.set(f, [...(grupos.get(f) ?? []), puntaje(r)]);
+  }
+  const prom = [...grupos].filter(([, v]) => v.length >= 2).map(([f, v]) => ({ f, p: v.reduce((a, b) => a + b, 0) / v.length })).sort((a, b) => b.p - a.p);
+  if (prom.length < 2) return "";
+  const hh = (n: number) => `${String(n % 24).padStart(2, "0")}:00`;
+  return prom.slice(0, 2).map((x) => `${hh(x.f)}–${hh(x.f + 2)}`).join(" y ");
+}

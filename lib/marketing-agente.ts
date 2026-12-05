@@ -3,9 +3,9 @@ import { SECRETO, servidor } from "@/lib/marketing";
 import { planear, type Perfil } from "@/lib/marketing-plan";
 import { filasFestivos } from "@/lib/marketing-festivos";
 import { avisarVentas } from "@/lib/agente";
-import { actualizarMetricas, resultados, type Resultado } from "@/lib/marketing-metricas";
+import { actualizarMetricas, mejoresHoras, resultados, type Resultado } from "@/lib/marketing-metricas";
 
-type Pendiente = { perfil: Perfil & { piloto_auto: boolean; piloto_feed: number; piloto_historias: number; piloto_reels: number; piloto_enfoque: string; piloto_indicaciones: string }; previas: string[]; hechos: string[]; conectado: boolean };
+type Pendiente = { campanas?: { palabra: string; sistema: string | null }[]; perfil: Perfil & { piloto_auto: boolean; piloto_feed: number; piloto_historias: number; piloto_reels: number; piloto_enfoque: string; piloto_indicaciones: string }; previas: string[]; hechos: string[]; conectado: boolean };
 
 const SITIO = "https://www.onetechrd.com";
 /** Las historias en video de los productos: el agente pone una cada semana, rotando. */
@@ -47,7 +47,7 @@ export async function correrAgente(forzar?: string) {
       const res = await resultados(p.id).catch(() => [] as Resultado[]);
       const linea = (r: Resultado) => `«${r.tema}» (${r.formato}): alcance ${r.m.alcance ?? 0}, reacciones ${r.m.reacciones ?? 0}, comentarios ${r.m.comentarios ?? 0}, guardados ${r.m.guardados ?? 0}, clics a WhatsApp ${r.clics}`;
       const aprendido = res.length >= 4 ? `Mejores: ${res.slice(0, 3).map(linea).join("; ")}.\nPeores: ${res.slice(-3).map(linea).join("; ")}.` : "";
-      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels });
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res) });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
       const todas = [...filas, ...fiestas].map((f) => {

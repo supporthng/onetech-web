@@ -29,7 +29,7 @@ export type Perfil = { id: string; nombre: string; descripcion: string; publico:
 export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
-export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number }): Promise<{ filas: Fila[]; fin: string }> {
+export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string }): Promise<{ filas: Fila[]; fin: string }> {
   const { desde, enfoque = "mezcla", indicaciones = "" } = o;
   const n = Math.max(0, Math.min(14, o.cantidad)), nh = Math.max(0, Math.min(14, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
   const cantidad = n, historias = nh;
@@ -55,6 +55,8 @@ EVITAR: ${p.evitar}
 ESTILO DE IMAGEN: ${p.estilo_imagen}
 TEMAS YA USADOS (no repetir): ${(previas ?? []).map((x) => x.tema).join("; ") || "ninguno"}
 INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
+${o.campanas?.some((k) => k.sistema) ? `CAMPAÑAS «COMENTA»: en 2 o 3 publicaciones o reels de producto, termina el texto con un llamado a comentar una palabra para recibir el material por mensaje privado, por ejemplo «Comenta ${o.campanas.find((k) => k.sistema)!.palabra} y te envío el video y la presentación por mensaje 📩». Palabras disponibles: ${o.campanas.filter((k) => k.sistema).map((k) => `${k.palabra} (${k.sistema})`).join(", ")}. Usa la palabra del producto del que habla la publicación, en mayúsculas.` : ""}
+${o.horas ? `MEJORES HORAS SEGÚN LOS RESULTADOS: ${o.horas}. Programa la mayoría de las publicaciones en esas franjas.` : ""}
 ${o.aprendido ? `LO QUE APRENDIMOS DE LAS ÚLTIMAS SEMANAS (haz más de lo que funcionó, con temas nuevos; evita lo que no funcionó):\n${o.aprendido}` : ""}
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 

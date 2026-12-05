@@ -16,8 +16,9 @@ export async function POST(req: Request) {
   const { data: p } = await sb.from("mk_negocios").select("*").eq("id", negocio).maybeSingle();
   if (!p) return NextResponse.json({ error: "Negocio no encontrado" }, { status: 404 });
   const { data: previas } = await sb.from("mk_publicaciones").select("tema").eq("negocio_id", negocio).order("fecha", { ascending: false }).limit(20);
+  const { data: campanas } = await sb.from("mk_campanas").select("palabra, sistema").eq("negocio_id", negocio).eq("activa", true);
   try {
-    const { filas, fin } = await planear(p as Perfil, { desde, cantidad: Number(cantidad) || 0, historias: Number(historias) || 0, enfoque, indicaciones, previas: (previas ?? []).map((x) => x.tema) });
+    const { filas, fin } = await planear(p as Perfil, { desde, cantidad: Number(cantidad) || 0, historias: Number(historias) || 0, enfoque, indicaciones, previas: (previas ?? []).map((x) => x.tema), campanas: campanas ?? [] });
     const { data, error } = await sb.from("mk_publicaciones").insert(filas).select();
     if (error) throw error;
     // Las fechas especiales del período llevan su felicitación con Valeria.

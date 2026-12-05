@@ -12,7 +12,9 @@ export type Conversar = {
   /** Desde una app: "soporte", con el sistema y lo que el cliente está viendo. */
   modo?: string; sistema?: string; contexto?: { empresa?: string; usuario?: string; seccion?: string; menu?: string[]; tipoNegocio?: string; version?: string };
   /** Redes sociales: por dónde escribió, su nombre y qué publicación o comentario lo trajo. */
-  canal?: "messenger" | "instagram" | "comentario-facebook" | "comentario-instagram"; nombre?: string; origen?: string;
+  canal?: "messenger" | "instagram" | "comentario-facebook" | "comentario-instagram" | "whatsapp"; nombre?: string; origen?: string;
+  /** Hacia dónde llevar la conversación (campañas y redes). */
+  meta?: "whatsapp" | "demo" | "propuesta" | null;
 };
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -21,7 +23,12 @@ const telefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.lengt
 const saludoRD = () => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24; return h < 12 ? "buenos días" : h < 19 ? "buenas tardes" : "buenas noches"; };
 const hoyRD = () => new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date());
 const SISTEMAS: Record<string, string> = { factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" };
-const CANAL: Record<string, string> = { messenger: "Messenger (Facebook)", instagram: "mensaje directo de Instagram", "comentario-facebook": "un comentario en Facebook (le respondes por mensaje privado)", "comentario-instagram": "un comentario en Instagram (le respondes por mensaje privado)" };
+const META: Record<string, string> = {
+  whatsapp: "conseguir su número de WhatsApp (y su nombre) para que un asesor le escriba; guárdalo con guardar_contacto",
+  demo: "agendar una demostración (pide día y hora y usa agendar_demo); si no puede, consigue su WhatsApp",
+  propuesta: "conseguir su nombre, su negocio y su WhatsApp para enviarle una propuesta formal; guárdalo con guardar_contacto",
+};
+const CANAL: Record<string, string> = { whatsapp: "WhatsApp", messenger: "Messenger (Facebook)", instagram: "mensaje directo de Instagram", "comentario-facebook": "un comentario en Facebook (le respondes por mensaje privado)", "comentario-instagram": "un comentario en Instagram (le respondes por mensaje privado)" };
 
 /** Valeria: la misma conversación para la web, las apps, Messenger e Instagram. */
 export async function conversar(o: Conversar): Promise<{ texto: string; acciones: Accion[]; prospecto: string | null; error?: boolean }> {
@@ -138,7 +145,7 @@ Cómo ayudas:
 INFORMACIÓN DE ONETECH Y SUS SISTEMAS:
 ${conocimiento()}`;
 
-  const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) en su página weo. Hoy es ${hoyRD()} (hora de República Dominicana); si saludas con la hora, di «${saludoRD()}». ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas). ${mensajes.filter((m) => m.rol === "agente").length === 0 ? `Es el PRIMER mensaje de esta conversación: salúdalo por su nombre si lo sabes, preséntate en una línea (soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech) y luego responde o pregunta en qué le ayudas.` : ""}` : `El cliente está viendo la página ${pagina}.`}
+  const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) ${social ? `por ${CANAL[o.canal!]}` : "en su página web"}. Hoy es ${hoyRD()} (hora de República Dominicana); si saludas con la hora, di «${saludoRD()}». ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas). ${o.meta && META[o.meta] ? `TU OBJETIVO en esta conversación: ${META[o.meta]}. Llévala hacia ahí con naturalidad, sin presionar: primero ayuda, luego propón el paso; si ya lo lograste, no lo repitas.` : ""} ${mensajes.filter((m) => m.rol === "agente").length === 0 ? `Es el PRIMER mensaje de esta conversación: salúdalo por su nombre si lo sabes, preséntate en una línea (soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech) y luego responde o pregunta en qué le ayudas.` : ""}` : `El cliente está viendo la página ${pagina}.`}
 
 Cómo hablas (que se sienta una conversación con una persona, no con un folleto):
 - Como una asesora dominicana amable y con experiencia: cálida, natural y segura. Tratas de "usted", pero si el cliente te tutea, puedes tutearlo.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SECRETO, graph, modeloTexto, servidor } from "@/lib/marketing";
 import { conversar, type Mensaje } from "@/lib/valeria";
 import { avisarVentas } from "@/lib/agente";
+import { SISTEMAS } from "@/lib/propuestas";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 
 /** Clave que se pega en Meta para verificar el webhook (sale de la clave secreta; no hay que guardar otra). */
@@ -19,7 +20,9 @@ export function firmaValida(cuerpo: string, firma: string | null) {
 }
 
 type Cuenta = { negocio_id: string; nombre: string; page_id: string; ig_id: string | null; page_token: string; responder: boolean; responder_comentarios: boolean };
-type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string } | null;
+type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string; meta?: Meta | null; campana?: string | null } | null;
+type Meta = "whatsapp" | "demo" | "propuesta";
+type Campana = { id: string; palabra: string; sistema: "factpos" | "fumipos" | "prezcio" | null; meta: Meta; nota: string };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Deja constancia de lo que llega y de los errores, para poder revisar si algo falla (se borra a los 14 días). */
@@ -40,7 +43,8 @@ const marcarEnviado = (t: string) => servidor().rpc("mk_enviado", { p_secreto: S
 const fueValeria = async (t: string) => !!(await servidor().rpc("mk_enviado", { p_secreto: SECRETO(), p_huella: huella(t), p_marcar: false })).data;
 
 /** Envía el texto de Valeria; cada párrafo sale como un mensaje aparte (máx. 3), como en una conversación. */
-async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string }, texto: string) {
+async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string }, texto: string): Promise<string | null> {
+  let quien: string | null = null;
   const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const envios = partes.length > 3 ? [...partes.slice(0, 2), partes.slice(2).join("\n\n")] : partes;
   for (const [i, p] of envios.entries()) {
@@ -49,8 +53,30 @@ async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string 
     if (!recipient) break;
     // Se anota antes de enviar: el eco de Meta puede llegar antes de que termine el envío.
     await marcarEnviado(p.slice(0, 1900));
-    await graph("me/messages", { recipient: JSON.stringify(recipient), messaging_type: "RESPONSE", message: JSON.stringify({ text: p.slice(0, 1900) }), access_token: c.page_token }, "POST");
+    const r = await graph<{ recipient_id?: string }>("me/messages", { recipient: JSON.stringify(recipient), messaging_type: "RESPONSE", message: JSON.stringify({ text: p.slice(0, 1900) }), access_token: c.page_token }, "POST");
+    quien ??= r.recipient_id ?? null;
   }
+  return quien;
+}
+
+/** Texto sin tildes y en mayúsculas, para reconocer la palabra de una campaña. */
+const normal = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+async function campanaDe(c: Cuenta, texto: string): Promise<Campana | null> {
+  const { data } = await servidor().rpc("mk_campanas_activas", { p_secreto: SECRETO(), p_negocio: c.negocio_id });
+  const t = ` ${normal(texto).replace(/[^A-Z0-9Ñ]+/g, " ")} `;
+  return ((data ?? []) as Campana[]).find((k) => t.includes(` ${normal(k.palabra)} `)) ?? null;
+}
+const PREGUNTA: Record<Meta, string> = {
+  demo: "¿Te gustaría verlo funcionando? Te agendo una demostración gratis: dime qué día y a qué hora te queda bien 🗓️",
+  whatsapp: "¿Me dejas tu WhatsApp para que un asesor te escriba con los precios para tu negocio? 📲",
+  propuesta: "¿Me dices el nombre de tu negocio y tu WhatsApp? Te preparo una propuesta a tu medida 📄",
+};
+/** El mensaje de una campaña: saludo, video, presentación y el paso siguiente según su meta. */
+function textoCampana(k: Campana, nombre?: string | null) {
+  const s = SISTEMAS.find((x) => x.id === k.sistema);
+  const hola = `¡Hola${nombre ? `, ${nombre.split(" ")[0]}` : ""}! Soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech 😊`;
+  if (!s) return `${hola} ¿Sobre cuál de nuestros sistemas quieres información: FactPOS (punto de venta), FumiPOS (empresas de servicios) o Prezcio (verificadores de precios)?`;
+  return `${hola} Aquí tienes lo que pediste de ${s.nombre}:\n🎬 Video (1 minuto): ${s.video}\n📄 Presentación: ${s.presentacion}\n🎁 Pruébalo gratis ${s.dias} días.${k.nota ? `\n${k.nota}` : ""}\n\n${PREGUNTA[k.meta]}`;
 }
 
 async function nombreDe(c: Cuenta, id: string, ig: boolean) {
@@ -87,9 +113,19 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
   const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
   const historial = nueva ? [] : (previa?.mensajes ?? []);
   const mensajes: Mensaje[] = [...historial, { rol: "usuario" as const, texto: m.text.slice(0, 1500) }].slice(-16);
-  const r = await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal, nombre: nombre ?? undefined, pagina: ig ? "Instagram (DM)" : "Messenger" });
+  // Un mensaje corto con la palabra de una campaña (ej. «FACTPOS») recibe el material directo.
+  const k = m.text.trim().split(/\s+/).length <= 4 ? await campanaDe(c, m.text) : null;
+  if (k?.sistema) {
+    const t = textoCampana(k, nombre);
+    await enviar(c, { id: usuario }, t);
+    await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
+    await guardar(c, canal, usuario, { nombre, meta: k.meta, campana: k.id, mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: t }].slice(-30) });
+    return;
+  }
+  const meta = k?.meta ?? previa?.meta ?? "demo";
+  const r = await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal, nombre: nombre ?? undefined, pagina: ig ? "Instagram (DM)" : "Messenger", meta });
   await enviar(c, { id: usuario }, r.texto);
-  await guardar(c, canal, usuario, { nombre, mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: r.texto }].slice(-30), prospecto: r.prospecto ?? "" });
+  await guardar(c, canal, usuario, { nombre, meta, campana: k?.id ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: r.texto }].slice(-30), prospecto: r.prospecto ?? "" });
 }
 
 const Clase = z.object({
@@ -104,18 +140,38 @@ async function comentario(c: Cuenta, ig: boolean, v: { id: string; texto: string
   const canal = ig ? "comentario-instagram" : "comentario-facebook";
   if (await leer(canal, v.id)) return; // ya atendido (Meta puede repetir avisos)
   await guardar(c, canal, v.id, { nombre: v.deNombre ?? null, mensajes: [{ rol: "usuario", texto: v.texto.slice(0, 1500) }] });
+  const responderPublico = async (t: string) => graph(ig ? `${v.id}/replies` : `${v.id}/comments`, { message: t.slice(0, 300), access_token: c.page_token }, "POST").catch(() => {});
+  const canalDm = ig ? "instagram" : "messenger";
+  const nombre1 = v.deNombre?.split(" ")[0];
+  // «Comenta FACTPOS»: el material llega por privado y la conversación sigue en el DM con su meta.
+  const camp = await campanaDe(c, v.texto);
+  if (camp?.sistema) {
+    const t = textoCampana(camp, v.deNombre);
+    const quien = await enviar(c, { comment_id: v.id }, t).catch(() => null);
+    const publicas = [`¡Listo${nombre1 ? `, ${nombre1}` : ""}! Te lo envié por mensaje 📩`, `¡Enviado${nombre1 ? `, ${nombre1}` : ""}! Revisa tus mensajes 📲`, `¡Hecho! Te escribí por privado${nombre1 ? `, ${nombre1}` : ""} 🙌`];
+    await responderPublico(publicas[Math.floor(Math.random() * publicas.length)]);
+    await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: camp.id });
+    const hist: Mensaje[] = [{ rol: "usuario", texto: `(Comentó «${v.texto.slice(0, 300)}» en una publicación)` }, { rol: "agente", texto: t }];
+    await guardar(c, canal, v.id, { mensajes: hist, meta: camp.meta, campana: camp.id });
+    if (quien) await guardar(c, canalDm, quien, { nombre: v.deNombre ?? null, mensajes: hist, meta: camp.meta, campana: camp.id });
+    return;
+  }
   const { output: k } = await generateText({
     model: modeloTexto(), output: Output.object({ schema: Clase }), providerOptions: { groq: { structuredOutputs: true } },
     system: `Eres ${NOMBRE_AGENTE}, de ${c.nombre}. Clasificas comentarios de Facebook e Instagram y escribes la respuesta pública. Nunca das precios en público.`,
     prompt: `Comentario de ${v.deNombre ?? "un usuario"}: «${v.texto.slice(0, 800)}»`,
   });
-  const responderPublico = async (t: string) => graph(ig ? `${v.id}/replies` : `${v.id}/comments`, { message: t.slice(0, 300), access_token: c.page_token }, "POST").catch(() => {});
-  if (k.tipo === "interes" || k.tipo === "pregunta") {
+  if (k.tipo === "interes" || k.tipo === "pregunta" || camp) {
+    const meta = camp?.meta ?? "demo";
     const mensajes: Mensaje[] = [{ rol: "usuario", texto: v.texto.slice(0, 1500) }];
-    const r = await conversar({ mensajes, canal: canal as "comentario-facebook", nombre: v.deNombre, origen: `un comentario en la publicación ${v.publicacion ?? ""}`.trim(), pagina: ig ? "Instagram (comentario)" : "Facebook (comentario)" });
-    await enviar(c, { comment_id: v.id }, r.texto).catch(() => {});
+    const r = await conversar({ mensajes, canal: canal as "comentario-facebook", nombre: v.deNombre, origen: `un comentario en la publicación ${v.publicacion ?? ""}`.trim(), pagina: ig ? "Instagram (comentario)" : "Facebook (comentario)", meta });
+    const quien = await enviar(c, { comment_id: v.id }, r.texto).catch(() => null);
     await responderPublico(k.publica);
-    await guardar(c, canal, v.id, { mensajes: [...mensajes, { rol: "agente", texto: r.texto }], prospecto: r.prospecto ?? "" });
+    if (camp) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: camp.id });
+    const hist: Mensaje[] = [{ rol: "usuario", texto: `(Comentó en una publicación) ${v.texto.slice(0, 1200)}` }, { rol: "agente", texto: r.texto }];
+    await guardar(c, canal, v.id, { mensajes: [...mensajes, { rol: "agente", texto: r.texto }], prospecto: r.prospecto ?? "", meta });
+    // La respuesta privada abre un DM: se guarda para que, si contesta, Valeria siga la misma conversación.
+    if (quien) await guardar(c, canalDm, quien, { nombre: v.deNombre ?? null, mensajes: hist, meta, prospecto: r.prospecto ?? "" });
   } else if (k.tipo === "elogio") {
     await responderPublico(k.publica);
   } else if (k.tipo === "queja") {
