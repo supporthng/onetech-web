@@ -35,6 +35,10 @@ const leer = async (canal: string, usuario: string) => (await servidor().rpc("mk
 const guardar = (c: Cuenta, canal: string, usuario: string, datos: Record<string, unknown>) =>
   servidor().rpc("mk_conv_guardar", { p_secreto: SECRETO(), p_negocio: c.negocio_id, p_canal: canal, p_usuario: usuario, p_datos: datos });
 
+const huella = (t: string) => createHash("sha256").update(t.trim().replace(/\s+/g, " ")).digest("hex").slice(0, 40);
+const marcarEnviado = (t: string) => servidor().rpc("mk_enviado", { p_secreto: SECRETO(), p_huella: huella(t), p_marcar: true }).then(() => {}, () => {});
+const fueValeria = async (t: string) => !!(await servidor().rpc("mk_enviado", { p_secreto: SECRETO(), p_huella: huella(t), p_marcar: false })).data;
+
 /** Envía el texto de Valeria; cada párrafo sale como un mensaje aparte (máx. 3), como en una conversación. */
 async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string }, texto: string) {
   const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
@@ -43,6 +47,8 @@ async function enviar(c: Cuenta, destino: { id: string } | { comment_id: string 
     // La respuesta privada a un comentario solo admite un mensaje; los demás van a la conversación que se abre.
     const recipient = i > 0 && "comment_id" in destino ? null : destino;
     if (!recipient) break;
+    // Se anota antes de enviar: el eco de Meta puede llegar antes de que termine el envío.
+    await marcarEnviado(p.slice(0, 1900));
     await graph("me/messages", { recipient: JSON.stringify(recipient), messaging_type: "RESPONSE", message: JSON.stringify({ text: p.slice(0, 1900) }), access_token: c.page_token }, "POST");
   }
 }
@@ -61,7 +67,12 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
   if (!m) return;
   if (m.is_echo) {
     // Si alguien del equipo escribió a mano desde la bandeja, Valeria se calla 12 horas en esa conversación.
-    if (String(m.app_id ?? "") !== String(process.env.META_APP_ID ?? "")) await guardar(c, canal, ev.recipient.id, { pausa_hasta: new Date(Date.now() + 12 * 3600_000).toISOString() });
+    // Messenger marca los mensajes de la app con app_id; Instagram no, así que se compara con lo que Valeria envió.
+    const nuestra = String(m.app_id ?? "") === String(process.env.META_APP_ID ?? "") || (!!m.text && (await fueValeria(m.text)));
+    if (!nuestra) {
+      await guardar(c, canal, ev.recipient.id, { pausa_hasta: new Date(Date.now() + 12 * 3600_000).toISOString() });
+      await anotar(canal, "pausa", "respondió una persona del equipo: Valeria se calla 12 horas en esa conversación");
+    }
     return;
   }
   if (!m.text || !c.responder) { if (!c.responder) await anotar(canal, "ignorado", "Valeria está apagada"); return; }
