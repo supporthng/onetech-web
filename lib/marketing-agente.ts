@@ -24,13 +24,21 @@ export function proximoLunes(ahora = new Date()) {
 const fechaCorta = (iso: string) => new Date(iso).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 const escH = (t: string) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+/** La publicación de feed que más vale la pena promocionar: buena interacción o clics, y publicada en Facebook. */
+function promocionar(res: Resultado[]) {
+  const p = res.find((r) => r.fb && r.formato !== "historia" && ((r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) + (r.m.guardados ?? 0) + (r.m.compartidos ?? 0) >= 5 || r.clics >= 2));
+  if (!p) return "";
+  const enlace = `https://www.facebook.com/${p.fb}`;
+  return `<p style="margin:0 0 16px;padding:12px;border-radius:10px;background:#eef4ff">💡 <b>Te recomiendo promocionar «${escH(p.tema)}».</b> Ya demostró que interesa: con US$2–3 al día por 5 días, dirigido a dueños de negocios en Santo Domingo y Santiago, llega a muchas más personas. <a href="${enlace}">Abrir la publicación</a> y toca «Promocionar publicación».</p>`;
+}
+
 /** Reporte corto de las últimas 4 semanas para el correo. */
 function reporte(res: Resultado[]) {
   if (!res.length) return "";
   const t = res.reduce((a, r) => ({ alcance: a.alcance + (r.m.alcance ?? 0), inter: a.inter + (r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) + (r.m.guardados ?? 0) + (r.m.compartidos ?? 0), clics: a.clics + r.clics }), { alcance: 0, inter: 0, clics: 0 });
   const mejor = res[0];
   return `<h3 style="margin:0 0 6px">📊 Tus últimas 4 semanas</h3><p style="margin:0 0 4px">${res.length} publicaciones · <b>${t.alcance.toLocaleString("es-DO")}</b> personas alcanzadas · <b>${t.inter.toLocaleString("es-DO")}</b> interacciones · <b>${t.clics}</b> clics a WhatsApp</p>
-  <p style="margin:0 0 16px">🏆 La mejor: <b>«${escH(mejor.tema)}»</b> (alcance ${mejor.m.alcance ?? 0}, ${mejor.clics} a WhatsApp). Esta semana hago más de lo que funcionó.</p><hr>`;
+  <p style="margin:0 0 16px">🏆 La mejor: <b>«${escH(mejor.tema)}»</b> (alcance ${mejor.m.alcance ?? 0}, ${mejor.clics} a WhatsApp). Esta semana hago más de lo que funcionó.</p>${promocionar(res)}<hr>`;
 }
 
 /** El agente de marketing: planifica la semana, escribe, pone imagen, programa y avisa. */

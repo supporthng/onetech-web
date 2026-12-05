@@ -184,6 +184,15 @@ type Entrada = { id: string; messaging?: Parameters<typeof mensaje>[2][]; change
 
 /** Procesa un aviso de Meta (página de Facebook o cuenta de Instagram). */
 export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[] }) {
+  if (cuerpo.object === "whatsapp_business_account") {
+    for (const e of cuerpo.entry ?? []) for (const ch of e.changes ?? []) {
+      if (ch.field !== "messages") continue;
+      const v = ch.value as unknown as WaValor;
+      if (v.messages?.length) await anotar("whatsapp", "mensaje", process.env.WHATSAPP_TOKEN ? `número ${v.metadata?.phone_number_id}` : "falta WHATSAPP_TOKEN en Vercel");
+      await procesarWhatsApp(v).catch((x) => anotar("whatsapp", "error", (x as Error).message));
+    }
+    return;
+  }
   const ig = cuerpo.object === "instagram";
   for (const e of cuerpo.entry ?? []) {
     const c = await cuenta(e.id);
@@ -200,5 +209,49 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
           await comentario(c, true, { id: String(v.id), texto: String(v.text ?? ""), deId: String(v.from?.id ?? ""), deNombre: v.from?.username, publicacion: String((v.media as { id?: string } | undefined)?.id ?? "") });
       } catch (x) { await anotar(cuerpo.object ?? "?", "error comentario", (x as Error).message); }
     }
+  }
+}
+
+// ───────────── WhatsApp (API de WhatsApp Business de Meta) ─────────────
+// Se activa sola cuando existen WHATSAPP_TOKEN (token permanente de un usuario del sistema) en Vercel
+// y la app está suscrita a la cuenta de WhatsApp Business (campo «messages»).
+type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id: string; profile?: { name?: string } }[]; messages?: { from: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[] };
+
+async function waEnviar(telefonoId: string, para: string, texto: string) {
+  const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  for (const p of partes) {
+    const r = await fetch(`https://graph.facebook.com/v23.0/${telefonoId}/messages`, {
+      method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", to: para, type: "text", text: { body: p.slice(0, 4000), preview_url: true } }),
+    });
+    if (!r.ok) throw new Error(`WhatsApp ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  }
+}
+
+export async function procesarWhatsApp(v: WaValor) {
+  if (!process.env.WHATSAPP_TOKEN || !v.metadata?.phone_number_id) return;
+  const { data } = await servidor().rpc("mk_negocio_principal", { p_secreto: SECRETO() });
+  const n = (data as { negocio_id: string; nombre: string; responder: boolean }[] | null)?.[0];
+  if (!n?.responder) return;
+  const c = { negocio_id: n.negocio_id, nombre: n.nombre } as Cuenta;
+  for (const m of v.messages ?? []) {
+    const texto = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title;
+    // Marca como leído (las palomitas azules) aunque no sea texto.
+    fetch(`https://graph.facebook.com/v23.0/${v.metadata.phone_number_id}/messages`, { method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.id }) }).catch(() => {});
+    if (!texto) { await waEnviar(v.metadata.phone_number_id, m.from, "¡Gracias! Por ahora leo solo mensajes de texto: ¿me lo escribes, por favor? 😊").catch(() => {}); continue; }
+    const nombre = v.contacts?.find((x) => x.wa_id === m.from)?.profile?.name ?? null;
+    const previa = await leer("whatsapp", m.from);
+    if (previa?.pausa_hasta && new Date(previa.pausa_hasta) > new Date()) {
+      await guardar(c, "whatsapp", m.from, { mensajes: [...(previa.mensajes ?? []), { rol: "usuario", texto }].slice(-30) });
+      continue;
+    }
+    const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
+    const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
+    const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;
+    const meta = k?.meta ?? previa?.meta ?? "demo";
+    const respuesta = k?.sistema ? textoCampana(k, nombre) : (await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta })).texto;
+    await waEnviar(v.metadata.phone_number_id, m.from, respuesta);
+    if (k) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
+    await guardar(c, "whatsapp", m.from, { nombre, meta, campana: k?.id ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: respuesta }].slice(-30) });
   }
 }

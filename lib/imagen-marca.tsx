@@ -109,3 +109,24 @@ export async function imagenFestiva(saludo: string, fecha: string, frase = ""): 
   );
   return new Uint8Array(await r.arrayBuffer());
 }
+
+/** Capa transparente para poner encima de un video vertical: el gancho arriba sobre un degradado y la marca abajo. 1080×1920. */
+export async function capaVideo(gancho: string): Promise<Uint8Array> {
+  const tam = gancho.length > 40 ? 76 : gancho.length > 24 ? 88 : 104;
+  const r = new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", fontFamily: "Plex", color: "#fff" }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "250px 70px 120px", backgroundImage: "linear-gradient(180deg, rgba(5,10,20,0.85), rgba(5,10,20,0.55) 65%, rgba(5,10,20,0))" }}>
+          <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex", textShadow: "0 4px 24px rgba(0,0,0,0.5)" }}>{gancho}</div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "center", padding: "0 0 300px" }}>
+          <div style={{ display: "flex", alignItems: "center", padding: "18px 34px", borderRadius: 999, background: "rgba(5,10,20,0.7)" }}>
+            <img src={svg(LOGO)} height={44} style={{ height: 44 }} />
+          </div>
+        </div>
+      </div>
+    ),
+    { width: 1080, height: 1920, fonts: [{ name: "Sora", data: buf(SORA_800), weight: 800, style: "normal" }, { name: "Plex", data: buf(PLEX_500), weight: 500, style: "normal" }] },
+  );
+  return new Uint8Array(await r.arrayBuffer());
+}

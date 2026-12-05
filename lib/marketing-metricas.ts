@@ -43,7 +43,7 @@ export async function actualizarMetricas(negocio?: string) {
   return n;
 }
 
-export type Resultado = { tema: string; formato: string; fecha: string; clics: number; m: Partial<Metricas> };
+export type Resultado = { tema: string; formato: string; fecha: string; clics: number; m: Partial<Metricas>; fb?: string | null };
 /** Puntaje simple: lo que más vale es que escriban por WhatsApp, luego que interactúen, luego que lo vean. */
 export const puntaje = (r: Resultado) => (r.m.alcance ?? 0) + 5 * ((r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) * 2 + (r.m.guardados ?? 0) * 3 + (r.m.compartidos ?? 0) * 3) + 40 * r.clics;
 

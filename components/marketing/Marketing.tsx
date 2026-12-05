@@ -304,6 +304,9 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
         {!cerrada && !reel && p.formato === "feed" && !p.festivo && (
           <button className="btn btn-borde" disabled={!!ocupado} title="Un video de 9 segundos con el gancho en grande y música: llega a más gente que una foto" onClick={() => guardar({ formato: "reel", imagen: `${location.origin.replace(/\/\/portal\./, "//www.")}/api/marketing/reel/${p.id}.mp4` })}>🎬 Convertir en Reel</button>
         )}
+        {!cerrada && (reel || (p.formato === "feed" && !p.festivo)) && (
+          <button className="btn btn-borde" disabled={!!ocupado} title="Un Reel con una escena real hecha por IA (cajero cobrando, verificador en el súper…), el gancho encima y música. Cuesta unos US$0.24." onClick={() => correr("videoia", async () => { if (!confirm("¿Crear un Reel con video IA? Cuesta unos US$0.24 y tarda 1–2 minutos.")) return; await api("/api/marketing/video-ia", { id: p.id }); })}>{ocupado === "videoia" ? "Creando video… (1–2 min)" : "🎥 Video con IA (~US$0.24)"}</button>
+        )}
         {!cerrada && reel && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => guardar({ formato: "feed", imagen: (p.imagenes ?? []).filter((x) => !x.endsWith(".mp4")).at(-1) ?? null })}>Volver a publicación con foto</button>}
         {!cerrada && !reel && !p.imagen?.includes("/materiales/") && (
           <div style={{ display: "flex", gap: 8 }}>

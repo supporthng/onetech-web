@@ -97,9 +97,15 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
       description: "Ofrece pasar la conversación a una persona del equipo por WhatsApp (cuando el cliente lo pide, cuando no sabes algo, o para cerrar una compra o cotización).",
       inputSchema: z.object({ resumen: z.string().describe("Resumen de lo que el cliente necesita, en una o dos frases, escrito como si lo dijera el cliente") }),
       execute: async ({ resumen }) => {
-        const texto = (soporte ? `Hola Onetech, necesito ayuda con ${sistema}${ctx.empresa ? ` (${corto(ctx.empresa)})` : ""}. ${resumen}` : `Hola Onetech, vengo de ${NOMBRE_AGENTE} en la weo. ${resumen}`).slice(0, 600);
+        const texto = (soporte ? `Hola Onetech, necesito ayuda con ${sistema}${ctx.empresa ? ` (${corto(ctx.empresa)})` : ""}. ${resumen}` : `Hola Onetech, vengo de ${NOMBRE_AGENTE} en ${social ? CANAL[o.canal!] : "la web"}. ${resumen}`).slice(0, 600);
         const url = `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(texto)}`;
         acciones.push({ tipo: "whatsapp", texto: "Hablar por WhatsApp", url });
+        if (o.canal === "whatsapp") {
+          // Ya está en WhatsApp: se avisa al equipo para que le escriba por aquí mismo.
+          await avisarVentas(`🙋 ${o.nombre ?? "Un cliente"} pide hablar con una persona (WhatsApp)`, `<p>${esc(resumen)}</p><p>Responde desde el WhatsApp de la empresa.</p>`);
+          if (prospecto) await guardar({ interes: resumen }).catch(() => {});
+          return { ok: true, nota: "El equipo ya fue avisado y le escribirá por este mismo WhatsApp en horario laboral. Díselo." };
+        }
         if (social) return { ok: true, nota: `No hay botones en este chat: escribe en tu respuesta este enlace para que le escriba por WhatsApp: https://wa.me/${CONTACTO.whatsapp}` };
         if (prospecto) await guardar({ interes: resumen }).catch(() => {});
         return { ok: true, nota: "Ya aparece un botón verde de WhatsApp debajo de tu respuesta." };
