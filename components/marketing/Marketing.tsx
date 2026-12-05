@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "calendario" | "perfil">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -122,11 +122,13 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
 
       <div className="seg pestanas" role="tablist">
         <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
+        <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+      {negocio && vista === "embudo" && <Embudo n={negocio} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
     </div>
   );
@@ -424,6 +426,60 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
       {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
       <Respuestas n={n} conectado={conectado} guardado={guardado} />
       <Campanas n={n} />
+    </div>
+  );
+}
+
+type DatosEmbudo = Record<"alcance" | "interacciones" | "publicaciones" | "clics" | "comentarios" | "conversaciones" | "seguimientos" | "contactos" | "demos" | "clientes" | "web" | "web_clientes", number> & { campanas: { palabra: string; activa: boolean; material: number; contactos: number; demos: number; clientes: number }[] };
+
+/** De quien vio la publicación a quien compró: cuántos pasan cada paso y dónde se pierden. */
+function Embudo({ n }: { n: Negocio }) {
+  const [dias, setDias] = useState(30), [d, setD] = useState<DatosEmbudo | null>(null), [error, setError] = useState("");
+  useEffect(() => { setD(null); sb().rpc("mk_embudo", { p_negocio: n.id, p_dias: dias }).then(({ data, error }) => { if (error) setError(error.message); else setD(data as DatosEmbudo); }); }, [n.id, dias]);
+  const num = (x: number) => x.toLocaleString("es-DO");
+  const pasos = d ? [
+    { t: "Personas alcanzadas", v: d.alcance, c: "#3D7BFF" },
+    { t: "Interacciones", v: d.interacciones, c: "#60A5FA" },
+    { t: "Comentarios atendidos por Valeria", v: d.comentarios, c: "#2DD4BF" },
+    { t: "Conversaciones por mensaje", v: d.conversaciones, c: "#5EEAD4" },
+    { t: "Dieron su WhatsApp", v: d.contactos, c: "#A3E635" },
+    { t: "Agendaron demostración", v: d.demos, c: "#FBBF24" },
+    { t: "Se hicieron clientes", v: d.clientes, c: "#F472B6" },
+  ] : [];
+  const max = Math.max(1, ...pasos.map((p) => p.v));
+  return (
+    <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+        <b style={{ fontSize: 18 }}>📈 Embudo de ventas de las redes</b>
+        <div className="seg" role="radiogroup" aria-label="Período">{[7, 30, 90].map((x) => <button key={x} type="button" aria-pressed={dias === x} onClick={() => setDias(x)}>{x} días</button>)}</div>
+      </div>
+      {error && <p className="aviso-mk">{error}</p>}
+      {!d && !error && <p className="suave">Cargando…</p>}
+      {d && (
+        <>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {pasos.map((p, i) => {
+              const antes = i > 0 ? pasos[i - 1].v : 0;
+              return (
+                <div key={p.t} style={{ display: "grid", gridTemplateColumns: "minmax(150px, 230px) 1fr 70px", gap: 10, alignItems: "center" }}>
+                  <span style={{ fontSize: 14 }}>{p.t}</span>
+                  <div style={{ height: 26, background: "#ffffff10", borderRadius: 8, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(p.v ? 2 : 0, Math.sqrt(p.v / max) * 100)}%`, background: p.c, borderRadius: 8 }} /></div>
+                  <span style={{ textAlign: "right", fontWeight: 700 }}>{num(p.v)}{i > 2 && antes > 0 ? <small className="suave" style={{ display: "block", fontWeight: 400 }}>{Math.round((p.v / antes) * 100)}%</small> : null}</span>
+                </div>
+              );
+            })}
+          </div>
+          <small className="suave">{d.publicaciones} publicaciones · {num(d.clics)} clics al WhatsApp desde Facebook · {d.seguimientos} seguimientos de Valeria · Además, {d.web} prospectos de Valeria en la web ({d.web_clientes} clientes). Marca a un prospecto como «Cliente» en la pestaña Prospectos para que cuente aquí.</small>
+          {d.campanas.length > 0 && (
+            <div style={{ overflowX: "auto" }}>
+              <table className="tabla-embudo">
+                <thead><tr><th style={{ textAlign: "left" }}>Campaña</th><th>Recibieron material</th><th>WhatsApp</th><th>Demos</th><th>Clientes</th></tr></thead>
+                <tbody>{d.campanas.map((k) => <tr key={k.palabra} style={{ opacity: k.activa ? 1 : 0.55 }}><td><b>{k.palabra}</b></td><td style={{ textAlign: "center" }}>{k.material}</td><td style={{ textAlign: "center" }}>{k.contactos}</td><td style={{ textAlign: "center" }}>{k.demos}</td><td style={{ textAlign: "center" }}>{k.clientes}</td></tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

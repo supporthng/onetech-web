@@ -255,3 +255,49 @@ export async function procesarWhatsApp(v: WaValor) {
     await guardar(c, "whatsapp", m.from, { nombre, meta, campana: k?.id ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: respuesta }].slice(-30) });
   }
 }
+
+// ───────────── Seguimiento: un solo mensaje, unas 20 horas después, si la persona no contestó ─────────────
+const SEGUIR: Record<Meta, string[]> = {
+  demo: [
+    "¡Hola{n}! 😊 ¿Pudiste ver el video{p}? Si quieres, te lo muestro funcionando en una demostración gratis de 20 minutos. ¿Qué día te queda bien?",
+    "¡Hola{n}! Te escribo para saber si te quedó alguna duda{p}. Te puedo agendar una demo gratis cuando te quede cómodo 🗓️",
+  ],
+  whatsapp: [
+    "¡Hola{n}! 😊 ¿Te gustaría que un asesor te escriba por WhatsApp con los precios para tu negocio? Solo déjame tu número.",
+    "¡Hola{n}! ¿Seguimos? Si me compartes tu WhatsApp, un asesor te escribe hoy mismo con una propuesta 📲",
+  ],
+  propuesta: [
+    "¡Hola{n}! 😊 ¿Te preparo la propuesta{p}? Solo necesito el nombre de tu negocio y tu WhatsApp.",
+    "¡Hola{n}! Quedé pendiente de tu propuesta{p}. ¿Me dices el nombre del negocio para prepararla? 📄",
+  ],
+};
+const PRODUCTO: Record<string, string> = { FACTPOS: " de FactPOS", FUMIPOS: " de FumiPOS", PREZCIO: " de Prezcio" };
+
+export async function procesarSeguimientos() {
+  const h = (new Date().getUTCHours() + 20) % 24;
+  if (h < 8 || h >= 20) return 0; // no se escribe de noche
+  const { data, error } = await servidor().rpc("mk_seguimientos", { p_secreto: SECRETO() });
+  if (error) throw new Error(error.message);
+  let n = 0;
+  for (const s of (data ?? []) as { id: string; canal: string; usuario: string; nombre: string | null; meta: Meta | null; campana: string | null; page_token: string | null }[]) {
+    const opciones = SEGUIR[s.meta ?? "demo"];
+    const texto = opciones[Math.floor(Math.random() * opciones.length)]
+      .replace("{n}", s.nombre ? `, ${s.nombre.split(" ")[0]}` : "").replace("{p}", PRODUCTO[s.campana ?? ""] ?? "");
+    try {
+      if (s.canal === "whatsapp") {
+        if (!process.env.WHATSAPP_TOKEN || !process.env.WHATSAPP_PHONE_ID) continue;
+        await waEnviar(process.env.WHATSAPP_PHONE_ID, s.usuario, texto);
+      } else {
+        if (!s.page_token) continue;
+        await enviar({ page_token: s.page_token } as Cuenta, { id: s.usuario }, texto);
+      }
+      await servidor().rpc("mk_seguimiento_marcar", { p_secreto: SECRETO(), p_id: s.id, p_texto: texto });
+      n++;
+    } catch (e) {
+      // Si Meta ya no deja escribir (pasaron las 24 h o la persona bloqueó), se marca para no reintentar.
+      await servidor().rpc("mk_seguimiento_marcar", { p_secreto: SECRETO(), p_id: s.id, p_texto: "" });
+      await anotar(s.canal, "error seguimiento", (e as Error).message);
+    }
+  }
+  return n;
+}

@@ -590,3 +590,6 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 @media (max-width: 560px) { .agente-boton span:last-child { display: none; } .agente-boton { padding: 6px; bottom: 92px; } .agente-boton .agente-avatar { width: 46px; height: 46px; } .agente-panel { right: 8px; bottom: 8px; } }
 .pub-historia .pub-img img, .pub-historia .pub-img video { aspect-ratio: 9 / 16; object-fit: cover; }
 .estado.e-historia { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); color: #fff; }
+.tabla-embudo { width: 100%; font-size: 14px; border-collapse: collapse; }
+.tabla-embudo th, .tabla-embudo td { padding: 8px 10px; border-bottom: 1px solid #ffffff14; }
+.tabla-embudo th { font-weight: 600; color: #9fb0c8; font-size: 13px; }
