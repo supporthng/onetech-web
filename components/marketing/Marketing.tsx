@@ -462,6 +462,7 @@ function Respuestas({ n, conectado, guardado }: { n: Negocio; conectado: boolean
           <div className="fila-edit"><code style={{ flex: 1, overflowWrap: "anywhere" }}>{datos.token}</code><button className="btn btn-borde" onClick={() => copiar(datos.token)}>Copiar clave</button></div>
         </details>
       )}
+      <button className="enlace" style={{ alignSelf: "flex-start" }} onClick={async () => { setAviso("Configurando la app de Meta…"); try { const r = await api<{ hecho: string[]; fallo: string[]; falta_a_mano: string[] }>("/api/marketing/meta/preparar", {}); setDiag(`Listo: ${r.hecho.join(", ") || "nada"}${r.fallo.length ? `\n\nNo se pudo:\n${r.fallo.join("\n")}` : ""}\n\nFalta a mano en developers.facebook.com → Configuración de la app → Básica:\n- ${r.falta_a_mano.join("\n- ")}`); setAviso(""); } catch (e) { setAviso((e as Error).message); } }}>Preparar la app de Meta para la revisión</button>
       {activo && <button className="enlace" style={{ alignSelf: "flex-start" }} onClick={async () => { setAviso("Revisando con Meta…"); try { setDiag(JSON.stringify(await api("/api/marketing/meta/diagnostico", { negocio: n.id }), null, 2)); setAviso(""); } catch (e) { setAviso((e as Error).message); } }}>Revisar la conexión con Meta</button>}
       {diag && <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "#0b0f17", padding: 12, borderRadius: 10, maxHeight: 320, overflow: "auto" }}>{diag}</pre>}
       {convs.length > 0 && (
