@@ -58,6 +58,15 @@ export default function Privacidad() {
       </ul>
       <p>El uso de la información recibida de las plataformas de Meta cumple las Condiciones de la Plataforma de Meta.</p>
 
+      <h2>5.2 Mensajes y comentarios en nuestras páginas (Valeria)</h2>
+      <p>Cuando escribes a Onetech por Messenger o por mensaje directo de Instagram, o comentas en nuestras publicaciones, te puede responder Valeria, nuestra asistente virtual con inteligencia artificial. Siempre dice que es una asistente virtual.</p>
+      <ul>
+        <li>Recibimos de Meta tu nombre público, el identificador de la conversación, tus mensajes o tu comentario, y guardamos la conversación para poder seguirla y para que un asesor te atienda.</li>
+        <li>Si nos das tu nombre, tu WhatsApp o tu correo, los guardamos para contactarte sobre lo que pediste (por ejemplo, una cotización o una demostración).</li>
+        <li>El texto de la conversación se procesa con proveedores de inteligencia artificial solo para generar la respuesta; no lo usamos para publicidad ni lo vendemos.</li>
+        <li>Puedes pedir hablar con una persona en cualquier momento. Las conversaciones se guardan hasta 12 meses, salvo que pidas antes su <Link href="/eliminar-datos">eliminación</Link>.</li>
+      </ul>
+
       <h2>6. Cuánto tiempo los guardamos</h2>
       <p>Mientras tengas cuenta, licencia o una relación comercial con nosotros. Los datos de facturas y pagos se guardan por el tiempo que exigen las normas fiscales. Después se borran o se anonimizan.</p>
 
