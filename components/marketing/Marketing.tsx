@@ -431,7 +431,7 @@ const CANALES: Record<string, string> = { messenger: "Messenger", instagram: "In
 function Respuestas({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
   const [activo, setActivo] = useState(!!n.responder), [comentarios, setComentarios] = useState(n.responder_comentarios !== false);
   const [datos, setDatos] = useState<{ url: string; token: string } | null>(null);
-  const [aviso, setAviso] = useState(""), [convs, setConvs] = useState<Conv[]>([]);
+  const [aviso, setAviso] = useState(""), [convs, setConvs] = useState<Conv[]>([]), [diag, setDiag] = useState("");
   useEffect(() => { sb().from("mk_conversaciones").select("*").eq("negocio_id", n.id).order("actualizado", { ascending: false }).limit(15).then(({ data }) => setConvs((data ?? []) as Conv[])); }, [n.id]);
   const cambiar = async (a: boolean, c = comentarios) => {
     setActivo(a); setComentarios(c); setAviso(a ? "Activando…" : "");
@@ -462,6 +462,8 @@ function Respuestas({ n, conectado, guardado }: { n: Negocio; conectado: boolean
           <div className="fila-edit"><code style={{ flex: 1, overflowWrap: "anywhere" }}>{datos.token}</code><button className="btn btn-borde" onClick={() => copiar(datos.token)}>Copiar clave</button></div>
         </details>
       )}
+      {activo && <button className="enlace" style={{ alignSelf: "flex-start" }} onClick={async () => { setAviso("Revisando con Meta…"); try { setDiag(JSON.stringify(await api("/api/marketing/meta/diagnostico", { negocio: n.id }), null, 2)); setAviso(""); } catch (e) { setAviso((e as Error).message); } }}>Revisar la conexión con Meta</button>}
+      {diag && <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, background: "#0b0f17", padding: 12, borderRadius: 10, maxHeight: 320, overflow: "auto" }}>{diag}</pre>}
       {convs.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <b style={{ fontSize: 15 }}>Últimas conversaciones</b>
