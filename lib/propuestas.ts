@@ -53,7 +53,7 @@ ${lista([
 ${cierre("FactPOS", 15, "FumiPOS y Prezcio")}`,
   },
   {
-    id: "fumipos", nombre: "FumiPOS", color: "#5EEAD4", dias: 30,
+    id: "fumipos", nombre: "FumiPOS", color: "#5EEAD4", dias: 15,
     video: `${base}/fumipos-promo.mp4`, presentacion: `${base}/presentacion-fumipos.pdf`,
     previaVideo: `${base}/fumipos-video.jpg`, previaPresentacion: `${base}/presentacion-fumipos.jpg`,
     descripcion: "Rutas, técnicos, constancias y facturación para empresas de servicios.",
@@ -74,7 +74,7 @@ ${lista([
 ${cierre("FumiPOS", 30, "FactPOS y Prezcio")}`,
   },
   {
-    id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 30,
+    id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 15,
     video: `${base}/prezcio-promo.mp4`, presentacion: `${base}/presentacion-prezcio.pdf`,
     previaVideo: `${base}/prezcio-video.jpg`, previaPresentacion: `${base}/presentacion-prezcio.jpg`,
     descripcion: "Verificadores de precios para tiendas y supermercados.",

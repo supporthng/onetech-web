@@ -10,7 +10,7 @@ const GH = (repo: string, tag: string, archivo: string) => `https://github.com/s
 const FACTPOS = "https://factpos.app/licencias/descargar-instalador";
 
 /** Días de prueba gratis de cada sistema. */
-export const PRUEBA: Record<Producto["slug"], number> = { factpos: 15, fumipos: 30, prezcio: 30 };
+export const PRUEBA: Record<Producto["slug"], number> = { factpos: 15, fumipos: 15, prezcio: 15 };
 
 async function json<T>(url: string): Promise<T | null> {
   try {

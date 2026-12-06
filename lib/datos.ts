@@ -197,7 +197,7 @@ export const PRODUCTOS: Producto[] = [
     logo: "/productos/prezcio.svg",
     paleta: ["#0B1F33", "#1D4470", "#FFD23F", "#FFB81C"],
     titulo: "Verificadores de precios",
-    para: "Para tiendas y supermercados, por suscripción con 30 días de prueba.",
+    para: "Para tiendas y supermercados, por suscripción con 15 días de prueba.",
     funciones: [
       "El cliente escanea y ve el precio al instante en pantalla",
       "Funciona en tableta, teléfono o PC, aun sin internet",

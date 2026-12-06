@@ -6,6 +6,7 @@ import { Pantalla } from "@/components/Pantalla";
 import Precios from "@/components/Precios";
 import { ECF, PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
 import Contacto from "@/components/Contacto";
+import { BotonRegistro, PuertaDescargas } from "@/components/Registro";
 import { SITIO } from "@/lib/sitio";
 import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto } from "@/lib/datos";
 
@@ -29,6 +30,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
   const ventajas = VENTAJAS[p.slug];
   const grupos = await descargas(p.slug);
   const prueba = PRUEBA[p.slug];
+  const principal = grupos[0]?.items[0]?.url ?? null;
   const minimo = Math.min(...[p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => x != null));
   const ld = [
     {
@@ -57,7 +59,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
             <p className="lead">{p.para}</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
               <a href="#precios" className="btn" style={{ background: p.color, color: p.paleta[0] }}>Ver planes y precios</a>
-              <a href="#descargas" className="btn btn-borde">Descargar prueba gratis</a>
+              <BotonRegistro className="btn btn-borde">Descargar prueba gratis</BotonRegistro>
               {p.slug === "factpos" && <a href="https://factpos.app/demo" className="btn btn-borde" rel="noopener">Ver la demo ↗</a>}
               <a href="#contacto" className="btn btn-borde">Solicitar demostración</a>
             </div>
@@ -185,8 +187,9 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
         <div className="contenedor">
           <div className="cabeza-seccion">
             <div><p className="ceja">Descargas</p><h2 className="h2">Descárgalo y pruébalo {prueba} días gratis.</h2></div>
-            <p>Sin tarjeta. Instálalo, pide tu código de prueba y, cuando quieras seguir, compras tu plan en línea: todo lo configurado se queda.</p>
+            <p>Sin tarjeta. Registra tu empresa, descárgalo y, cuando quieras seguir, compras tu plan en línea: todo lo configurado se queda.</p>
           </div>
+          <PuertaDescargas marca={{ slug: p.slug, nombre: p.nombre, logo: p.logo, color: p.color, fondo: p.paleta[0], dias: prueba }} principal={principal}>
           <div className="descargas">
             {grupos.map((g) => (
               <div key={g.titulo} className="grupo-descarga">
@@ -209,6 +212,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
               </div>
             ))}
           </div>
+          </PuertaDescargas>
         </div>
       </section>
 

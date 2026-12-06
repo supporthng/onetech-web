@@ -23,7 +23,7 @@ export default function Terminos() {
       <h2>3. Activación, instalación y soporte</h2>
       <p>Después del pago te enviamos la activación de tu licencia. La instalación, la capacitación y el soporte se acuerdan según el plan y lo que se haya cotizado.</p>
 
-      <p><b>Prueba gratis:</b> FactPOS incluye 15 días de prueba; FumiPOS y Prezcio, 30 días. Si no contratas un plan al terminar, el sistema deja de operar o pasa a solo consulta.</p>
+      <p><b>Prueba gratis:</b> FactPOS, FumiPOS y Prezcio incluyen 15 días de prueba. Si no contratas un plan al terminar, el sistema deja de operar o pasa a solo consulta.</p>
 
       <h2>4. Uso sin internet y licencias vencidas</h2>
       <p>Los sistemas pueden seguir operando sin conexión. Si una suscripción vence o no se renueva, el sistema puede pasar a modo de solo consulta hasta que se regularice el pago.</p>

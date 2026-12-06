@@ -593,3 +593,41 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .tabla-embudo { width: 100%; font-size: 14px; border-collapse: collapse; }
 .tabla-embudo th, .tabla-embudo td { padding: 8px 10px; border-bottom: 1px solid #ffffff14; }
 .tabla-embudo th { font-weight: 600; color: #9fb0c8; font-size: 13px; }
+
+/* Ventana «Registra tu Empresa» (antes de descargar) */
+.registro-fondo { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(5, 8, 14, .72); backdrop-filter: blur(6px); overflow-y: auto; }
+.registro-caja { position: relative; width: min(460px, 100%); background: var(--tarjeta); border: 1px solid var(--borde); border-top: 4px solid var(--c); border-radius: 22px; padding: 28px 26px 20px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.registro-cerrar { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--texto-3); font-size: 26px; cursor: pointer; }
+.registro-cerrar:hover { background: var(--borde); color: var(--texto); }
+.registro-cabeza { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin-bottom: 18px; }
+.registro-cabeza img { border-radius: 14px; box-shadow: 0 8px 28px color-mix(in srgb, var(--c) 35%, transparent); }
+.registro-cabeza h2 { margin: 4px 0 0; font-family: var(--sora); font-weight: 800; font-size: 24px; }
+.registro-sello { padding: 5px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
+.registro-pasos { list-style: none; display: flex; justify-content: space-between; gap: 6px; margin: 0 0 18px; padding: 0; font-size: 12.5px; color: var(--texto-3); }
+.registro-pasos li { flex: 1; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 3px solid var(--borde); }
+.registro-pasos span { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--borde); font-weight: 700; font-size: 12px; }
+.registro-pasos .actual { color: var(--texto); border-color: var(--c); }
+.registro-pasos .actual span, .registro-pasos .hecho span { background: var(--c); color: #0b0f17; }
+.registro-pasos .hecho { border-color: color-mix(in srgb, var(--c) 50%, var(--borde)); }
+.registro-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 14px; }
+.registro-campo > span { font-weight: 600; color: var(--texto-2); }
+.registro-campo em { font-style: normal; color: var(--texto-3); font-weight: 400; }
+.registro-campo input, .registro-campo select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
+.registro-campo input:focus, .registro-campo select:focus { outline: 2px solid var(--c); outline-offset: 1px; }
+.registro-fila { display: flex; gap: 8px; }
+.registro-fila select { width: 104px; flex: none; }
+.registro-buscar { flex: none; width: 46px; height: 46px; border: 0; border-radius: 12px; background: var(--c); color: #0b0f17; display: grid; place-items: center; cursor: pointer; font-weight: 800; }
+.registro-campo small { font-size: 12.5px; color: var(--texto-3); }
+.registro-campo small.ok { color: #4ade80; font-weight: 600; }
+.registro-campo small.aviso { color: #fbbf24; }
+.registro-nota { margin: 0 0 8px; font-size: 12.5px; color: var(--texto-3); }
+.registro-nota a { color: var(--texto-2); }
+.registro-error { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(248, 113, 113, .12); color: #fca5a5; font-size: 14px; }
+.registro-acciones { display: flex; gap: 10px; }
+.registro-boton { flex: 1; justify-content: center; background: var(--c); color: #0b0f17; }
+.registro-pie { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--borde); text-align: center; font-size: 14px; color: var(--texto-3); }
+.registro-pie a { color: var(--c); font-weight: 700; }
+.registro-listo { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 6px 0 4px; }
+.registro-listo p { margin: 0; color: var(--texto-2); }
+.registro-listo .registro-boton { flex: none; margin-top: 6px; }
+.registro-ok { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); font-size: 28px; font-weight: 800; }
