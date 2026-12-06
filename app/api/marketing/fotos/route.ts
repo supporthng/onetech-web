@@ -1,6 +1,8 @@
 import { NextResponse, after } from "next/server";
 import { generateImage } from "ai";
+import sharp from "sharp";
 import { SECRETO, servidor } from "@/lib/marketing";
+import { FLYERS, flyer, fotoFlyer, type Flyer } from "@/lib/flyer";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -29,5 +31,18 @@ export async function POST() {
       return { id: f.id, ok: false };
     }
   })));
+  // Vistas pequeñas (para revisar desde la base): de cada foto lista y de cada flyer.
+  after(async () => {
+    const { data: sin } = await sb.rpc("mk_fotos_sin_mini", { p_secreto: SECRETO() });
+    for (const f of (sin ?? []) as { id: string; b64: string }[]) {
+      const mini = await sharp(Buffer.from(f.b64, "base64")).resize(360).jpeg({ quality: 55 }).toBuffer();
+      await sb.rpc("mk_foto_mini", { p_secreto: SECRETO(), p_id: f.id, p_mini: mini.toString("base64") });
+    }
+    for (const slug of Object.keys(FLYERS) as Flyer[]) {
+      const png = await flyer(slug, await fotoFlyer(slug));
+      const mini = await sharp(png).resize(540).jpeg({ quality: 60 }).toBuffer();
+      await sb.rpc("mk_foto_vista", { p_secreto: SECRETO(), p_nombre: `flyer-${slug}`, p_mini: mini.toString("base64") });
+    }
+  });
   return NextResponse.json({ en_cola: lista.length, modelo: MODELO });
 }
