@@ -24,6 +24,7 @@ export function conocimiento() {
     }
     if (p.extras?.length) l.push("Adicionales: " + p.extras.map((x) => `${x.nombre} ${rd(x.mensual)}/mes por ${x.unidad}`).join("; ") + ".");
     if (p.notaPrecios) l.push(`Nota de precios: ${p.notaPrecios}`);
+    if (p.slug === "facthome") l.push("La instalación de FactHome tiene un costo adicional (se cotiza). FactHome reemplaza a la antigua edición FactPOS Mueblería: los clientes que ya la tienen siguen igual.");
     if (p.slug === "factpos") l.push("La instalación de FactPOS tiene un costo adicional (se cotiza). El verificador de precios y la consulta de precios desde el celular vienen del plan Pro en adelante.");
     const faq = PREGUNTAS[p.slug] ?? [];
     if (faq.length) l.push("Preguntas frecuentes:", ...faq.map(([q, a]) => `P: ${q}\nR: ${a}`));

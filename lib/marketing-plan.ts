@@ -20,9 +20,9 @@ export const VALOR = "Contenido de valor = tips prácticos para dueños de negoc
 
 /** Qué tanto se habla de la empresa y qué tanto de los sistemas. */
 export const ENFOQUE: Record<string, string> = {
-  mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
+  mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FactHome, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
   marca: `ENFOQUE: todas son CONTENIDO DE VALOR de Onetech; los sistemas solo de pasada, si acaso. ${VALOR}`,
-  productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FumiPOS y Prezcio, repartidos.",
+  productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FactHome, FumiPOS y Prezcio, repartidos.",
 };
 
 export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };

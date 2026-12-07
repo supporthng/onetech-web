@@ -84,7 +84,7 @@ function niveles(mensual: number, unico: number, textos: [string, string, string
 }
 
 export type Producto = {
-  slug: "factpos" | "fumipos" | "prezcio";
+  slug: "factpos" | "facthome" | "fumipos" | "prezcio";
   nombre: string;
   color: string;
   /** Logo tomado del repositorio de cada sistema. */
@@ -125,7 +125,7 @@ export const PRODUCTOS: Producto[] = [
     logo: "/productos/factpos.svg",
     paleta: ["#0E1B26", "#2DD4BF", "#60A5FA", "#A3E635", "#FBBF24"],
     titulo: "Punto de venta y gestión",
-    para: "Para supermercados, colmados, licorerías y abarrotes, con ediciones para farmacias, mueblerías, bares y restaurantes, y autolavados.",
+    para: "Para supermercados, colmados, licorerías y abarrotes, con ediciones para farmacias, bares y restaurantes, y autolavados.",
     funciones: [
       "Cajas rápidas con ofertas, cupones, precios por cliente y ventas en pausa",
       "Facturación electrónica e-CF firmada en la sucursal, con padrón de la DGII",
@@ -140,7 +140,6 @@ export const PRODUCTOS: Producto[] = [
       items: [
         { edicion: "base", nombre: "FactPOS", texto: "La base: abarrotes, supermercados, colmados, licorerías y comercios parecidos." },
         { edicion: "farmacia", nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
-        { edicion: "muebleria", nombre: "FactPOS Mueblería", texto: "Venta a plazos, cobranza y entregas para mueblerías y tiendas de electrodomésticos." },
         { edicion: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
         { edicion: "auto-detailing", nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
       ],
@@ -149,7 +148,6 @@ export const PRODUCTOS: Producto[] = [
     ediciones: [
       { id: "base", nombre: "FactPOS", ...niveles(1790, 41900, NIVELES_FACTPOS) },
       { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2690, 59900, NIVELES_FACTPOS) },
-      { id: "muebleria", nombre: "FactPOS Mueblería", ...niveles(2390, 53900, NIVELES_FACTPOS) },
       { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2990, 65900, NIVELES_FACTPOS) },
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
     ],
@@ -157,6 +155,26 @@ export const PRODUCTOS: Producto[] = [
     incluyeTodos: ["Tu negocio desde el celular o la computadora: inventario, ventas y reportes", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
     precios: { mensual: 1790, anual: 1790 * MESES_ANUAL, unico: 41900 },
     planes: { mensual: null, anual: null },
+  },
+  {
+    slug: "facthome",
+    nombre: "FactHome",
+    color: "#E9A23B",
+    logo: "/productos/facthome.svg",
+    paleta: ["#231B16", "#E9A23B", "#B44D27", "#F7F0E6"],
+    titulo: "Ventas a plazos para mueblerías",
+    para: "Para mueblerías y tiendas de electrodomésticos: venta de contado y a plazos, cobranza y entregas.",
+    funciones: [
+      "Venta a plazos con planes de financiamiento por meses, quincenas o semanas",
+      "Cobranza con rutas, app del cobrador, mora y clientes atrasados",
+      "Entregas programadas con firma del cliente, números de serie y garantías",
+      "Facturación electrónica e-CF firmada en la tienda, con padrón de la DGII",
+      "Inventario por sucursal, almacén central, compras y traspasos",
+      "Sigue vendiendo sin internet y sincroniza con la administración central",
+    ],
+    dominio: "facthome.app",
+    incluyeTodos: ["Tu negocio desde el celular o la computadora", "Caja rápida con catálogo y fotos de productos", "Venta a plazos y planes de financiamiento", "Solicitud de crédito y contratos", "Cobranza, rutas de cobro y app del cobrador", "Entregas con firma, series y garantías", "Facturación electrónica e-CF ante la DGII", "Inventario por sucursal y almacén central", "Cotizaciones y apartados", "Sigue vendiendo sin internet", "Reportes por sucursal", "Actualizaciones y soporte"],
+    ...niveles(2390, 53900, NIVELES_FACTPOS),
   },
   {
     slug: "fumipos",

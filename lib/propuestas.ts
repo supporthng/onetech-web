@@ -71,7 +71,7 @@ ${lista([
   "Manejar su negocio desde donde esté: revise servicios, cobros y técnicos desde el celular o la computadora, todo en uno",
 ])}
 
-${cierre("FumiPOS", 30, "FactPOS y Prezcio")}`,
+${cierre("FumiPOS", 15, "FactPOS y Prezcio")}`,
   },
   {
     id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 15,
@@ -91,7 +91,7 @@ ${lista([
   "Controlar equipos y sucursales desde un solo panel, en el celular o la computadora",
 ])}
 
-${cierre("Prezcio", 30, "FactPOS y FumiPOS")}`,
+${cierre("Prezcio", 15, "FactPOS y FumiPOS")}`,
   },
 ];
 

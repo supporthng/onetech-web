@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Términos y condiciones" };
 export default function Terminos() {
   return (
     <Legal titulo="Términos y condiciones">
-      <p>Estos términos regulan el uso de onetechrd.com, la compra de licencias de los sistemas de Onessis Technology Group (Onetech) —FactPOS, FumiPOS y Prezcio— y las compras en la tienda de equipos. Al comprar, crear una cuenta o usar un sistema aceptas estos términos. Onetech es una empresa registrada en la República Dominicana.</p>
+      <p>Estos términos regulan el uso de onetechrd.com, la compra de licencias de los sistemas de Onessis Technology Group (Onetech) —FactPOS, FactHome, FumiPOS y Prezcio— y las compras en la tienda de equipos. Al comprar, crear una cuenta o usar un sistema aceptas estos términos. Onetech es una empresa registrada en la República Dominicana.</p>
 
       <h2>1. Licencias</h2>
       <p>Al pagar recibes una licencia de uso, no la propiedad del software. Cada licencia cubre la cantidad de sucursales que compraste. No puedes revender, copiar, ceder ni modificar el software sin autorización escrita de Onetech.</p>
@@ -23,7 +23,7 @@ export default function Terminos() {
       <h2>3. Activación, instalación y soporte</h2>
       <p>Después del pago te enviamos la activación de tu licencia. La instalación, la capacitación y el soporte se acuerdan según el plan y lo que se haya cotizado.</p>
 
-      <p><b>Prueba gratis:</b> FactPOS, FumiPOS y Prezcio incluyen 15 días de prueba. Si no contratas un plan al terminar, el sistema deja de operar o pasa a solo consulta.</p>
+      <p><b>Prueba gratis:</b> FactPOS, FactHome, FumiPOS y Prezcio incluyen 15 días de prueba. Si no contratas un plan al terminar, el sistema deja de operar o pasa a solo consulta.</p>
 
       <h2>4. Uso sin internet y licencias vencidas</h2>
       <p>Los sistemas pueden seguir operando sin conexión. Si una suscripción vence o no se renueva, el sistema puede pasar a modo de solo consulta hasta que se regularice el pago.</p>

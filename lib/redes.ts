@@ -22,7 +22,7 @@ export function firmaValida(cuerpo: string, firma: string | null) {
 type Cuenta = { negocio_id: string; nombre: string; page_id: string; ig_id: string | null; page_token: string; responder: boolean; responder_comentarios: boolean };
 type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string; meta?: Meta | null; campana?: string | null } | null;
 type Meta = "whatsapp" | "demo" | "propuesta";
-type Campana = { id: string; palabra: string; sistema: "factpos" | "fumipos" | "prezcio" | null; meta: Meta; nota: string };
+type Campana = { id: string; palabra: string; sistema: "factpos" | "facthome" | "fumipos" | "prezcio" | null; meta: Meta; nota: string };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** Deja constancia de lo que llega y de los errores, para poder revisar si algo falla (se borra a los 14 días). */

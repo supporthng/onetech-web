@@ -297,7 +297,7 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .linea-tiempo b { font-family: var(--sora); font-size: 18px; }
 .linea-tiempo p { margin: 0; color: var(--texto-3); font-size: 15px; }
 
-.productos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.productos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
 .producto { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 28px; border-radius: 24px; text-decoration: none; color: inherit; overflow: hidden;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, var(--tarjeta)), var(--tarjeta) 55%); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--borde));
   transition: transform .25s, box-shadow .25s; }

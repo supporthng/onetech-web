@@ -10,7 +10,7 @@ const GH = (repo: string, tag: string, archivo: string) => `https://github.com/s
 const FACTPOS = "https://factpos.app/licencias/descargar-instalador";
 
 /** Días de prueba gratis de cada sistema. */
-export const PRUEBA: Record<Producto["slug"], number> = { factpos: 15, fumipos: 15, prezcio: 15 };
+export const PRUEBA: Record<Producto["slug"], number> = { factpos: 15, facthome: 15, fumipos: 15, prezcio: 15 };
 
 async function json<T>(url: string): Promise<T | null> {
   try {
@@ -22,6 +22,23 @@ async function json<T>(url: string): Promise<T | null> {
 }
 
 export async function descargas(slug: Producto["slug"]): Promise<Grupo[]> {
+  if (slug === "facthome") {
+    const FH = "https://facthome.app/licencias/descargar-instalador";
+    return [
+      { titulo: "Para la tienda", texto: "Instálalo en la computadora principal: guarda los datos y también sirve como caja.", items: [
+        { titulo: "FactHome para Windows", detalle: "Instalador completo: servidor de la tienda, caja y administración.", plataforma: "Windows", url: FH },
+      ] },
+      { titulo: "Apps", texto: "Para el dueño, los vendedores, los cobradores y la tienda.", items: [
+        { titulo: "FactHome Admin", nota: "Android y Windows", detalle: "La administración en el celular o la PC: ventas, cobros e inventario de todas tus sucursales.", plataforma: "Android", url: GH("facthome", "admin-android", "FactHome-Admin.apk"),
+          opciones: [{ texto: "Android", url: GH("facthome", "admin-android", "FactHome-Admin.apk") }, { texto: "Windows", url: GH("facthome", "admin-windows", "Instalador_Admin_FactHome.exe") }] },
+        { titulo: "FactHome Cobrador", detalle: "La ruta de cobro del día, recibos y abonos en el celular del cobrador.", plataforma: "Android", url: GH("facthome", "cobrador-android", "FactHome-Cobrador.apk") },
+        { titulo: "FactHome Vendedor", nota: "Android y Windows", detalle: "El vendedor arma la venta o el plan de cuotas y la envía a la caja.", plataforma: "Android", url: GH("facthome", "vendedor-android", "FactHome-Vendedor.apk"),
+          opciones: [{ texto: "Android", url: GH("facthome", "vendedor-android", "FactHome-Vendedor.apk") }, { texto: "Windows", url: GH("facthome", "vendedor-windows", "Instalador_Vendedor_FactHome.exe") }] },
+        { titulo: "FactHome Verificador", nota: "Android y Windows", detalle: "Pantalla de consulta de precios y cuotas para la tienda.", plataforma: "Android", url: GH("facthome", "verificador-android", "FactHome-Verificador.apk"),
+          opciones: [{ texto: "Android", url: GH("facthome", "verificador-android", "FactHome-Verificador.apk") }, { texto: "Windows", url: GH("facthome", "verificador-windows", "Instalador_Verificador_FactHome.exe") }] },
+      ] },
+    ];
+  }
   if (slug === "factpos") {
     return [
       { titulo: "Para la tienda", texto: "Instálalo en la computadora principal: guarda los datos y también sirve como caja.", items: [
@@ -29,7 +46,6 @@ export async function descargas(slug: Producto["slug"]): Promise<Grupo[]> {
           opciones: [
             { texto: "Estándar", url: FACTPOS },
             { texto: "Farmacia", url: `${FACTPOS}?edicion=farmacia` },
-            { texto: "Mueblería", url: `${FACTPOS}?edicion=muebleria` },
             { texto: "Bar y Restaurante", url: `${FACTPOS}?edicion=bar-restaurante` },
             { texto: "Auto Detailing", url: `${FACTPOS}?edicion=auto-detailing` },
           ] },
@@ -88,6 +104,14 @@ export const PREGUNTAS: Record<Producto["slug"], [string, string][]> = {
     ["¿Mis datos están seguros?", "Cada usuario tiene sus permisos, las acciones delicadas piden el PIN de un supervisor, hay verificación en 2 pasos y los respaldos van cifrados."],
     ["¿Sirve para un restaurante, un bar o una discoteca?", "Sí, con la edición Bar y Restaurante: cuentas por mesa con división de cuenta, comandas a la barra y la cocina, propina legal, botellas y tragos, entradas con aforo y control de cortesías."],
     ["¿Pueden vender mis vendedores desde su celular o su PC?", "Sí. Con FactPOS Vendedor (Windows y Android) cada vendedor arma la venta con los precios del cliente y la envía a la caja, donde se cobra y se emite el comprobante."],
+  ],
+  facthome: [
+    ["¿Qué planes de financiamiento puedo dar?", "Los que tú definas: por meses, quincenas o semanas, con inicial, interés y cargos. El sistema arma la tabla de cuotas, imprime el contrato y lleva cada pago."],
+    ["¿Cómo cobro las cuotas?", "En la caja, en la oficina o en la calle: cada cobrador tiene su ruta en la app FactHome Cobrador, registra el abono y entrega el recibo. Ves la mora y los clientes atrasados al día."],
+    ["¿Maneja las entregas?", "Sí. Programas la entrega, el cliente firma al recibir y quedan los números de serie y la garantía de cada artículo."],
+    ["¿Funciona si se cae el internet?", "Sí. Cada tienda trabaja con su propio servidor, así que las cajas siguen vendiendo y se sincroniza cuando vuelve la conexión."],
+    ["¿Factura con la DGII?", "Sí: e-CF firmado en la tienda, notas de crédito y el padrón de la DGII para completar el nombre del cliente con su RNC o cédula."],
+    ["Uso FactPOS Mueblería, ¿qué pasa conmigo?", "Sigues igual: tu sistema y tu licencia se mantienen. FactHome es la versión que ahora damos a las mueblerías nuevas."],
   ],
   fumipos: [
     ["¿Sirve solo para fumigación?", "No. También para mantenimiento de equipos, limpieza, instalaciones, servicio a vehículos, talleres y cualquier negocio que envía técnicos al cliente."],

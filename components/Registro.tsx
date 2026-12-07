@@ -2,14 +2,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { medir } from "@/lib/medir";
 
-type Marca = { slug: "factpos" | "fumipos" | "prezcio"; nombre: string; logo: string; color: string; fondo: string; dias: number };
+type Marca = { slug: "factpos" | "facthome" | "fumipos" | "prezcio"; nombre: string; logo: string; color: string; fondo: string; dias: number };
 
 const GIROS: Record<Marca["slug"], { giros: string[]; unidad: string; pregunta: string }> = {
   factpos: { giros: ["Colmado o minimarket", "Supermercado", "Licorería", "Farmacia", "Ferretería", "Mueblería", "Bar o restaurante", "Auto detailing", "Otro"], unidad: "cajas", pregunta: "¿Cuántas cajas?" },
+  facthome: { giros: ["Mueblería", "Electrodomésticos", "Mueblería y electrodomésticos", "Colchones y decoración", "Otro"], unidad: "sucursales", pregunta: "¿Cuántas sucursales?" },
   fumipos: { giros: ["Fumigación", "Mantenimiento de equipos", "Limpieza", "Instalaciones", "Taller o servicio a vehículos", "Otro"], unidad: "técnicos", pregunta: "¿Cuántos técnicos?" },
   prezcio: { giros: ["Supermercado", "Farmacia", "Ferretería", "Tienda o almacén", "Otro"], unidad: "verificadores", pregunta: "¿Cuántos verificadores?" },
 };
-const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", fumipos: "https://fumipos.app/login", prezcio: "https://prezcio.app/entrar" };
+const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", facthome: "https://facthome.app", fumipos: "https://fumipos.app/login", prezcio: "https://prezcio.app/entrar" };
 const CLAVE = (s: string) => `onetech-registro-${s}`;
 const registrado = (s: string) => { try { return !!localStorage.getItem(CLAVE(s)); } catch { return false; } };
 
@@ -146,6 +147,7 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
           <div className="registro-listo">
             <div className="registro-ok">✓</div>
             <b>¡Listo, {contacto.split(" ")[0]}!</b>
+            {marca.slug === "facthome" && <p>Tu descarga empieza ahora. Al abrir FactHome por primera vez arranca tu prueba de {marca.dias} días.</p>}
             {marca.slug === "factpos" && <p>Tu descarga empieza ahora. Al abrir FactPOS por primera vez arranca tu prueba de {marca.dias} días.</p>}
             {marca.slug === "fumipos" && <p>Tu descarga empieza ahora. Te enviamos por WhatsApp tu código de prueba de {marca.dias} días.</p>}
             {marca.slug === "prezcio" && <>

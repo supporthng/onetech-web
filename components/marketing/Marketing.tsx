@@ -508,7 +508,7 @@ function Campanas({ n }: { n: Negocio }) {
       {lista.map((k) => (
         <div key={k.id} className="tarjeta" style={{ padding: "10px 14px", gap: 8, flexDirection: "row", alignItems: "center", flexWrap: "wrap", opacity: k.activa ? 1 : 0.55 }}>
           <b style={{ minWidth: 90, letterSpacing: 1 }}>{k.palabra}</b>
-          <small className="suave" style={{ minWidth: 80 }}>{k.sistema ? ({ factpos: "FactPOS", fumipos: "FumiPOS", prezcio: "Prezcio" } as Record<string, string>)[k.sistema] : "Pregunta cuál"}</small>
+          <small className="suave" style={{ minWidth: 80 }}>{k.sistema ? ({ factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" } as Record<string, string>)[k.sistema] : "Pregunta cuál"}</small>
           <select value={k.meta} onChange={(e) => cambiar(k.id, { meta: e.target.value })} aria-label="Meta">{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           <small className="suave" style={{ flex: 1 }}>{k.usos} {k.usos === 1 ? "vez" : "veces"}</small>
           <button className="enlace" onClick={() => cambiar(k.id, { activa: !k.activa })}>{k.activa ? "Pausar" : "Activar"}</button>
@@ -517,7 +517,7 @@ function Campanas({ n }: { n: Negocio }) {
       ))}
       <div className="fila-edit" style={{ flexWrap: "wrap" }}>
         <input aria-label="Palabra" placeholder="Palabra (ej. DEMO)" value={nueva.palabra} onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} style={{ maxWidth: 160 }} />
-        <select aria-label="Sistema" value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}><option value="factpos">FactPOS</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option><option value="">Preguntar cuál</option></select>
+        <select aria-label="Sistema" value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}><option value="factpos">FactPOS</option><option value="facthome">FactHome</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option><option value="">Preguntar cuál</option></select>
         <select aria-label="Meta" value={nueva.meta} onChange={(e) => setNueva({ ...nueva, meta: e.target.value })}>{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
         <button className="btn btn-borde" onClick={agregar}>Agregar campaña</button>
       </div>

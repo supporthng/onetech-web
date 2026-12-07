@@ -267,7 +267,8 @@ const PLATAFORMA = {
 };
 
 const VENTAJAS: Record<Producto["slug"], [string, string][]> = {
-  factpos: [["e-CF", "Facturación electrónica DGII"], ["Sin internet", "Cada caja sigue vendiendo"], ["Multisucursal", "Todo desde una administración"], ["5 ediciones", "Para tu tipo de negocio"]],
+  factpos: [["e-CF", "Facturación electrónica DGII"], ["Sin internet", "Cada caja sigue vendiendo"], ["Multisucursal", "Todo desde una administración"], ["4 ediciones", "Para tu tipo de negocio"]],
+  facthome: [["A plazos", "Meses, quincenas o semanas"], ["Cobranza", "Rutas y app del cobrador"], ["Entregas", "Con firma, series y garantía"], ["e-CF", "Facturación electrónica DGII"]],
   fumipos: [["En ruta", "Agenda y rutas por técnico"], ["Sin internet", "App del técnico offline"], ["e-CF", "Facturación electrónica DGII"], ["7 tipos", "De negocios de servicios"]],
   prezcio: [["Al instante", "Precios desde tu sistema o Excel"], ["Sin internet", "El verificador sigue mostrando"], ["Ofertas", "En pantalla, por día y hora"], ["QR", "Consulta desde el celular"]],
 };
@@ -294,6 +295,7 @@ const CARGA = {
 
 const ICONOS: Record<Producto["slug"], React.ReactNode[]> = {
   factpos: [I.caja, I.factura, I.inventario, I.dinero, I.nube],
+  facthome: [I.dinero, I.ruta, I.inventario, I.factura, I.caja, I.nube],
   fumipos: [I.ruta, I.telefono, I.factura, I.herramienta, I.grafica],
   prezcio: [I.escaner, I.nube, I.etiqueta, I.grafica, I.qr, I.telefono],
 };

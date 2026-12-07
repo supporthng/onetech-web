@@ -113,7 +113,7 @@ function Editor({ p, cats, cerrar }: { p: Partial<Producto>; cats: Categoria[]; 
         <label className="campo-form">Existencia<input type="number" min={0} step="1" value={f.existencia ?? 0} onChange={(e) => set("existencia", Number(e.target.value))} /></label>
         <label className="campo-form">Sistema que trae instalado
           <select value={f.sistema ?? ""} onChange={(e) => set("sistema", e.target.value || null)}>
-            <option value="">Ninguno</option><option value="factpos">FactPOS</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option>
+            <option value="">Ninguno</option><option value="factpos">FactPOS</option><option value="facthome">FactHome</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option>
           </select></label>
         <label className="campo-form" style={{ flexBasis: "100%" }}>Resumen (una línea)<input value={f.resumen ?? ""} onChange={(e) => set("resumen", e.target.value)} maxLength={180} /></label>
         <label className="campo-form" style={{ flexBasis: "100%" }}>Descripción<textarea rows={4} value={f.descripcion ?? ""} onChange={(e) => set("descripcion", e.target.value)} /></label>

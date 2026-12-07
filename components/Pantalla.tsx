@@ -6,14 +6,28 @@ export function Pantalla({ p }: { p: Producto }) {
   return (
     <div className="pantalla" style={{ ["--c" as string]: p.color, ["--c1" as string]: c1, ["--c2" as string]: c2 ?? c1, ["--fondo" as string]: fondo }} aria-hidden="true">
       <div className="ventana">
-        <div className="barra"><i /><i /><i /><span>{p.slug === "factpos" ? "FactPOS · Caja 1" : p.slug === "fumipos" ? "FumiPOS · Agenda de hoy" : "Prezcio · Verificador"}</span></div>
+        <div className="barra"><i /><i /><i /><span>{p.slug === "factpos" ? "FactPOS · Caja 1" : p.slug === "facthome" ? "FactHome · Plan de cuotas" : p.slug === "fumipos" ? "FumiPOS · Agenda de hoy" : "Prezcio · Verificador"}</span></div>
         {p.slug === "factpos" && <Caja />}
+        {p.slug === "facthome" && <Cuotas />}
         {p.slug === "fumipos" && <Agenda c={[c1, c2 ?? c1, c3 ?? c1]} />}
         {p.slug === "prezcio" && <Verificador />}
       </div>
       {p.slug === "factpos" && <><span className="globo g1"><b>●</b> e-CF aceptado por la DGII</span><span className="globo g2">Sin internet · sigue vendiendo</span></>}
+      {p.slug === "facthome" && <><span className="globo g1"><b>●</b> Cuota cobrada en ruta</span><span className="globo g2">Entrega firmada por el cliente</span></>}
       {p.slug === "fumipos" && <><span className="globo g1"><b>●</b> Constancia enviada al cliente</span><span className="globo g2">3 técnicos en ruta</span></>}
       {p.slug === "prezcio" && <><span className="globo g1"><b>●</b> Precios al día con tu sistema</span><span className="globo g2">Oferta 2 x 1 en pantalla</span></>}
+    </div>
+  );
+}
+
+function Cuotas() {
+  const filas: [string, string, string][] = [["Juego de comedor Roma", "1", "38,500.00"], ["Nevera 14 pies", "1", "41,900.00"], ["Inicial", "", "−12,000.00"]];
+  return (
+    <div className="cuerpo">
+      {filas.map(([n, q, v]) => <div key={n} className="linea"><span>{n}</span><span className="suave">{q && `× ${q}`}</span><b>RD$ {v}</b></div>)}
+      <div className="linea suave"><span>Plan 12 meses</span><span /><span>12 cuotas</span></div>
+      <div className="total"><span>Cuota mensual</span><b>RD$ 6,610.00</b></div>
+      <div className="botones"><span>Contrato</span><span>Entrega</span><span className="cobrar">Facturar</span></div>
     </div>
   );
 }
