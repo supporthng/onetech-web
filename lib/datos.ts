@@ -162,7 +162,7 @@ export const PRODUCTOS: Producto[] = [
     color: "#E9A23B",
     logo: "/productos/facthome.svg",
     paleta: ["#231B16", "#E9A23B", "#B44D27", "#F7F0E6"],
-    titulo: "Gestión para tiendas de muebles, electrodomésticos y por departamento",
+    titulo: "Gestión para tiendas de muebles y por departamento",
     para: "Ventas de contado y a crédito, cobranza, entregas e inventario para mueblerías, tiendas de electrodomésticos y tiendas por departamento.",
     funciones: [
       "Venta a plazos con planes de financiamiento por meses, quincenas o semanas",
