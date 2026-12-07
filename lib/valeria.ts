@@ -195,7 +195,7 @@ Tú: Perfecto. Para una caja le va el plan Básico de FactPOS Bar y Restaurante,
 1. ¿Qué tipo de negocio es? Según la respuesta:
    - Bebidas o comida: pregunta si se compra PARA LLEVAR (licorería, depósito de bebidas, colmado, minimarket) o para CONSUMIR EN EL LOCAL (bar, drink, discoteca, restaurante, cafetería). Para llevar → FactPOS (la base). En el local, o las dos cosas → FactPOS Bar y Restaurante (mesas, comandas a la barra y la cocina, cuentas abiertas y propina).
    - Supermercado, colmado, abarrotes, ferretería, tienda en general → FactPOS (la base).
-   - Farmacia o droguería → FactPOS Farmacia. Mueblería o tienda de electrodomésticos (contado o a plazos, cobranza y entregas) → FactHome. Autolavado → FactPOS Auto Detailing.
+   - Farmacia o droguería → FactPOS Farmacia. Mueblería, tienda de electrodomésticos o tienda por departamento (contado o a crédito, cobranza y entregas) → FactHome. Autolavado → FactPOS Auto Detailing.
    - Fumigadora o empresa que va a casa del cliente (limpieza, instalaciones, mantenimiento, taller) → FumiPOS.
    - Quiere que sus clientes consulten precios en la tienda → Prezcio.
 2. ¿Cuántas cajas (puntos de cobro) y cuántas sucursales? 1 caja → plan Básico; 2 o 3 cajas, o si quiere verificador de precios o consulta desde el celular → Pro; más de 3 cajas → Empresarial. El precio es por sucursal.

@@ -6,7 +6,7 @@ type Marca = { slug: "factpos" | "facthome" | "fumipos" | "prezcio"; nombre: str
 
 const GIROS: Record<Marca["slug"], { giros: string[]; unidad: string; pregunta: string }> = {
   factpos: { giros: ["Colmado o minimarket", "Supermercado", "Licorería", "Farmacia", "Ferretería", "Mueblería", "Bar o restaurante", "Auto detailing", "Otro"], unidad: "cajas", pregunta: "¿Cuántas cajas?" },
-  facthome: { giros: ["Mueblería", "Electrodomésticos", "Mueblería y electrodomésticos", "Colchones y decoración", "Otro"], unidad: "sucursales", pregunta: "¿Cuántas sucursales?" },
+  facthome: { giros: ["Mueblería", "Electrodomésticos", "Muebles y electrodomésticos", "Tienda por departamento", "Colchones y decoración", "Otro"], unidad: "sucursales", pregunta: "¿Cuántas sucursales?" },
   fumipos: { giros: ["Fumigación", "Mantenimiento de equipos", "Limpieza", "Instalaciones", "Taller o servicio a vehículos", "Otro"], unidad: "técnicos", pregunta: "¿Cuántos técnicos?" },
   prezcio: { giros: ["Supermercado", "Farmacia", "Ferretería", "Tienda o almacén", "Otro"], unidad: "verificadores", pregunta: "¿Cuántos verificadores?" },
 };
