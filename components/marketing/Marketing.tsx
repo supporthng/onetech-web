@@ -143,7 +143,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {negocio && vista === "calendario" && <Calendario key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "campanas" && <PlanCampana key={negocio.id} negocio={negocio} />}
-      {negocio && vista === "carrusel" && <Carruseles key={negocio.id} />}
+      {negocio && vista === "carrusel" && <Carruseles key={negocio.id} negocio={negocio} />}
       {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
       {negocio && vista === "analiticas" && <Analiticas key={negocio.id} negocio={negocio} />}
@@ -690,7 +690,12 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
 
 
 /** Recursos ya generados, sin duplicar archivos ni modificar publicaciones existentes. */
+type ColeccionCarrusel={id:string;producto:string;laminas:string[];imagenes:string[];fecha:string};
 function Biblioteca({ negocio }: { negocio: Negocio }) {
+  const [colecciones,setColecciones]=useState<ColeccionCarrusel[]>([]);
+  const [errorColecciones,setErrorColecciones]=useState("");
+  const cargarColecciones=useCallback(async()=>{try{const r=await api<{colecciones:ColeccionCarrusel[]}>("/api/marketing/carrusel",{accion:"listar",negocio:negocio.id});setColecciones(r.colecciones);setErrorColecciones("");}catch(e){setErrorColecciones((e as Error).message);}},[negocio.id]);
+  useEffect(()=>{void cargarColecciones();},[cargarColecciones]);
   const [lista, setLista] = useState<Pub[]>([]);
   const [busqueda, setBusqueda] = useState("");
   const [formato, setFormato] = useState("todos");
@@ -727,6 +732,7 @@ function Biblioteca({ negocio }: { negocio: Negocio }) {
   }
   return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
     <b>Biblioteca multimedia</b>
+    <div className="tarjeta" style={{padding:12,gap:10}}><b>Carruseles guardados</b><button type="button" className="btn btn-borde" onClick={()=>void cargarColecciones()}>Actualizar carruseles</button>{errorColecciones&&<p role="alert">{errorColecciones}</p>}{colecciones.length===0&&!errorColecciones&&<small className="suave">No hay carruseles guardados.</small>}{colecciones.filter(c=>(c.producto+" "+c.laminas.join(" ")).toLowerCase().includes(busqueda.toLowerCase())).map(c=><article key={c.id} className="tarjeta" style={{padding:12,gap:8}}><b>{c.producto} · {c.imagenes.length} láminas</b><small>{dia(c.fecha)}</small><div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6}}>{c.imagenes.map((url,i)=><a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={c.laminas[i]} loading="lazy" style={{width:"100%"}}/></a>)}</div><button type="button" className="btn btn-borde" onClick={()=>void descargarCarrusel(c.imagenes,c.producto).catch(e=>setErrorColecciones(e.message))}>Descargar ZIP</button></article>)}</div>
     <p className="suave">Recursos de las últimas 300 publicaciones del negocio. Reutiliza imágenes sin volver a generarlas.</p>
     <div className="fila-edit">
       <input aria-label="Buscar recursos" placeholder="Buscar por producto, tema o escena" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
@@ -777,7 +783,9 @@ async function descargarCarrusel(urls: string[], producto: string) {
   const enlace = document.createElement("a"); enlace.href=url; enlace.download=producto+"-carrusel.zip"; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 
-function Carruseles() {
+function Carruseles({negocio}:{negocio:Negocio}) {
+  const [grupo,setGrupo]=useState("");
+  const [guardando,setGuardando]=useState(false);
   const [modo,setModo]=useState("tarjeta");
   const [progreso,setProgreso]=useState(0);
   const [producto, setProducto] = useState("FactPOS");
@@ -789,16 +797,17 @@ function Carruseles() {
   const cambiar = (l: string[]) => { setLaminas(l); setImagenes([]); };
   async function generar() {
     setOcupado(true); setAviso(""); setImagenes([]);
+    const grupoNuevo=crypto.randomUUID(); setGrupo(grupoNuevo);
     try {
       if(modo==="foto") {
         setProgreso(0);
         const hechas:string[]=[];
         for(let indice=0;indice<laminas.length;indice++) {
-          const r=await api<{imagenes:string[]}>("/api/marketing/carrusel",{producto,laminas,modo,indice});
+          const r=await api<{imagenes:string[]}>("/api/marketing/carrusel",{producto,laminas,modo,indice,negocio:negocio.id,grupo:grupoNuevo});
           hechas.push(r.imagenes[0]); setImagenes([...hechas]); setProgreso(indice+1);
         }
       } else {
-        const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas });
+        const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas, negocio:negocio.id, grupo:grupoNuevo });
         setImagenes(r.imagenes);
       }
     } catch (e) { setAviso((e as Error).message); }
@@ -818,6 +827,7 @@ function Carruseles() {
     <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=(modo==="foto"?3:6)} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
     <button className="btn btn-azul" disabled={ocupado || (modo==="foto" && laminas.length!==3) || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?(modo==="foto"? "Generando "+progreso+"/3…":"Generando…"):"Generar carrusel"}</button></div>
     {aviso && <p role="status">{aviso}</p>}
+    {imagenes.length===laminas.length && <button type="button" className="btn btn-borde" disabled={ocupado||guardando} onClick={async()=>{setGuardando(true);try{await api("/api/marketing/carrusel",{accion:"guardar",negocio:negocio.id,grupo,producto,laminas});setAviso("Carrusel guardado en Biblioteca.");}catch(e){setAviso((e as Error).message);}finally{setGuardando(false);}}}>{guardando?"Guardando…":"Guardar carrusel en biblioteca"}</button>}
     {imagenes.length===laminas.length && <button type="button" className="btn btn-azul" disabled={ocupado||descargando} onClick={async()=>{setDescargando(true);setAviso("");try{await descargarCarrusel(imagenes,producto);}catch(e){setAviso(e instanceof Error?e.message:String(e));}finally{setDescargando(false);}}}>{descargando?"Preparando ZIP…":"Descargar carrusel completo (ZIP)"}</button>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
       {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><small className="suave">Lámina {i+1} de {laminas.length}</small><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
