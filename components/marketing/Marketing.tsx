@@ -747,12 +747,43 @@ function Biblioteca({ negocio }: { negocio: Negocio }) {
 }
 
 
+/** ZIP sin compresión: las imágenes PNG ya están comprimidas. */
+async function descargarCarrusel(urls: string[], producto: string) {
+  const partes: BlobPart[] = [], central: BlobPart[] = [];
+  let offset = 0, tamCentral = 0;
+  const crc32 = (bytes: Uint8Array) => {
+    let crc = 0xffffffff;
+    for (const b of bytes) { crc ^= b; for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0); }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+  for (let i=0;i<urls.length;i++) {
+    const respuesta = await fetch(urls[i]);
+    if (!respuesta.ok) throw new Error("No se pudo leer la lámina "+(i+1));
+    const datos = new Uint8Array(await respuesta.arrayBuffer());
+    const nombre = new TextEncoder().encode(producto+"-"+String(i+1).padStart(2,"0")+".png");
+    const crc = crc32(datos);
+    const local = new ArrayBuffer(30), l = new DataView(local);
+    l.setUint32(0,0x04034b50,true); l.setUint16(4,20,true); l.setUint16(12,33,true);
+    l.setUint32(14,crc,true); l.setUint32(18,datos.length,true); l.setUint32(22,datos.length,true); l.setUint16(26,nombre.length,true);
+    partes.push(local,nombre.buffer,datos.buffer);
+    const cab = new ArrayBuffer(46), c = new DataView(cab);
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(14,33,true);
+    c.setUint32(16,crc,true); c.setUint32(20,datos.length,true); c.setUint32(24,datos.length,true); c.setUint16(28,nombre.length,true); c.setUint32(42,offset,true);
+    central.push(cab,nombre.buffer); tamCentral += 46+nombre.length; offset += 30+nombre.length+datos.length;
+  }
+  const fin = new ArrayBuffer(22), f = new DataView(fin);
+  f.setUint32(0,0x06054b50,true); f.setUint16(8,urls.length,true); f.setUint16(10,urls.length,true); f.setUint32(12,tamCentral,true); f.setUint32(16,offset,true);
+  const url = URL.createObjectURL(new Blob([...partes,...central,fin],{type:"application/zip"}));
+  const enlace = document.createElement("a"); enlace.href=url; enlace.download=producto+"-carrusel.zip"; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
 function Carruseles() {
   const [modo,setModo]=useState("tarjeta");
   const [progreso,setProgreso]=useState(0);
   const [producto, setProducto] = useState("FactPOS");
   const [laminas, setLaminas] = useState(["", "", "Solicita una demostración"]);
   const [imagenes, setImagenes] = useState<string[]>([]);
+  const [descargando,setDescargando]=useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
   const cambiar = (l: string[]) => { setLaminas(l); setImagenes([]); };
@@ -787,8 +818,9 @@ function Carruseles() {
     <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=(modo==="foto"?3:6)} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
     <button className="btn btn-azul" disabled={ocupado || (modo==="foto" && laminas.length!==3) || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?(modo==="foto"? "Generando "+progreso+"/3…":"Generando…"):"Generar carrusel"}</button></div>
     {aviso && <p role="status">{aviso}</p>}
+    {imagenes.length===laminas.length && <button type="button" className="btn btn-azul" disabled={ocupado||descargando} onClick={async()=>{setDescargando(true);setAviso("");try{await descargarCarrusel(imagenes,producto);}catch(e){setAviso(e instanceof Error?e.message:String(e));}finally{setDescargando(false);}}}>{descargando?"Preparando ZIP…":"Descargar carrusel completo (ZIP)"}</button>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
-      {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
+      {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><small className="suave">Lámina {i+1} de {laminas.length}</small><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
     </div>
   </div>;
 }
