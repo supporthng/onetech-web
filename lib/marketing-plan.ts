@@ -79,13 +79,15 @@ ${o.horas ? `MEJORES HORAS SEGÚN LOS RESULTADOS: ${o.horas}. Programa la mayor�
 ${o.aprendido ? `LO QUE APRENDIMOS DE LAS ÚLTIMAS SEMANAS (haz más de lo que funcionó, con temas nuevos; evita lo que no funcionó):\n${o.aprendido}` : ""}
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
-${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
+${o.duracion ? "ENFOQUE: exclusivamente el producto y objetivo de la campaña; no repartir entre sistemas." : ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
 REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
 HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (preferir 08:00, 12:30 o 18:00 cuando no coincidan con el feed); van en Facebook e Instagram.`
   });
   const base = new Date(`${desde}T00:00:00-04:00`);
+  const esperados = { feed: n, historia: nh, reel: nr };
+  if (Object.entries(esperados).some(([formato, total]) => r.output.publicaciones.filter(x => x.formato === formato).length !== total)) throw new Error("El plan no contiene las cantidades solicitadas. Intenta nuevamente.");
   const filas = r.output.publicaciones.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + Math.min(x.dia, dias - 1) * 86400000 + (h <= 23 && m <= 59 ? h * 60 + m : 720) * 60000);
