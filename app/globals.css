@@ -681,7 +681,7 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .cot-total span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
 .cot-total b { font-family: var(--sora), Sora, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.02em; }
 .cot-pie { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: end; }
-.cot-cond { font-size: 11px; color: #3a3a3a; line-height: 1.55; white-space: pre-line; }
+.cot-cond { font-size: 11px; color: #3a3a3a; line-height: 1.55; }
 .cot-cond b { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; color: #161616; margin-bottom: 4px; }
 .cot-firmas { display: flex; flex-direction: column; gap: 28px; }
 .cot-firmas div { border-top: 1px solid #8a8a8a; padding-top: 6px; font-size: 11px; color: #3a3a3a; }
@@ -701,3 +701,6 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .ciclo-paso b { font-size: 15px; }
 .ciclo-paso small { color: var(--texto-2); font-size: 13px; line-height: 1.35; }
 .ciclo-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #3b82f6; color: #fff; font-size: 12px; font-weight: 700; }
+.cot-detalle { font-size: 10.5px; color: #555; margin-top: 4px; line-height: 1.45; white-space: pre-line; }
+.cot-cond ul { margin: 0; padding-left: 16px; }
+.linea-cot textarea { min-height: 44px; border: 1px solid #2a3345; background: #0b0f17; color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; resize: vertical; }

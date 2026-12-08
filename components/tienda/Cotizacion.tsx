@@ -10,7 +10,7 @@ import Acceso from "./Acceso";
 import { avisarPedido } from "./PayPalPedido";
 import { medir } from "@/lib/medir";
 
-type Q = { id: string; numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number }[]; total: number; vence: string; estado: string; nota: string | null; creado: string; pedido: { id: string; clave: string } | null };
+type Q = { id: string; numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number; detalle?: string }[]; total: number; vence: string; estado: string; nota: string | null; creado: string; pedido: { id: string; clave: string } | null };
 type Metodo = "paypal" | "transferencia" | "contra_entrega";
 const CLIENT_ID = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
 const fecha = (s: string) => new Date(s.length === 10 ? s + "T12:00:00" : s).toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
@@ -71,7 +71,7 @@ export default function Cotizacion() {
       </div>
       <div className="tarjeta" style={{ padding: 22, gap: 10 }}>
         {c.items.map((i, k) => (
-          <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{i.cantidad} × {i.nombre} <span className="suave">({rd(i.precio)})</span></span><span>{rd(i.precio * i.cantidad)}</span></div>
+          <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>{i.cantidad} × {i.nombre} <span className="suave">({rd(i.precio)})</span>{i.detalle && <small className="suave" style={{ display: "block", whiteSpace: "pre-line" }}>{i.detalle}</small>}</span><span>{rd(i.precio * i.cantidad)}</span></div>
         ))}
         <div style={{ display: "flex", justifyContent: "space-between", borderTop: "1px solid var(--borde)", paddingTop: 10, fontSize: 18 }}><b>Total con ITBIS</b><b>{rd(c.total)}</b></div>
         {c.nota && <p className="suave" style={{ margin: 0, whiteSpace: "pre-line" }}>{c.nota}</p>}

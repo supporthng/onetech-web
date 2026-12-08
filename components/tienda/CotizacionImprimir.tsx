@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/sesion";
 
-type Q = { numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number }[]; total: number; vence: string; nota: string | null; creado: string };
+type Q = { numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number; detalle?: string }[]; total: number; vence: string; nota: string | null; creado: string };
 const fecha = (s: string) => new Date(s.length === 10 ? s + "T12:00:00" : s).toLocaleDateString("es-DO", { day: "numeric", month: "short", year: "numeric" });
 const n2 = (v: number) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -53,7 +53,7 @@ export default function CotizacionImprimir() {
           <thead><tr><th>Descripción</th><th>Cant.</th><th>Precio RD$</th><th>Total RD$</th></tr></thead>
           <tbody>
             {c.items.map((i, k) => (
-              <tr key={k}><td>{i.nombre}</td><td>{i.cantidad}</td><td>{n2(i.precio)}</td><td><b>{n2(i.precio * i.cantidad)}</b></td></tr>
+              <tr key={k}><td>{i.nombre}{i.detalle && <div className="cot-detalle">{i.detalle}</div>}</td><td>{i.cantidad}</td><td>{n2(i.precio)}</td><td><b>{n2(i.precio * i.cantidad)}</b></td></tr>
             ))}
           </tbody>
         </table>
@@ -61,7 +61,7 @@ export default function CotizacionImprimir() {
         <div className="cot-total"><div><span>Total RD$</span><b>{n2(c.total)}</b></div></div>
 
         <div className="cot-pie">
-          {c.nota ? <div className="cot-cond"><b>Condiciones</b>{c.nota}</div> : <div />}
+          {c.nota ? <div className="cot-cond"><b>Condiciones</b><ul>{c.nota.split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x, k) => <li key={k}>{x}</li>)}</ul></div> : <div />}
           <div className="cot-firmas"><div>Onetech · Onessis De Leon</div><div>Aceptado por el cliente · Fecha</div></div>
         </div>
         <footer className="cot-final"><span>Onessis Technology Group · onetechrd.com</span><span>Ingeniería para negocios que crecen</span></footer>

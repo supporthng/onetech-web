@@ -1,4 +1,4 @@
-export type Item = { producto_id?: string | null; nombre: string; precio: number; cantidad: number };
+export type Item = { producto_id?: string | null; nombre: string; precio: number; cantidad: number; detalle?: string };
 export type Pedido = {
   id: string; numero: number; clave: string; cliente_id: string | null;
   cliente: Record<string, string> & { comprobante?: boolean };

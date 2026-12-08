@@ -56,7 +56,7 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
 
   async function guardar(): Promise<Cot | null> {
     if (!f.cliente?.nombre?.trim()) { setAviso("Escribe el nombre del cliente."); return null; }
-    const lineas = items.filter((i) => i.nombre.trim() && i.cantidad > 0).map((i) => ({ ...i, nombre: i.nombre.trim(), precio: Number(i.precio) || 0, cantidad: Math.max(1, Math.floor(Number(i.cantidad))) }));
+    const lineas = items.filter((i) => i.nombre.trim() && i.cantidad > 0).map((i) => ({ ...i, nombre: i.nombre.trim(), detalle: i.detalle?.trim() || undefined, precio: Number(i.precio) || 0, cantidad: Math.max(1, Math.floor(Number(i.cantidad))) }));
     if (!lineas.length) { setAviso("Agrega al menos una línea."); return null; }
     setOcupado(true);
     const datos = { cliente: f.cliente, items: lineas, vence: f.vence, nota: f.nota?.trim() || null };
@@ -97,6 +97,7 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
               <input aria-label="Precio RD$ con ITBIS" type="number" min={0} value={i.precio} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, precio: Number(e.target.value) } : x)))} />
               <b>{rd((Number(i.precio) || 0) * (Number(i.cantidad) || 0))}</b>
               <button type="button" className="btn btn-borde" aria-label="Quitar línea" onClick={() => setItems(items.filter((_, j) => j !== k))}>✕</button>
+              <textarea aria-label="Detalle o características (opcional)" rows={2} style={{ gridColumn: "1 / -1" }} placeholder="Detalle o características de esta línea (opcional): sale en letra pequeña debajo de la descripción" value={i.detalle ?? ""} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, detalle: e.target.value } : x)))} />
             </div>
           ))}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -108,7 +109,7 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
           </div>
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, fontSize: 18 }}>Total con ITBIS <b style={{ fontFamily: "var(--sora)" }}>{rd(total)}</b></div>
         </div>
-        <label className="campo-form">Nota para el cliente (opcional)<textarea rows={2} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder="Tiempo de entrega, garantía, condiciones…" /></label>
+        <label className="campo-form">Condiciones (opcional, una por línea)<textarea rows={4} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder={"Garantía de los equipos\nTiempo de instalación\nForma de pago…"} /></label>
       </fieldset>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         {!soloLectura && <button className="btn btn-azul" disabled={ocupado} onClick={guardar}>{ocupado ? "Guardando…" : "Guardar"}</button>}
