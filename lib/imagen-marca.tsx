@@ -12,10 +12,20 @@ const COLORES = ["#3D7BFF", "#2DD4BF", "#8DB8FF", "#A3E635"];
 const buf = (b: string) => Buffer.from(b, "base64");
 const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
 
+export function titularVisual(valor: string, alternativo = "Tecnología para tu negocio"): string {
+  const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
+  const t = limpiar(valor || "");
+  const a = limpiar(alternativo);
+  const elegido = t && t.length <= 64 && t.split(" ").length <= 10 ? t : a || "Tecnología para tu negocio";
+  if (elegido.length <= 64 && elegido.split(" ").length <= 10) return elegido;
+  const palabras = elegido.split(" ").slice(0,10).join(" ");
+  return palabras.length <= 64 ? palabras : palabras.slice(0,61).replace(/\s+\S*$/, "") + "…";
+}
+
 export async function imagenMarca(titular: string, texto: string, variante = 0): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(titular)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
-  const t = titular.trim().replace(/[.。]+$/, "");
+  const t = titularVisual(titular).replace(/[.。]+$/, "");
   const tam = t.length > 60 ? 70 : t.length > 38 ? 84 : 100;
   const r = new ImageResponse(
     (
@@ -51,8 +61,8 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
 export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0, cuadrada = false): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
-  const f = frase.trim().replace(/[.。]+$/, "");
-  const tam = cuadrada ? (f.length > 70 ? 54 : f.length > 40 ? 68 : 84) : f.length > 70 ? 84 : f.length > 40 ? 100 : 120;
+  const f = titularVisual(frase).replace(/[.。]+$/, "");
+  const tam = cuadrada ? (f.length > 40 ? 56 : 72) : f.length > 40 ? 76 : 96;
   const alto = cuadrada ? 1080 : 1920;
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const r = new ImageResponse(
@@ -62,7 +72,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
           ? <img src={foto} width={1080} height={alto} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, objectFit: "cover" }} />
           : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.88) 72%, rgba(8,12,20,.95) 100%)" }} />
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "64px 70px 70px" : "250px 80px 300px" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "64px 70px 70px" : "230px 80px 280px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={svg(LOGO)} height={56} style={{ height: 56 }} />
             {p && (
@@ -74,7 +84,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
           <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 20 : 40 }}>
             <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
             <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex" }}>{f}</div>
-            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 30 : 38 }}>
+            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
               <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
             </div>
           </div>
