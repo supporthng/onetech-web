@@ -242,6 +242,20 @@ export async function publicar(t: Tarea) {
   const faltantes = t.redes.filter(red => !resultado[red]);
   if (!errores.length && faltantes.length) errores.push("Sin confirmación de publicación: " + faltantes.join(", "));
   const ok = errores.length === 0;
+  // Solo reprogramar si todos los fallos son temporales y anteriores al envío final.
+  if (!ok && !checkpointFallido && process.env.MK_REINTENTOS_AUTO === "true" &&
+      process.env.MK_CHECKPOINT_AUTO === "true" && errores.every(e => e.startsWith("[REINTENTO_SEGURO] ")) &&
+      faltantes.length > 0 && faltantes.every(red => !intentos.has(red) && errores.some(e => e.startsWith("[REINTENTO_SEGURO] " + red + ":")))) {
+    try {
+      const cola = await servidor().rpc("mk_programar_reintento", {p_secreto:SECRETO(),p_id:t.id,p_resultado:resultado,p_error:errores.join(" · ")});
+      if (cola.error) throw cola.error;
+      if (cola.data === true) return {ok:false,resultado,reprogramada:true,error:errores.join(" · ")};
+    } catch {
+      // La RPC pudo confirmar la transacción aunque se perdiera la respuesta.
+      // No sobrescribir el estado de la cola ni repetir el envío.
+      return {ok:false,resultado,error:"Estado de reintento no confirmado; requiere conciliación"};
+    }
+  }
   const guardado = await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: ok, p_resultado: resultado, p_error: errores.join(" · ") || null });
   if (guardado.error) return {ok:false,resultado,error:"Resultado no guardado; requiere conciliación antes de reintentar"};
   return { ok, resultado, error: errores.join(" · ") || undefined };
