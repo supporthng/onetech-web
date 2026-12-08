@@ -27,7 +27,7 @@ begin
  with t as (
  update public.mk_publicaciones p set estado='publicando',actualizado=now()
  where p.id in (select x.id from public.mk_publicaciones x
- where (p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada','error'))
+ where (p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada'))
  order by x.fecha limit 10 for update skip locked)
  returning p.*)
  select t.id,t.negocio_id,t.redes,t.texto,t.imagen,t.formato,c.page_id,c.ig_id,k.page_token,t.carrusel,t.resultado
@@ -42,4 +42,21 @@ begin
  update public.mk_publicaciones set estado=case when p_ok then 'publicada' else 'error' end,
  resultado=coalesce(resultado,'{}'::jsonb)||coalesce(p_resultado,'{}'::jsonb),error=p_error,actualizado=now() where id=p_id;
 end $$;
+-- El publicador antiguo no debe reclamar carruseles ni resultados inciertos.
+create or replace function public.mk_tomar(p_secreto text,p_id uuid default null)
+returns table(id uuid,negocio_id uuid,redes text[],texto text,imagen text,formato text,page_id text,ig_id text,page_token text)
+language plpgsql security definer set search_path to '' as $
+begin
+ if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ return query
+ with t as (
+ update public.mk_publicaciones p set estado='publicando',actualizado=now()
+ where p.id in (select x.id from public.mk_publicaciones x
+ where x.formato <> 'carrusel' and coalesce(x.resultado,'{}'::jsonb)='{}'::jsonb
+ and ((p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada')))
+ order by x.fecha limit 10 for update skip locked)
+ returning p.*)
+ select t.id,t.negocio_id,t.redes,t.texto,t.imagen,t.formato,c.page_id,c.ig_id,k.page_token
+ from t left join public.mk_conexiones c on c.negocio_id=t.negocio_id left join privado.mk_llaves k on k.negocio_id=t.negocio_id;
+end $;
 commit;
