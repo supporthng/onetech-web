@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas" | "analiticas">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -122,6 +122,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
 
       <div className="seg pestanas" role="tablist">
         <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
+        <button type="button" aria-pressed={vista === "analiticas"} onClick={() => setVista("analiticas")}>Analíticas</button>
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
@@ -136,6 +137,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {negocio && vista === "carrusel" && <Carruseles key={negocio.id} />}
       {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+      {negocio && vista === "analiticas" && <Analiticas key={negocio.id} negocio={negocio} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
     </div>
@@ -795,5 +797,68 @@ function PlanCampana({ negocio }: { negocio: Negocio }) {
     <button className="btn btn-azul" disabled={ocupado || !desde || desde<hoy() || cantidad+historias===0} onClick={generar}>{ocupado?"Planificando…":"Generar campaña"}</button>
     {aviso && <p role="status">{aviso}</p>}
     {[...resultado].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=><div key={p.id} className="tarjeta" style={{padding:12,gap:4}}><small className="suave">{dia(p.fecha)} · {hora(p.fecha)} · {p.formato}</small><b>{p.tema}</b><span>{p.texto}</span></div>)}
+  </div>;
+}
+
+
+function Analiticas({ negocio }: { negocio: Negocio }) {
+  const [dias,setDias]=useState(30);
+  const [lista,setLista]=useState<Pub[]>([]);
+  const [embudo,setEmbudo]=useState<DatosEmbudo|null>(null);
+  const [error,setError]=useState("");
+  const [cargando,setCargando]=useState(true);
+  const [orden,setOrden]=useState("alcance");
+  useEffect(()=>{
+    let activo=true;
+    async function cargar(){
+      setCargando(true);setError("");setLista([]);setEmbudo(null);
+      try {
+        const inicio=new Date(Date.now()-dias*86400000).toISOString();
+        const fin=new Date().toISOString();
+        const filas:Pub[]=[];
+        for(let offset=0;;offset+=500){
+          const {data,error}=await sb().from("mk_publicaciones").select("*").eq("negocio_id",negocio.id).eq("estado","publicada").gte("fecha",inicio).lte("fecha",fin).order("fecha",{ascending:false}).order("id").range(offset,offset+499);
+          if(error) throw error;
+          filas.push(...((data??[]) as Pub[]));
+          if(!data || data.length<500) break;
+        }
+        const e=await sb().rpc("mk_embudo",{p_negocio:negocio.id,p_dias:dias});
+        if(!activo)return;
+        setLista(filas);
+        if(e.error)setError("Embudo: "+e.error.message);else setEmbudo(e.data as DatosEmbudo);
+      }catch(e){if(activo)setError((e as Error).message);}
+      finally{if(activo)setCargando(false);}
+    }
+    void cargar();return()=>{activo=false;};
+  },[negocio.id,dias]);
+  const valor=(p:Pub,k:string)=>k==="clics"?(p.clics??0):k==="interacciones"?["reacciones","comentarios","guardados"].reduce((a,x)=>a+(p.metricas?.[x]??0),0):(p.metricas?.[k]??0);
+  const total=(l:Pub[],k:string)=>l.reduce((a,p)=>a+valor(p,k),0);
+  const marca=(p:Pub)=>{
+    const texto=[p.tema,p.prompt_imagen,p.texto].join(" ");
+    const marcas=["FactPOS","FactHome","FumiPOS","Prezcio"].filter(x=>new RegExp(x,"i").test(texto));
+    return marcas.length===1?marcas[0]:marcas.length>1?"Varios sistemas":"Onetech / sin clasificar";
+  };
+  const grupos=["FactPOS","FactHome","FumiPOS","Prezcio","Varios sistemas","Onetech / sin clasificar"].map(n=>({n,l:lista.filter(p=>marca(p)===n)}));
+  const formatos=["feed","historia","reel"].map(n=>({n,l:lista.filter(p=>(p.formato??"feed")===n)}));
+  const num=(x:number)=>x.toLocaleString("es-DO");
+  const cobertura=lista.filter(p=>p.metricas && typeof p.metricas.alcance==="number").length;
+  const ranking=[...lista].sort((a,b)=>valor(b,orden)-valor(a,orden)).slice(0,10);
+  function tabla(titulo:string,grupos:{n:string;l:Pub[]}[]){
+    return <div style={{overflowX:"auto"}}><b>{titulo}</b><table className="tabla-embudo"><thead><tr><th>Grupo</th><th>Piezas</th><th>Alcance acumulado</th><th>Interacciones</th><th>Clics</th></tr></thead><tbody>{grupos.map(({n,l})=><tr key={n}><td>{n}</td><td>{l.length}</td><td>{l.some(p=>typeof p.metricas?.alcance==="number")?num(total(l,"alcance")):"—"}</td><td>{l.some(p=>p.metricas)?num(total(l,"interacciones")):"—"}</td><td>{num(total(l,"clics"))}</td></tr>)}</tbody></table></div>;
+  }
+  return <div className="tarjeta" style={{padding:24,gap:18}}>
+    <div className="fila-edit"><b>Marketing Analytics</b><div className="seg">{[7,30,90].map(x=><button key={x} aria-pressed={dias===x} onClick={()=>setDias(x)}>{x} días</button>)}</div></div>
+    {error&&<p role="alert">{error}</p>}
+    {cargando?<p className="suave">Cargando métricas…</p>:<>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
+        {[["Publicaciones",num(lista.length)],["Alcance acumulado",cobertura?num(total(lista,"alcance")):"Sin datos"],["Interacciones",lista.some(p=>p.metricas)?num(total(lista,"interacciones")):"Sin datos"],["Clics a WhatsApp",num(total(lista,"clics"))],["Contactos (embudo)",embudo?num(embudo.contactos):"—"],["Demostraciones (embudo)",embudo?num(embudo.demos):"—"],["Clientes (embudo)",embudo?num(embudo.clientes):"—"]].map(([n,v])=><div key={n} className="tarjeta" style={{padding:14,gap:4}}><small className="suave">{n}</small><b style={{fontSize:24}}>{v}</b></div>)}
+      </div>
+      <small className="suave">Alcance disponible en {cobertura} de {lista.length} piezas. El alcance acumulado puede contar a una persona varias veces. Interacciones = reacciones, comentarios y guardados disponibles. Los clientes del embudo no equivalen a ventas atribuidas a una publicación.</small>
+      {tabla("Rendimiento por producto (clasificación por texto)",grupos)}
+      {tabla("Rendimiento por formato",formatos)}
+      <div className="fila-edit"><b>Publicaciones destacadas</b><select aria-label="Ordenar por" value={orden} onChange={e=>setOrden(e.target.value)}><option value="alcance">Alcance</option><option value="interacciones">Interacciones</option><option value="clics">Clics</option></select></div>
+      {ranking.map(p=><div key={p.id} className="tarjeta" style={{padding:12,gap:4}}><b>{p.tema}</b><small className="suave">{dia(p.fecha)} · {marca(p)} · {orden==="clics"||p.metricas?num(valor(p,orden)):"Sin datos"}</small></div>)}
+      {!lista.length&&<p className="suave">No hay publicaciones registradas en este período.</p>}
+    </>}
   </div>;
 }
