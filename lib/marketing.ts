@@ -78,7 +78,7 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   return d;
 }
 
-type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
+type Tarea = { carrusel?: string[]; id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
@@ -89,6 +89,13 @@ export async function publicar(t: Tarea) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "Conecta primero la página de Facebook." });
     return { ok: false, error: "Sin conexión con Facebook" };
   }
+  const carrusel = t.carrusel ?? [];
+  if (t.formato === "carrusel" && (carrusel.length < 3 || carrusel.length > 6 || !carrusel.every(u => typeof u === "string" && u.startsWith(SUPABASE_URL + "/storage/v1/object/public/marketing/")))) {
+    const error = "Carrusel sin colección válida";
+    await servidor().rpc("mk_resultado", {p_secreto:SECRETO(),p_id:t.id,p_ok:false,p_resultado:{},p_error:error});
+    return {ok:false,error};
+  }
+  const esCarrusel = t.formato === "carrusel";
   const historia = t.formato === "historia";
   if (historia && !t.imagen) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "La historia necesita imagen." });
@@ -130,21 +137,52 @@ export async function publicar(t: Tarea) {
   }
   if (!historia && !reel && t.redes.includes("facebook")) {
     try {
+      if (esCarrusel) {
+        const adjuntos: Record<string,string> = {};
+        for (const [i,url] of carrusel.entries()) {
+          const foto = await graph<{id:string}>(`${t.page_id}/photos`,{url,published:"false",access_token:t.page_token},"POST");
+          adjuntos[`attached_media[${i}]`] = JSON.stringify({media_fbid:foto.id});
+        }
+        const post = await graph<{id:string}>(`${t.page_id}/feed`,{...adjuntos,message:textoFb,access_token:t.page_token},"POST");
+        resultado.facebook=post.id;
+      } else {
       const r = t.imagen
         ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: textoFb, access_token: t.page_token }, "POST")
         : await graph<{ id: string }>(`${t.page_id}/feed`, { message: textoFb, access_token: t.page_token }, "POST");
       resultado.facebook = (r as { post_id?: string }).post_id ?? r.id;
+      }
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
   if (t.redes.includes("instagram")) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
-      if (!t.imagen) throw new Error("Instagram necesita una imagen");
+      if (!t.imagen && !esCarrusel) throw new Error("Instagram necesita una imagen");
+      const esperarContenedor = async (id:string) => {
+        for(let i=0;i<20;i++) {
+          const s=await graph<{status_code?:string}>(id,{fields:"status_code",access_token:t.page_token!});
+          if(s.status_code==="FINISHED") return;
+          if(s.status_code==="ERROR"||s.status_code==="EXPIRED") throw new Error("Instagram no pudo procesar el carrusel");
+          await espera(1500);
+        }
+        throw new Error("Instagram no terminó de procesar el carrusel");
+      };
+      if(esCarrusel) {
+        const hijos:string[]=[];
+        for(const url of carrusel) {
+          const hijo=await graph<{id:string}>(`${t.ig_id}/media`,{image_url:url,is_carousel_item:"true",access_token:t.page_token},"POST");
+          hijos.push(hijo.id);
+        }
+        await Promise.all(hijos.map(esperarContenedor));
+        const padre=await graph<{id:string}>(`${t.ig_id}/media`,{media_type:"CAROUSEL",children:hijos.join(","),caption:textoIg,access_token:t.page_token},"POST");
+        await esperarContenedor(padre.id);
+        const post=await graph<{id:string}>(`${t.ig_id}/media_publish`,{creation_id:padre.id,access_token:t.page_token},"POST");
+        resultado.instagram=post.id;
+      } else {
       const c = await graph<{ id: string }>(`${t.ig_id}/media`, reel
-        ? { video_url: t.imagen, media_type: "REELS", caption: textoIg, share_to_feed: "true", access_token: t.page_token }
+        ? { video_url: t.imagen!, media_type: "REELS", caption: textoIg, share_to_feed: "true", access_token: t.page_token }
         : historia
-        ? { [video ? "video_url" : "image_url"]: t.imagen, media_type: "STORIES", access_token: t.page_token }
-        : { image_url: t.imagen, caption: textoIg, access_token: t.page_token }, "POST");
+        ? { [video ? "video_url" : "image_url"]: t.imagen!, media_type: "STORIES", access_token: t.page_token }
+        : { image_url: t.imagen!, caption: textoIg, access_token: t.page_token }, "POST");
       for (let i = 0; i < (reel ? 45 : video ? 25 : 6); i++) {
         const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
         if (s.status_code === "FINISHED") break;
@@ -153,6 +191,7 @@ export async function publicar(t: Tarea) {
       }
       const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");
       resultado.instagram = p.id;
+      }
     } catch (e) { errores.push(`Instagram: ${(e as Error).message}`); }
   }
   const ok = errores.length === 0;
