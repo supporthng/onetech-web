@@ -59,6 +59,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   useEffect(() => { cargar(); }, [cargar]);
   const cargarConexion = useCallback(async () => {
     if (!actual) return;
+    setConexion(null);
     const { data } = await sb().from("mk_conexiones").select("*").eq("negocio_id", actual).maybeSingle();
     setConexion(data as Conexion | null);
   }, [actual]);
@@ -131,7 +132,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
-      {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "calendario" && <Calendario key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "campanas" && <PlanCampana key={negocio.id} negocio={negocio} />}
       {negocio && vista === "carrusel" && <Carruseles key={negocio.id} />}
@@ -831,7 +832,7 @@ function Analiticas({ negocio }: { negocio: Negocio }) {
     }
     void cargar();return()=>{activo=false;};
   },[negocio.id,dias]);
-  const valor=(p:Pub,k:string)=>k==="clics"?(p.clics??0):k==="interacciones"?["reacciones","comentarios","guardados"].reduce((a,x)=>a+(p.metricas?.[x]??0),0):(p.metricas?.[k]??0);
+  const valor=(p:Pub,k:string)=>k==="clics"?(p.clics??0):k==="interacciones"?["reacciones","comentarios","guardados","compartidos"].reduce((a,x)=>a+(p.metricas?.[x]??0),0):(p.metricas?.[k]??0);
   const total=(l:Pub[],k:string)=>l.reduce((a,p)=>a+valor(p,k),0);
   const marca=(p:Pub)=>{
     const texto=[p.tema,p.prompt_imagen,p.texto].join(" ");
@@ -841,7 +842,7 @@ function Analiticas({ negocio }: { negocio: Negocio }) {
   const grupos=["FactPOS","FactHome","FumiPOS","Prezcio","Varios sistemas","Onetech / sin clasificar"].map(n=>({n,l:lista.filter(p=>marca(p)===n)}));
   const formatos=["feed","historia","reel"].map(n=>({n,l:lista.filter(p=>(p.formato??"feed")===n)}));
   const num=(x:number)=>x.toLocaleString("es-DO");
-  const cobertura=lista.filter(p=>p.metricas && typeof p.metricas.alcance==="number").length;
+  const cobertura=lista.filter(p=>(p.metricas?.alcance??0)>0).length;
   const ranking=[...lista].sort((a,b)=>valor(b,orden)-valor(a,orden)).slice(0,10);
   function tabla(titulo:string,grupos:{n:string;l:Pub[]}[]){
     return <div style={{overflowX:"auto"}}><b>{titulo}</b><table className="tabla-embudo"><thead><tr><th>Grupo</th><th>Piezas</th><th>Alcance acumulado</th><th>Interacciones</th><th>Clics</th></tr></thead><tbody>{grupos.map(({n,l})=><tr key={n}><td>{n}</td><td>{l.length}</td><td>{l.some(p=>typeof p.metricas?.alcance==="number")?num(total(l,"alcance")):"—"}</td><td>{l.some(p=>p.metricas)?num(total(l,"interacciones")):"—"}</td><td>{num(total(l,"clics"))}</td></tr>)}</tbody></table></div>;
@@ -853,7 +854,7 @@ function Analiticas({ negocio }: { negocio: Negocio }) {
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
         {[["Publicaciones",num(lista.length)],["Alcance acumulado",cobertura?num(total(lista,"alcance")):"Sin datos"],["Interacciones",lista.some(p=>p.metricas)?num(total(lista,"interacciones")):"Sin datos"],["Clics a WhatsApp",num(total(lista,"clics"))],["Contactos (embudo)",embudo?num(embudo.contactos):"—"],["Demostraciones (embudo)",embudo?num(embudo.demos):"—"],["Clientes (embudo)",embudo?num(embudo.clientes):"—"]].map(([n,v])=><div key={n} className="tarjeta" style={{padding:14,gap:4}}><small className="suave">{n}</small><b style={{fontSize:24}}>{v}</b></div>)}
       </div>
-      <small className="suave">Alcance disponible en {cobertura} de {lista.length} piezas. El alcance acumulado puede contar a una persona varias veces. Interacciones = reacciones, comentarios y guardados disponibles. Los clientes del embudo no equivalen a ventas atribuidas a una publicación.</small>
+      <small className="suave">Alcance positivo registrado en {cobertura} de {lista.length} piezas; un cero puede indicar falta de datos. El alcance acumulado puede contar a una persona varias veces. Interacciones = reacciones, comentarios, guardados y compartidos disponibles. Los clientes del embudo no equivalen a ventas atribuidas a una publicación.</small>
       {tabla("Rendimiento por producto (clasificación por texto)",grupos)}
       {tabla("Rendimiento por formato",formatos)}
       <div className="fila-edit"><b>Publicaciones destacadas</b><select aria-label="Ordenar por" value={orden} onChange={e=>setOrden(e.target.value)}><option value="alcance">Alcance</option><option value="interacciones">Interacciones</option><option value="clics">Clics</option></select></div>
