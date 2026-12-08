@@ -306,6 +306,8 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
   return (
     <article className={"tarjeta pub-mk" + (historia ? " pub-historia" : "")}>
       <div className="pub-img">
+        {ocupado === "imagen" && <p role="status" aria-live="polite">Generando imagen… puede tardar hasta dos minutos.</p>}
+        {msg && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{msg}</p>}
         {p.imagen
           // eslint-disable-next-line @next/next/no-img-element
           ? /\.mp4($|\?)/i.test(p.imagen) ? <video src={p.imagen} controls muted playsInline loop preload="metadata" /> : <img src={p.imagen} alt={p.tema} />
@@ -367,7 +369,7 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
           </div>
         )}
         {!conectado && !cerrada && <small className="suave">Conecta Facebook para poder publicar.</small>}
-        {msg && <p role="alert" style={{ margin: 0, color: "#FF8A80", fontSize: 14 }}>{msg}</p>}
+
       </div>
     </article>
   );
