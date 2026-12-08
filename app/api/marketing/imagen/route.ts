@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
-import { imagenFestiva, imagenHistoria, imagenMarca } from "@/lib/imagen-marca";
+import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
           fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch { /* sin crédito: solo con los colores de la marca */ }
       }
-      return await guardar(await imagenHistoria(p.texto || p.tema, identidad || p.tema, fondo, Math.floor(Date.now() / 1000)), "image/png");
+      return await guardar(await imagenHistoria(titularVisual(p.texto || p.tema, p.tema), identidad || p.tema, fondo, Math.floor(Date.now() / 1000)), "image/png");
     }
     if (IMAGEN_IA) {
       try {
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
           prompt: `${extra} ${descripcion}. Style: ${estilo}. ${visual}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
           size: "1024x1024",
         });
-        return await guardar(await imagenHistoria(p.tema, identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, Math.floor(Date.now() / 1000), true), "image/png");
+        return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, Math.floor(Date.now() / 1000), true), "image/png");
       } catch { /* sin crédito o sin acceso: imagen de marca */ }
     }
     // Imagen de marca gratis: el titular sobre los colores de Onetech; «Otra imagen» cambia el color.
