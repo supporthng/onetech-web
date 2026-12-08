@@ -87,6 +87,7 @@ export async function correrAgente(forzar?: string) {
         const id = randomUUID();
         return { ...f, id, estado, imagen: f.formato === "reel" ? `${SITIO}/api/marketing/reel/${id}.mp4` : `${SITIO}/api/marketing/img/${id}.png`, festivo: (f as { festivo?: string }).festivo ?? null };
       });
+      const incidencias: string[] = [];
       if (carruselesActivos) {
         for (const f of todas) {
           if (f.formato !== "feed" || !f.laminas) continue;
@@ -94,10 +95,14 @@ export async function correrAgente(forzar?: string) {
           const contexto = `${f.tema} ${f.texto}`.toLowerCase();
           const coincidencias = marcas.filter(m=>contexto.includes(m.toLowerCase()));
           if (coincidencias.length > 1) continue;
-          const coleccion = await crearCarruselAutonomo(p.id,f.id,coincidencias[0] ?? "Onetech",f.laminas);
-          f.formato = "carrusel";
-          f.carrusel = coleccion.imagenes;
-          f.imagen = coleccion.imagenes[0];
+          try {
+            const coleccion = await crearCarruselAutonomo(p.id,f.id,coincidencias[0] ?? "Onetech",f.laminas);
+            f.formato = "carrusel";
+            f.carrusel = coleccion.imagenes;
+            f.imagen = coleccion.imagenes[0];
+          } catch {
+            incidencias.push(`No se pudo generar el carrusel «${f.tema}»; se conserva como publicación individual.`);
+          }
         }
       }
       // Una historia en video por semana, rotando entre Onetech y los productos (miércoles 7:30 p.m.).
@@ -114,6 +119,7 @@ export async function correrAgente(forzar?: string) {
         p.piloto_auto ? `🤖 Agente de marketing: ${todas.length} publicaciones programadas` : `🤖 Agente de marketing: ${todas.length} publicaciones esperan tu aprobación`,
         `${reporte(res)}<p><b>Orientación estratégica:</b> ${escH(estrategia(res))}</p><p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
         <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
+        ${incidencias.map(i=>`<p>${escH(i)}</p>`).join("")}
         ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);
     } catch (e) {
