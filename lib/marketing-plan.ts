@@ -12,8 +12,13 @@ export const Plan = z.object({
     tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
     prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen"),
+    gancho: z.enum(["pregunta", "dato", "error_comun", "historia", "lista", "reto", "beneficio"]).describe("Estilo del gancho (prueba A/B): pregunta que pica, dato o número, error común, mini historia, lista de 3, reto o pregunta para comentar, beneficio directo"),
+    testimonio: z.boolean().describe("true solo en la publicación hecha con el testimonio real que te dieron"),
   })),
 });
+
+/** Estilos de gancho que se prueban semana a semana (A/B) para quedarse con los que más funcionan. */
+export const GANCHOS = ["pregunta", "dato", "error_comun", "historia", "lista", "reto", "beneficio"] as const;
 
 /** Contenido que engancha sin vender: lo que hace que la gente comente, guarde y comparta. */
 export const VALOR = "Contenido de valor = tips prácticos para dueños de negocio (caja, inventario, ventas, seguridad, tecnología), errores comunes y cómo evitarlos, mensajes que motivan a emprendedores, preguntas que invitan a comentar, listas de 3 cosas, mitos y verdades. El tema es el GANCHO: una frase corta y potente que va escrita en la imagen (ej.: «Lo que no se mide, no crece», «3 señales de que ya necesitas un sistema», «Tu contraseña no puede ser 1234»). El texto empieza con ese gancho, da el tip en pocas líneas con emojis como viñetas y cierra con una pregunta o un «guárdalo y compártelo». Nunca inventes estadísticas ni casos.";
@@ -39,10 +44,11 @@ export const DIAS_ESTRATEGIA = [
 const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
-export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
+export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null };
+export type Testimonio = { id: string; nombre: string; negocio: string | null; sistema: string | null; estrellas: number; texto: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
-export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string }): Promise<{ filas: Fila[]; fin: string }> {
+export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; ganchos?: string; noticias?: string; testimonio?: Testimonio | null }): Promise<{ filas: Fila[]; fin: string }> {
   const { desde, enfoque = "mezcla", indicaciones = "" } = o;
   const n = Math.max(0, Math.min(14, o.cantidad)), nh = Math.max(0, Math.min(14, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
   const cantidad = n, historias = nh;
@@ -75,6 +81,9 @@ INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
 ${o.campanas?.some((k) => k.sistema) ? `CAMPAÑAS «COMENTA»: en 2 o 3 publicaciones o reels de producto, termina el texto con un llamado a comentar una palabra para recibir el material por mensaje privado, por ejemplo «Comenta ${o.campanas.find((k) => k.sistema)!.palabra} y te envío el video y la presentación por mensaje 📩». Palabras disponibles: ${o.campanas.filter((k) => k.sistema).map((k) => `${k.palabra} (${k.sistema})`).join(", ")}. Usa la palabra del producto del que habla la publicación, en mayúsculas.` : ""}
 ${o.horas ? `MEJORES HORAS SEGÚN LOS RESULTADOS: ${o.horas}. Programa la mayoría de las publicaciones en esas franjas.` : ""}
 ${o.aprendido ? `LO QUE APRENDIMOS DE LAS ÚLTIMAS SEMANAS (haz más de lo que funcionó, con temas nuevos; evita lo que no funcionó):\n${o.aprendido}` : ""}
+PRUEBA A/B DE GANCHOS: cada publicación lleva un estilo de gancho (campo gancho). ${o.ganchos ? `Resultados por estilo (mejor primero): ${o.ganchos}. Usa los 2 mejores en unas 2 de cada 3 publicaciones y prueba otros estilos en el resto.` : "Aún no hay resultados: reparte estilos distintos entre las publicaciones para empezar a medir."}
+${o.noticias ? `NOTICIA DE ACTUALIDAD (con su fuente): ${o.noticias}\nHaz UNA publicación del feed sobre esto (preferible el día de consejos): qué pasó en 1 línea, qué significa para el dueño de negocio y qué hacer; menciona la fuente al final («Fuente: …»). No inventes datos que no estén aquí.` : ""}
+${o.testimonio ? `TESTIMONIO REAL DE UN CLIENTE (con permiso para publicarlo): «${o.testimonio.texto}» — ${o.testimonio.nombre}${o.testimonio.negocio ? `, ${o.testimonio.negocio}` : ""}${o.testimonio.sistema ? ` (usa ${o.testimonio.sistema})` : ""}, ${o.testimonio.estrellas} de 5 estrellas.\nHaz UNA publicación del feed con este testimonio: cita sus palabras TAL CUAL entre comillas, con su nombre y negocio, y pon testimonio = true en esa publicación (en todas las demás, false). El tema (gancho de la imagen) puede ser una frase corta tomada de sus palabras.` : "No hay testimonio esta semana: testimonio = false en todas."}
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
@@ -87,7 +96,7 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
   const filas = r.output.publicaciones.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + x.dia * 86400000 + (h * 60 + m) * 60000);
-    return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador" };
+    return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador", gancho: x.gancho ?? null, testimonio_id: x.testimonio && o.testimonio ? o.testimonio.id : null };
   });
   return { filas, fin };
 }

@@ -363,6 +363,44 @@ const CAMPOS: [keyof Negocio, string, string][] = [
   ["hashtags", "Hashtags de la marca", "#…"], ["evitar", "Qué evitar", "Temas, palabras o promesas que no deben salir"],
   ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, sin texto…"],
 ];
+/** Testimonios que llegan por onetechrd.com/opinion: se aprueban aquí y Valeria publica uno por semana. */
+function Testimonios() {
+  type T = { id: string; nombre: string; negocio: string | null; sistema: string | null; estrellas: number; texto: string; permiso: boolean; estado: string; publicado_en: string | null; creado: string };
+  const [lista, setLista] = useState<T[] | null>(null), [copiado, setCopiado] = useState(false);
+  const cargar = useCallback(() => { sb().from("mk_testimonios").select("*").order("creado", { ascending: false }).limit(30).then(({ data }) => setLista((data ?? []) as T[])); }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+  const marcar = async (id: string, estado: string) => { await sb().from("mk_testimonios").update({ estado }).eq("id", id); cargar(); };
+  const enlace = "https://www.onetechrd.com/opinion";
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, borderTop: "1px solid var(--borde)", paddingTop: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <div><b>⭐ Testimonios</b><p className="suave" style={{ margin: "2px 0 0", fontSize: 14 }}>Pide a tus clientes su opinión con este enlace. Los que apruebes (y que dieron permiso) Valeria los publica, uno por semana.</p></div>
+        <div style={{ display: "flex", gap: 6 }}>
+          <button type="button" className="btn btn-borde" onClick={() => navigator.clipboard?.writeText(enlace).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); })}>{copiado ? "✓ Copiado" : "Copiar enlace"}</button>
+          <a className="btn btn-borde" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`¡Hola! ¿Nos regalas 1 minuto? Cuéntanos cómo te ha ido con nuestro sistema: ${enlace} 🙏`)}`}>Pedir por WhatsApp</a>
+        </div>
+      </div>
+      {lista === null && <p className="suave">Cargando…</p>}
+      {lista?.length === 0 && <p className="suave" style={{ margin: 0 }}>Todavía no hay testimonios.</p>}
+      {lista?.map((t) => (
+        <div key={t.id} className="fila-admin" style={{ alignItems: "flex-start", cursor: "default" }}>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <b>{t.nombre}</b>{t.negocio ? ` · ${t.negocio}` : ""}{t.sistema ? ` · ${t.sistema}` : ""} <span style={{ color: "#f5b301" }}>{"★".repeat(t.estrellas)}</span>
+            <small style={{ display: "block", marginTop: 4, whiteSpace: "pre-wrap" }}>«{t.texto}»</small>
+            <small className="suave" style={{ display: "block", marginTop: 4 }}>{t.permiso ? "Dio permiso para publicarlo" : "Sin permiso para publicar"} · {t.publicado_en ? "Ya en el calendario" : t.estado === "aprobado" ? "Aprobado, sale en una próxima semana" : t.estado === "rechazado" ? "No se publica" : "Pendiente de tu aprobación"}</small>
+          </span>
+          {!t.publicado_en && (
+            <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+              {t.estado !== "aprobado" && t.permiso && <button type="button" className="btn btn-azul" onClick={() => marcar(t.id, "aprobado")}>Aprobar</button>}
+              {t.estado !== "rechazado" && <button type="button" className="btn btn-borde" onClick={() => marcar(t.id, "rechazado")}>No publicar</button>}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** El ciclo de Valeria (planificar → crear → publicar → medir → analizar → optimizar) con lo que hizo en los últimos 7 días. */
 function Ciclo({ n }: { n: Negocio }) {
   const [d, setD] = useState<{ plan: number; creadas: number; publicadas: number; alcance: number; interacciones: number; clics: number; conversaciones: number; contactos: number } | null>(null);
@@ -436,6 +474,7 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
         <button type="button" role="switch" aria-checked={f.piloto} className={"interruptor" + (f.piloto ? " on" : "")} onClick={() => guardar({ piloto: !f.piloto })}><span className="perilla" />{f.piloto ? "Valeria trabajando" : "Valeria en pausa"}</button>
       </div>
       <Ciclo n={n} />
+      <Testimonios />
       {!conectado && <p className="aviso-mk" style={{ margin: 0 }}>Conecta la página de Facebook para que el agente pueda publicar.</p>}
       <div className="seg" role="radiogroup" aria-label="Cómo publica">
         <button type="button" aria-pressed={!f.piloto_auto} onClick={() => guardar({ piloto_auto: false })}>Yo apruebo antes</button>

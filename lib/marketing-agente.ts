@@ -3,7 +3,9 @@ import { SECRETO, servidor } from "@/lib/marketing";
 import { planear, type Perfil } from "@/lib/marketing-plan";
 import { filasFestivos } from "@/lib/marketing-festivos";
 import { avisarVentas } from "@/lib/agente";
-import { actualizarMetricas, mejoresHoras, resultados, type Resultado } from "@/lib/marketing-metricas";
+import { actualizarMetricas, mejoresHoras, puntaje, resultados, type Resultado } from "@/lib/marketing-metricas";
+import { noticiaDeLaSemana } from "@/lib/marketing-noticias";
+import type { Testimonio } from "@/lib/marketing-plan";
 
 type Pendiente = { campanas?: { palabra: string; sistema: string | null }[]; perfil: Perfil & { piloto_auto: boolean; piloto_feed: number; piloto_historias: number; piloto_reels: number; piloto_enfoque: string; piloto_indicaciones: string }; previas: string[]; hechos: string[]; conectado: boolean };
 
@@ -55,7 +57,17 @@ export async function correrAgente(forzar?: string) {
       const res = await resultados(p.id).catch(() => [] as Resultado[]);
       const linea = (r: Resultado) => `«${r.tema}» (${r.formato}): alcance ${r.m.alcance ?? 0}, reacciones ${r.m.reacciones ?? 0}, comentarios ${r.m.comentarios ?? 0}, guardados ${r.m.guardados ?? 0}, clics a WhatsApp ${r.clics}`;
       const aprendido = res.length >= 4 ? `Mejores: ${res.slice(0, 3).map(linea).join("; ")}.\nPeores: ${res.slice(-3).map(linea).join("; ")}.` : "";
-      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res) });
+      // A/B de ganchos: puntaje promedio por estilo (solo estilos con 2 o más publicaciones medidas).
+      const porGancho = new Map<string, number[]>();
+      for (const r of res) if (r.gancho && r.formato !== "historia") porGancho.set(r.gancho, [...(porGancho.get(r.gancho) ?? []), puntaje(r)]);
+      const ganchos = [...porGancho].filter(([, v]) => v.length >= 2).map(([g, v]) => ({ g, p: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }))
+        .sort((a, b) => b.p - a.p).map((x) => `${x.g} (${Math.round(x.p)} pts, ${x.n} publicaciones)`).join(", ");
+      // Una noticia de actualidad y un testimonio real aprobado, si los hay.
+      const [noticias, testimonio] = await Promise.all([
+        noticiaDeLaSemana(),
+        sb.rpc("mk_testimonio_siguiente", { p_secreto: SECRETO() }).then(({ data }) => (data as Testimonio | null) ?? null, () => null),
+      ]);
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res), ganchos, noticias, testimonio });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
       const todas = [...filas, ...fiestas].map((f) => {

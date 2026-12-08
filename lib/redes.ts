@@ -20,7 +20,7 @@ export function firmaValida(cuerpo: string, firma: string | null) {
 }
 
 type Cuenta = { negocio_id: string; nombre: string; page_id: string; ig_id: string | null; page_token: string; responder: boolean; responder_comentarios: boolean };
-type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string; meta?: Meta | null; campana?: string | null } | null;
+type Conv = { mensajes: Mensaje[]; prospecto: string | null; pausa_hasta: string | null; nombre: string | null; actualizado?: string; meta?: Meta | null; campana?: string | null; mencion_al?: string | null } | null;
 type Meta = "whatsapp" | "demo" | "propuesta";
 type Campana = { id: string; palabra: string; sistema: "factpos" | "facthome" | "fumipos" | "prezcio" | null; meta: Meta; nota: string };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -92,7 +92,7 @@ async function nombreDe(c: Cuenta, id: string, ig: boolean) {
 }
 
 /** Un mensaje directo (Messenger o Instagram): Valeria responde con la memoria de la conversación. */
-async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; recipient: { id: string }; message?: { text?: string; is_echo?: boolean; app_id?: number; mid?: string } }) {
+async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; recipient: { id: string }; message?: { text?: string; is_echo?: boolean; app_id?: number; mid?: string; attachments?: { type?: string }[] } }) {
   const canal = ig ? "instagram" : "messenger";
   const m = ev.message;
   if (!m) return;
@@ -104,6 +104,19 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
       await guardar(c, canal, ev.recipient.id, { pausa_hasta: new Date(Date.now() + 12 * 3600_000).toISOString() });
       await anotar(canal, "pausa", "respondió una persona del equipo: Valeria se calla 12 horas en esa conversación");
     }
+    return;
+  }
+  // Nos mencionaron en una historia de Instagram: Valeria da las gracias por mensaje (una vez al día por persona).
+  if (ig && m.attachments?.some((a) => a.type === "story_mention")) {
+    if (!c.responder) return;
+    const previa = await leer(canal, ev.sender.id);
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (previa?.mencion_al === hoy) return;
+    const nombre = previa?.nombre ?? (await nombreDe(c, ev.sender.id, ig));
+    const t = `¡Gracias por mencionarnos en tu historia${nombre ? `, ${nombre.split(" ")[0]}` : ""}! 🙌 Nos alegra mucho. Si alguna vez necesitas algo de Onetech, aquí estoy para ayudarte. — Valeria`;
+    await enviar(c, { id: ev.sender.id }, t);
+    await guardar(c, canal, ev.sender.id, { nombre, mencion_al: hoy, mensajes: [...(previa?.mensajes ?? []), { rol: "agente", texto: t }].slice(-30) });
+    await anotar(canal, "mencion", "le dio las gracias a quien nos mencionó en su historia");
     return;
   }
   if (!m.text || !c.responder) { if (!c.responder) await anotar(canal, "ignorado", "Valeria está apagada"); return; }
