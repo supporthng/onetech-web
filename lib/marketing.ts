@@ -95,10 +95,14 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function publicar(t: Tarea) {
   const resultado: Record<string, string> = { ...(t.resultado ?? {}) };
   const errores: string[] = [];
+  let checkpointFallido = false;
   const registrar = async (red: string, id: string) => {
     if (!id) throw new Error("Resultado de Meta no confirmado; requiere conciliación");
     resultado[red] = id;
-
+    if (process.env.MK_CHECKPOINT_AUTO === "true") {
+      const r = await servidor().rpc("mk_checkpoint", {p_secreto:SECRETO(),p_id:t.id,p_red:red,p_meta_id:id});
+      if (r.error) { checkpointFallido = true; throw new Error("No se pudo guardar la confirmación; requiere conciliación"); }
+    }
   };
   if (!t.page_token || !t.page_id) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: resultado, p_error: "Conecta primero la página de Facebook." });
@@ -169,7 +173,7 @@ export async function publicar(t: Tarea) {
       }
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
-  if (t.redes.includes("instagram") && !resultado.instagram) {
+  if (!checkpointFallido && t.redes.includes("instagram") && !resultado.instagram) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen && !esCarrusel) throw new Error("Instagram necesita una imagen");
