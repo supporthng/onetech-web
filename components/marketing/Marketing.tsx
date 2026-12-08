@@ -219,8 +219,10 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
   const [aviso, setAviso] = useState("");
   const [ver, setVer] = useState<"proximas" | "publicadas">("proximas");
   const cargar = useCallback(async () => {
-    const { data } = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).order("fecha").limit(300);
-    setLista((data ?? []) as Pub[]);
+    const pendientes = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).neq("estado","publicada").order("fecha",{ascending:false}).limit(300);
+    const publicadas = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).eq("estado","publicada").order("fecha",{ascending:false}).limit(300);
+    if (pendientes.error || publicadas.error) { setAviso(pendientes.error?.message ?? publicadas.error?.message ?? "Error de consulta"); return; }
+    setLista(([...(pendientes.data ?? []), ...(publicadas.data ?? [])] as Pub[]).sort((a,b)=>a.fecha.localeCompare(b.fecha)));
   }, [negocio.id]);
   useEffect(() => { cargar(); const t = setInterval(cargar, 30000); return () => clearInterval(t); }, [cargar]);
 
@@ -640,8 +642,14 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
   const [pieza, setPieza] = useState<Pub | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
+  const [borradores, setBorradores] = useState<Pub[]>([]);
+  const cargarBorradores = useCallback(async () => {
+    const {data,error} = await sb().from("mk_publicaciones").select("*").eq("negocio_id",negocio.id).eq("estado","borrador").order("fecha",{ascending:false}).limit(100);
+    if(error) setAviso(error.message); else setBorradores((data??[]) as Pub[]);
+  },[negocio.id]);
+  useEffect(()=>{void cargarBorradores();},[cargarBorradores]);
   async function recargar(id: string) {
-    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("id", id).single();
+    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("id", id).eq("negocio_id",negocio.id).single();
     if (error) { setAviso(error.message); return; }
     setPieza(data as Pub);
   }
@@ -655,6 +663,8 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
       }).select().single();
       if (error) throw error;
       setPieza(data as Pub);
+      setAviso("Borrador guardado correctamente.");
+      void cargarBorradores();
     } catch (e) { setAviso((e as Error).message); }
     finally { setOcupado(false); }
   }
@@ -670,9 +680,10 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
       <label className="campo-form">Titular<input maxLength={90} value={tema} onChange={e => setTema(e.target.value)} /></label>
       <label className="campo-form">{formato === "historia" ? "Frase de la historia" : "Texto de la publicación"}<textarea rows={3} value={texto} onChange={e => setTexto(e.target.value)} /></label>
       <label className="campo-form">Escena de la fotografía<textarea rows={3} value={escena} onChange={e => setEscena(e.target.value)} placeholder="Describe el negocio, las personas y la acción" /></label>
-      <button className="btn btn-azul" disabled={ocupado || !tema.trim() || !escena.trim() || !fecha} onClick={crear}>{ocupado ? "Creando…" : "Crear borrador"}</button>
+      <button type="button" className="btn btn-azul" disabled={ocupado || !tema.trim() || !escena.trim() || !fecha} onClick={crear}>{ocupado ? "Creando…" : "Crear borrador"}</button>
       {aviso && <p role="status" className="suave">{aviso}</p>}
     </div>
+    <div className="tarjeta" style={{padding:16,gap:8}}><b>Borradores guardados</b><select aria-label="Recuperar borrador" value={pieza?.id??""} onChange={e=>{if(e.target.value) void recargar(e.target.value);else setPieza(null);}}><option value="">Seleccionar borrador</option>{borradores.map(b=><option key={b.id} value={b.id}>{dia(b.fecha)} · {b.tema}</option>)}</select><button type="button" className="btn btn-borde" onClick={()=>void cargarBorradores()}>Actualizar borradores</button></div>
     {pieza && <Tarjeta key={pieza.id} p={pieza} conectado={conectado} igListo={igListo} recargar={() => { void recargar(pieza.id); }} />}
   </div>;
 }
