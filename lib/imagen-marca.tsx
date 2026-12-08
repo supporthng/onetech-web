@@ -44,14 +44,40 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
 }
 
 /**
- * Imagen de historia 1080×1920: la foto (o los colores de la marca) de fondo y la frase escrita encima.
- * Deja libres arriba y abajo las zonas que tapan los botones de Instagram y Facebook.
+ * Convierte contenido editorial (incluso Markdown o párrafos largos de la IA)
+ * en un titular corto que pueda leerse en una historia en tres segundos.
+ * Preferimos una frase completa; nunca colocamos todo el cuerpo de la publicación.
+ */
+export function titularHistoria(frase: string, respaldo = ""): string {
+  const limpiar = (valor: string) => valor
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\*\*|__|[\x60*_#]/g, "")
+    .replace(/https?:\/\/\S+|www\.\S+/gi, " ")
+    .replace(/\{enlace\}/gi, " ")
+    .replace(/\s+/g, " ").trim();
+  const fuente = limpiar(frase) || limpiar(respaldo);
+  if (!fuente) return "Haz crecer tu negocio";
+  const primero = fuente.split(/(?<=[.!?])\s+|\s*[\n\r]+\s*/)[0].trim();
+  const palabras = (primero || fuente).split(/\s+/);
+  // 11 palabras / 72 caracteres como máximo: legible y dentro de zona segura.
+  const elegidas: string[] = [];
+  for (const palabra of palabras) {
+    if (elegidas.length >= 11 || (elegidas.join(" ").length + palabra.length + 1 > 72 && elegidas.length >= 4)) break;
+    elegidas.push(palabra);
+  }
+  return elegidas.join(" ").replace(/[\s,;:…-]+$/, "") || "Haz crecer tu negocio";
+}
+
+/**
+ * Imagen vertical 1080×1920: gancho breve, foto de fondo y márgenes seguros
+ * para controles de Instagram, Facebook y WhatsApp.
  */
 export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
-  const f = frase.trim().replace(/[.。]+$/, "");
-  const tam = f.length > 70 ? 84 : f.length > 40 ? 100 : 120;
+  const f = titularHistoria(frase, texto);
+  const tam = f.length > 58 ? 60 : f.length > 40 ? 72 : f.length > 25 ? 84 : 96;
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const r = new ImageResponse(
     (
@@ -59,21 +85,21 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
         {foto
           ? <img src={foto} width={1080} height={1920} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, objectFit: "cover" }} />
           : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.88) 72%, rgba(8,12,20,.95) 100%)" }} />
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.65) 0%, rgba(8,12,20,.12) 30%, rgba(8,12,20,.68) 53%, rgba(8,12,20,.92) 82%, rgba(8,12,20,.96) 100%)" }} />
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 80px 300px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={svg(LOGO)} height={56} style={{ height: 56 }} />
             {p && (
-              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 24px 10px 10px", borderRadius: 999, background: "rgba(13,18,27,0.6)", border: "2px solid rgba(255,255,255,0.18)", fontSize: 34 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 24px 10px 10px", borderRadius: 999, background: "rgba(13,18,27,0.78)", border: "2px solid rgba(255,255,255,0.18)", fontSize: 34 }}>
                 <img src={svg(p.logo)} width={56} height={56} style={{ borderRadius: 14 }} />{p.nombre}
               </div>
             )}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
-            <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
-            <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex" }}>{f}</div>
-            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: "#25D366", color: "#062b16", fontSize: 38 }}>
-              <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
+          <div style={{ display: "flex", flexDirection: "column", gap: 36, maxWidth: 920, padding: "38px 0" }}>
+            <div style={{ width: 130, height: 12, borderRadius: 6, background: acento }} />
+            <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.12, letterSpacing: -1.5, display: "flex", flexWrap: "wrap", overflowWrap: "anywhere", maxWidth: 920 }}>{f}</div>
+            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 28px", borderRadius: 999, background: "#25D366", color: "#062b16", fontSize: 31 }}>
+              <span style={{ width: 18, height: 18, borderRadius: 9, background: "#062b16" }} />809-723-0340 · onetechrd.com
             </div>
           </div>
         </div>
