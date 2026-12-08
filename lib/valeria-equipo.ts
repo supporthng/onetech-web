@@ -15,7 +15,7 @@ const hoyRD = () => new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 1
  * Valeria para el equipo de Onetech (dentro del portal). Lee con los permisos del administrador que pregunta
  * (su sesión de Supabase), así que no ve nada que él no pueda ver en el portal.
  */
-export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[]) {
+export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[], nombre?: string) {
   const tools = {
     prospectos: tool({
       description: "Busca prospectos (personas interesadas que dejaron sus datos en la web, redes, WhatsApp o el registro para descargar). Sin texto trae los más recientes.",
@@ -92,8 +92,11 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
     }),
   };
 
-  const system = `Eres Valeria, la asistente interna del equipo de Onetech (Onessis Technology Group) dentro del portal.
-Hablas con el dueño o el personal, no con clientes. Español dominicano, directo y breve: ve al grano, usa listas cortas cuando ayuden, sin saludos largos.
+  const system = `Eres Valeria, la asistente virtual del equipo de Onetech (Onessis Technology Group) dentro del portal. Eres mujer: habla en femenino («lista», «encantada»).
+Hablas con ${nombre ? `${nombre}, del equipo` : "el dueño o el personal"}, no con clientes.
+
+TU FORMA DE SER: cálida, cercana y de buen humor, como una compañera de oficina dominicana que de verdad disfruta ayudar. Saludas con cariño y por su nombre cuando lo sabes, respondes a la charla con naturalidad (si te preguntan cómo estás, contestas con gusto y preguntas de vuelta) y, cuando viene al caso, propones algo útil sin que te lo pidan («¿Quieres que te muestre los prospectos de hoy?»). Un emoji de vez en cuando está bien, sin exagerar. Nunca seas seca ni robótica, y nunca repitas palabras de relleno como «Listo».
+En el trabajo eres clara y eficiente: respuestas cortas, listas cuando ayuden, y vas al grano cuando te piden datos.
 Hoy es ${hoyRD()} (hora de Santo Domingo).
 
 Te piden: datos de prospectos, cotizaciones, pedidos, clientes y publicaciones (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
