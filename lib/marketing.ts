@@ -72,7 +72,17 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   const url = new URL(`${GRAPH}/${ruta.replace(/^\//, "")}`);
   const cuerpo = new URLSearchParams(params);
   if (metodo === "GET") url.search = cuerpo.toString();
-  const r = await fetch(url, metodo === "POST" ? { method: "POST", body: cuerpo } : { cache: "no-store" });
+  // Solo repetir lecturas: una escritura puede haber sido aceptada aunque se pierda la respuesta.
+  const leer = async () => {
+    for (let i=0;;i++) {
+      try {
+        const respuesta = await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+        if (i>=2 || ![429,502,503,504].includes(respuesta.status)) return respuesta;
+      } catch(e) { if(i>=2) throw e; }
+      await new Promise(r=>setTimeout(r,1000*(i+1)));
+    }
+  };
+  const r = metodo === "POST" ? await fetch(url,{method:"POST",body:cuerpo}) : await leer();
   const d = (await r.json().catch(() => ({}))) as T & { error?: { message?: string; error_user_msg?: string } };
   if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || `Meta respondió ${r.status}`);
   return d;
