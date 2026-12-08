@@ -121,7 +121,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {(q.get("meta") === "elegir" || listaManual) && <Elegir lista={listaManual ?? undefined} alListo={(m) => { setAviso(m); setListaManual(null); setManual(false); cargarConexion(); router.replace(enPortal ? "/" : "/marketing"); }} />}
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
-      <div className="seg pestanas" role="tablist">
+      <div className="seg pestanas mk-navegacion" role="group" aria-label="Secciones de marketing">
         <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
         <button type="button" aria-pressed={vista === "analiticas"} onClick={() => setVista("analiticas")}>Analíticas</button>
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
@@ -131,7 +131,14 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "carrusel"} onClick={() => setVista("carrusel")}>Carruseles</button>
         <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
-      </div>
+      </div><style jsx>{`
+        .mk-navegacion { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; overflow: visible; }
+        .mk-navegacion button { white-space: normal; min-height: 44px; }
+        @media (max-width: 640px) {
+          .mk-navegacion { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); box-sizing: border-box; }
+          .mk-navegacion button { width: 100%; min-width: 0; text-align: center; padding: 10px 6px; }
+        }
+      `}</style>
       {negocio && vista === "calendario" && <Calendario key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "campanas" && <PlanCampana key={negocio.id} negocio={negocio} />}
