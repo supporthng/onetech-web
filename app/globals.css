@@ -654,3 +654,43 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .ve-sugerencias button:hover { border-color: #3b82f6; }
 .ve-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--borde); }
 .ve-form textarea { flex: 1; resize: none; min-height: 44px; max-height: 120px; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
+
+/* Cotización para imprimir (modelo B, carta) */
+.cot-fondo { background: #e9e6df; padding: 24px 12px 48px; min-height: 100dvh; }
+.cot-barra { max-width: 816px; margin: 0 auto 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: #3a3a3a; font-size: 14px; }
+.hoja { width: 816px; max-width: 100%; min-height: 1056px; margin: 0 auto; box-sizing: border-box; padding: 44px 52px 36px; display: flex; flex-direction: column; gap: 20px; background: #fbfaf7; color: #161616; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 12px; line-height: 1.4; box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+.cot-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.cot-logo { background: #0b1220; border-radius: 12px; padding: 10px 14px; display: inline-flex; }
+.cot-logo img { height: 28px; width: auto; }
+.cot-dir { margin: 10px 0 0; font-size: 11px; color: #555; line-height: 1.5; }
+.cot-num { text-align: right; }
+.cot-num span { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #1d4ed8; }
+.cot-num h1 { margin: 2px 0 0; font-family: var(--sora), Sora, sans-serif; font-weight: 800; font-size: 52px; line-height: 1; letter-spacing: -.03em; color: #161616; }
+.cot-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid #161616; border-bottom: 1px solid #d9d5cc; }
+.cot-meta > div { padding: 10px 12px; } .cot-meta > div:first-child { padding-left: 0; } .cot-meta > div:last-child { padding-right: 0; }
+.cot-meta span { display: block; font-size: 10px; color: #6b6b6b; text-transform: uppercase; letter-spacing: .1em; }
+.cot-meta b { font-size: 13px; }
+.cot-tabla { width: 100%; border-collapse: collapse; font-size: 12px; }
+.cot-tabla th { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #555; text-align: right; padding: 0 8px 8px; border-bottom: 1px solid #161616; white-space: nowrap; }
+.cot-tabla th:first-child, .cot-tabla td:first-child { text-align: left; padding-left: 0; }
+.cot-tabla th:last-child, .cot-tabla td:last-child { padding-right: 0; }
+.cot-tabla td { padding: 9px 8px; border-bottom: 1px solid #e3dfd6; text-align: right; vertical-align: top; white-space: nowrap; }
+.cot-tabla td:first-child { white-space: normal; }
+.cot-total { display: flex; justify-content: flex-end; }
+.cot-total > div { display: flex; align-items: baseline; gap: 20px; padding: 14px 20px; border-radius: 12px; background: #8DB8FF; color: #0b1220; }
+.cot-total span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.cot-total b { font-family: var(--sora), Sora, sans-serif; font-weight: 800; font-size: 26px; letter-spacing: -.02em; }
+.cot-pie { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: end; }
+.cot-cond { font-size: 11px; color: #3a3a3a; line-height: 1.55; white-space: pre-line; }
+.cot-cond b { display: block; text-transform: uppercase; letter-spacing: .1em; font-size: 10px; color: #161616; margin-bottom: 4px; }
+.cot-firmas { display: flex; flex-direction: column; gap: 28px; }
+.cot-firmas div { border-top: 1px solid #8a8a8a; padding-top: 6px; font-size: 11px; color: #3a3a3a; }
+.cot-final { border-top: 1px solid #d9d5cc; padding-top: 10px; display: flex; justify-content: space-between; font-size: 10.5px; color: #6b6b6b; }
+@media print {
+  @page { size: letter; margin: 0; }
+  body * { visibility: hidden; }
+  .hoja, .hoja * { visibility: visible; }
+  .hoja { position: absolute; left: 0; top: 0; box-shadow: none; width: 816px; min-height: 1056px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cot-fondo { background: none; padding: 0; }
+  .no-imprimir { display: none; }
+}

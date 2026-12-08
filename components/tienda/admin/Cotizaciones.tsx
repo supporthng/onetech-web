@@ -114,6 +114,7 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
         {!soloLectura && <button className="btn btn-azul" disabled={ocupado} onClick={guardar}>{ocupado ? "Guardando…" : "Guardar"}</button>}
         {f.estado !== "anulada" && <button className="btn btn-borde" onClick={() => enviar("wa")}>Enviar por WhatsApp</button>}
         {f.estado !== "anulada" && <button className="btn btn-borde" onClick={() => enviar("copiar")}>Copiar enlace</button>}
+        {f.id && f.clave && <a className="btn btn-borde" target="_blank" rel="noreferrer" href={`/tienda/cotizacion/imprimir?id=${f.id}&clave=${f.clave}&auto=1`}>Imprimir / PDF</a>}
         {f.id && f.estado === "abierta" && <button className="btn btn-borde" style={{ color: "#FF8A80" }} onClick={async () => {
           if (!confirm("¿Anular esta cotización? El enlace dejará de funcionar.")) return;
           const { error } = await sb().from("cotizaciones").update({ estado: "anulada" }).eq("id", f.id!);
