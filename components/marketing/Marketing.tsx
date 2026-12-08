@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -125,11 +125,13 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
+        <button type="button" aria-pressed={vista === "carrusel"} onClick={() => setVista("carrusel")}>Carruseles</button>
         <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "carrusel" && <Carruseles key={negocio.id} />}
       {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
@@ -714,6 +716,40 @@ function Biblioteca({ negocio }: { negocio: Negocio }) {
         <a className="btn btn-borde" href={url} target="_blank" rel="noopener noreferrer">Abrir recurso</a>
         <button className="btn btn-azul" onClick={() => reutilizar(p,url)}>Reutilizar como borrador</button>
       </article>)}
+    </div>
+  </div>;
+}
+
+
+function Carruseles() {
+  const [producto, setProducto] = useState("FactPOS");
+  const [laminas, setLaminas] = useState(["", "", "Solicita una demostración"]);
+  const [imagenes, setImagenes] = useState<string[]>([]);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const cambiar = (l: string[]) => { setLaminas(l); setImagenes([]); };
+  async function generar() {
+    setOcupado(true); setAviso(""); setImagenes([]);
+    try {
+      const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas });
+      setImagenes(r.imagenes);
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+    <b>Carruseles comerciales</b>
+    <p className="suave">Diseña de 3 a 6 láminas cuadradas con identidad de marca. Descárgalas en orden para publicar manualmente. No se programan ni se publican desde aquí.</p>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e => { setProducto(e.target.value); setImagenes([]); }}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+    {laminas.map((x,i) => <div key={i} className="fila-edit">
+      <label className="campo-form" style={{flex:1}}>Lámina {i+1}<input disabled={ocupado} maxLength={90} value={x} placeholder={i===0?"Gancho o problema":i===laminas.length-1?"Llamado a la acción":"Solución o beneficio"} onChange={e => cambiar(laminas.map((v,j) => j===i?e.target.value:v))} /></label>
+      <button className="btn btn-borde" disabled={ocupado || i===0} onClick={() => { const l=[...laminas]; [l[i-1],l[i]]=[l[i],l[i-1]]; cambiar(l); }}>Subir</button>
+      <button className="btn btn-borde" disabled={ocupado || laminas.length<=3} onClick={() => cambiar(laminas.filter((_,j)=>j!==i))}>Quitar</button>
+    </div>)}
+    <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=6} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
+    <button className="btn btn-azul" disabled={ocupado || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?"Generando…":"Generar carrusel"}</button></div>
+    {aviso && <p role="status">{aviso}</p>}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
+      {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
     </div>
   </div>;
 }
