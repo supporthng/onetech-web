@@ -113,7 +113,7 @@ export async function publicar(t: Tarea) {
   const esCarrusel = t.formato === "carrusel";
   const historia = t.formato === "historia";
   if (historia && !t.imagen) {
-    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "La historia necesita imagen." });
+    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: resultado, p_error: "La historia necesita imagen." });
     return { ok: false, error: "Historia sin imagen" };
   }
   const video = /\.mp4($|\?)/i.test(t.imagen ?? "") || t.formato === "reel";
@@ -128,6 +128,7 @@ export async function publicar(t: Tarea) {
       const sub = await fetch(ini.upload_url, { method: "POST", headers: { Authorization: `OAuth ${t.page_token}`, file_url: t.imagen! } });
       if (!sub.ok) throw new Error(`no se pudo subir el video (${sub.status})`);
       const r = await graph<{ post_id?: string; success?: boolean }>(`${t.page_id}/video_stories`, { upload_phase: "finish", video_id: ini.video_id, access_token: t.page_token }, "POST");
+      if (!r.post_id && r.success !== true) throw new Error("Meta no confirmó la publicación de la historia; requiere conciliación");
       await registrar("facebook", r.post_id ?? ini.video_id);
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
@@ -136,7 +137,7 @@ export async function publicar(t: Tarea) {
       // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
       const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
       const r = await graph<{ post_id?: string; id?: string }>(`${t.page_id}/photo_stories`, { photo_id: foto.id, access_token: t.page_token }, "POST");
-      await registrar("facebook", r.post_id ?? r.id ?? foto.id);
+      await registrar("facebook", r.post_id ?? r.id ?? "");
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   const reel = t.formato === "reel";
@@ -211,6 +212,8 @@ export async function publicar(t: Tarea) {
       }
     } catch (e) { errores.push(`Instagram: ${(e as Error).message}`); }
   }
+  const faltantes = t.redes.filter(red => !resultado[red]);
+  if (!errores.length && faltantes.length) errores.push("Sin confirmación de publicación: " + faltantes.join(", "));
   const ok = errores.length === 0;
   const guardado = await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: ok, p_resultado: resultado, p_error: errores.join(" · ") || null });
   if (guardado.error) return {ok:false,resultado,error:"Resultado no guardado; requiere conciliación antes de reintentar"};
