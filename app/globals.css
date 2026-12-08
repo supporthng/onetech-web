@@ -704,3 +704,40 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .cot-detalle { font-size: 10.5px; color: #555; margin-top: 4px; line-height: 1.45; white-space: pre-line; }
 .cot-cond ul { margin: 0; padding-left: 16px; }
 .linea-cot textarea { min-height: 44px; border: 1px solid #2a3345; background: #0b0f17; color: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; font-family: inherit; resize: vertical; }
+
+
+/* Portal administrativo: adaptación móvil, sin afectar la web pública. */
+@media (max-width: 760px) {
+  .portal, .portal-cuerpo, .portal-cuerpo > *, .portal .tarjeta,
+  .portal .fila-edit > *, .portal .campo-form, .portal .pub-mk > * {
+    min-width: 0; max-width: 100%;
+  }
+  .portal .contenedor { padding-left: 14px; padding-right: 14px; }
+  .portal .portal-cuerpo { padding-top: 16px; padding-bottom: 32px; gap: 16px !important; }
+  .portal .portal-barra .contenedor { min-height: 56px; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .portal .portal-barra .logo-portal { flex: 1 1 auto; min-width: 0; }
+  .portal .portal-barra .logo-portal img { max-width: 110px; object-fit: contain; }
+  .portal .portal-barra .logo-portal em { letter-spacing: .06em; }
+  .portal .portal-barra .contenedor > span { order: 3; flex: 1 1 100%; overflow-wrap: anywhere; font-size: 12px !important; }
+  .portal .portal-barra .btn { min-height: 44px !important; padding: 8px 12px; }
+  .portal .pestanas { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; width: 100%; padding: 6px; overflow: visible; }
+  .portal .pestanas button { min-width: 0; width: 100%; min-height: 44px; padding: 8px; white-space: normal; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+  .portal .tarjeta { padding: 14px !important; overflow-wrap: anywhere; }
+  .portal .fila-edit { align-items: stretch; }
+  .portal .fila-edit > label:not(.chk) { flex: 1 1 140px; min-width: 0; }
+  .portal .campo-form input, .portal .campo-form select, .portal .campo-form textarea,
+  .portal .fila-edit input:not([type="checkbox"]), .portal .fila-edit select, .portal .select-admin,
+  .portal .texto-mk { max-width: 100%; min-width: 0; font-size: 16px; }
+  .portal .campo-form input, .portal .campo-form select, .portal .campo-form textarea,
+  .portal .fila-edit > label:not(.chk) > select, .portal .fila-edit > label:not(.chk) > input { width: 100%; }
+  .portal .btn { max-width: 100%; white-space: normal; min-height: 44px; overflow-wrap: anywhere; }
+  .portal .kpis { grid-template-columns: repeat(auto-fit,minmax(min(140px,100%),1fr)); }
+  .portal .pub-mk { grid-template-columns: minmax(0,1fr); }
+  .portal .pub-img video, .portal video { max-width: 100%; }
+  .portal .fila-admin { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .portal .fila-admin > * { min-width: 0; max-width: 100%; }
+  .portal .linea-cot { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .portal .linea-cot > * { min-width: 0; max-width: 100%; }
+  .portal table { display: block; max-width: 100%; overflow-x: auto; }
+  .portal fieldset { min-width: 0; max-width: 100%; }
+}
