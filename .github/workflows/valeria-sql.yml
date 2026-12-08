@@ -1,0 +1,60 @@
+name: Valeria SQL isolated tests
+on:
+  pull_request:
+    paths:
+      - 'docs/sql/valeria-carruseles-propuesta.sql'
+      - '.github/workflows/valeria-sql.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: test-only
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fixture and migration
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon;
+          create role authenticated;
+          create schema privado;
+          create function privado.mk_secreto_ok(text) returns boolean language sql as $$ select $1 is not distinct from 'fixture' $$;
+          create table public.mk_negocios(id uuid primary key,piloto_ultimo date);
+          create table public.mk_conexiones(negocio_id uuid,page_id text,ig_id text);
+          create table privado.mk_llaves(negocio_id uuid,page_token text);
+          create table public.mk_publicaciones(id uuid primary key,negocio_id uuid,fecha timestamptz,redes text[],formato text,tema text,texto text,prompt_imagen text,estado text,imagen text,imagenes text[],festivo text,resultado jsonb,error text,actualizado timestamptz);
+          SQL
+          psql -v ON_ERROR_STOP=1 -f docs/sql/valeria-carruseles-propuesta.sql
+      - name: Verify checkpoint and duplicate protection
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare k uuid := '00000000-0000-0000-0000-000000000001'; n int;
+          begin
+            insert into public.mk_publicaciones(id,fecha,redes,formato,estado) values(k,now(),array['facebook','instagram'],'feed','aprobada');
+            select count(*) into n from public.mk_tomar_v2('fixture',k);
+            if n<>1 then raise exception 'claim failed'; end if;
+            perform public.mk_checkpoint('fixture',k,'facebook','fb-test');
+            perform public.mk_checkpoint('fixture',k,'facebook','fb-test');
+            if not exists(select 1 from public.mk_publicaciones where id=k and estado='publicando' and resultado->>'facebook'='fb-test') then raise exception 'checkpoint failed'; end if;
+            select count(*) into n from public.mk_tomar_v2('fixture',k);
+            if n<>0 then raise exception 'duplicate claim'; end if;
+            perform public.mk_resultado('fixture',k,false,'{}'::jsonb,'test failure');
+            if not exists(select 1 from public.mk_publicaciones where id=k and estado='error' and resultado->>'facebook'='fb-test') then raise exception 'partial result lost'; end if;
+            select count(*) into n from public.mk_tomar_v2('fixture',k);
+            if n<>0 then raise exception 'unsafe retry'; end if;
+          end $$;
+          SQL
