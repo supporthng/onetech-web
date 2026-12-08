@@ -10,7 +10,7 @@ export const maxDuration = 120;
 export async function POST(req: Request) {
   const sb = await adminDe(req);
   if (!sb) return NextResponse.json({ error: "Solo administradores" }, { status: 401 });
-  const { negocio, desde, cantidad = 5, historias = 0, enfoque = "mezcla", indicaciones = "" } = (await req.json().catch(() => ({}))) as { negocio?: string; desde?: string; cantidad?: number; historias?: number; enfoque?: string; indicaciones?: string };
+  const { negocio, desde, cantidad = 5, historias = 0, enfoque = "estrategia", indicaciones = "" } = (await req.json().catch(() => ({}))) as { negocio?: string; desde?: string; cantidad?: number; historias?: number; enfoque?: string; indicaciones?: string };
   if (!negocio || !desde) return NextResponse.json({ error: "Faltan datos" }, { status: 400 });
   if ((Number(cantidad) || 0) + (Number(historias) || 0) === 0) return NextResponse.json({ error: "Elige cuántas publicaciones o historias crear." }, { status: 400 });
   const { data: p } = await sb.from("mk_negocios").select("*").eq("id", negocio).maybeSingle();

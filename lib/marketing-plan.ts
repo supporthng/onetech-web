@@ -23,7 +23,20 @@ export const ENFOQUE: Record<string, string> = {
   mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FactHome, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
   marca: `ENFOQUE: todas son CONTENIDO DE VALOR de Onetech; los sistemas solo de pasada, si acaso. ${VALOR}`,
   productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FactHome, FumiPOS y Prezcio, repartidos.",
+  estrategia: `ENFOQUE (estrategia de contenido): que no parezca un catálogo de ventas. Reparte el contenido así: 30 % educación y consejos, 25 % beneficios de los sistemas, 20 % problemas y soluciones, 15 % ventas y promociones, 10 % marca e innovación. Cada publicación vende la SOLUCIÓN a un problema concreto, no el software: en vez de «FactPOS tiene control de inventario», «¿Sabes cuánto dinero tienes parado en mercancía que no se vende?». ${VALOR}`,
 };
+
+/** Tema de cada día de la semana (0 = domingo) para el enfoque «estrategia». */
+export const DIAS_ESTRATEGIA = [
+  "Marca Onetech e innovación",
+  "FactPOS (supermercados, minimarkets y licorerías)",
+  "Consejos empresariales y tecnología",
+  "FactHome (mueblerías y tiendas por departamento)",
+  "FumiPOS (fumigadoras y empresas de servicios)",
+  "Prezcio (verificadores de precios)",
+  "Equipos tecnológicos y servicios de Onetech",
+];
+const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
 export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
@@ -37,6 +50,10 @@ export async function planear(p: Perfil, o: { desde: string; cantidad: number; h
   const fin = new Date(new Date(`${desde}T12:00:00Z`).getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
   const fiestas = festivosEntre(desde, fin);
   const previas = o.previas.map((tema) => ({ tema }));
+  const inicio = new Date(`${desde}T12:00:00Z`).getUTCDay();
+  const calendario = enfoque === "estrategia"
+    ? `CALENDARIO (el tema de cada día manda; dia = días después del inicio):\n${Array.from({ length: dias }, (_, i) => `dia ${i} (${NOMBRE_DIA[(inicio + i) % 7]}): ${DIAS_ESTRATEGIA[(inicio + i) % 7]}`).join("\n")}`
+    : "";
   const r = await generateText({
       model: modeloTexto(),
       output: Output.object({ schema: Plan }),
@@ -61,6 +78,7 @@ ${o.aprendido ? `LO QUE APRENDIMOS DE LAS ÚLTIMAS SEMANAS (haz más de lo que f
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
+${calendario}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
 REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
 HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`

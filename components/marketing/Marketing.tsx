@@ -194,7 +194,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
   const [desde, setDesde] = useState(hoy());
   const [cantidad, setCantidad] = useState(5);
   const [historias, setHistorias] = useState(3);
-  const [enfoque, setEnfoque] = useState("mezcla");
+  const [enfoque, setEnfoque] = useState("estrategia");
   const [indicaciones, setIndicaciones] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -233,7 +233,7 @@ function Calendario({ negocio, conectado, igListo }: { negocio: Negocio; conecta
         <div className="fila-edit">
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Desde<input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Publicaciones<select value={cantidad} onChange={(e) => setCantidad(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
-          <label className="campo-form" style={{ flex: "0 0 auto" }}>Sobre<select value={enfoque} onChange={(e) => setEnfoque(e.target.value)}><option value="mezcla">Onetech y los sistemas</option><option value="marca">Onetech (empresa y servicios)</option><option value="productos">Solo los sistemas</option></select></label>
+          <label className="campo-form" style={{ flex: "0 0 auto" }}>Sobre<select value={enfoque} onChange={(e) => setEnfoque(e.target.value)}><option value="estrategia">Calendario semanal (recomendado)</option><option value="mezcla">Onetech y los sistemas</option><option value="marca">Onetech (empresa y servicios)</option><option value="productos">Solo los sistemas</option></select></label>
           <label className="campo-form" style={{ flex: "0 0 auto" }}>Historias<select value={historias} onChange={(e) => setHistorias(Number(e.target.value))}>{[0, 3, 5, 7, 10, 14].map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
           <label className="campo-form" style={{ flex: "1 1 260px" }}>Indicaciones (opcional)<input value={indicaciones} onChange={(e) => setIndicaciones(e.target.value)} placeholder="Ej.: esta semana enfócate en Prezcio y en las ofertas de Navidad" /></label>
         </div>
@@ -410,6 +410,7 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
         </label>
         <label className="campo-form" style={{ flex: "1 1 200px" }}>De qué habla
           <select value={f.piloto_enfoque} onChange={(e) => guardar({ piloto_enfoque: e.target.value })}>
+            <option value="estrategia">Calendario semanal: un tema por día (recomendado)</option>
             <option value="mezcla">Mezcla: tips y mensajes + productos</option>
             <option value="marca">Solo Onetech: tips y mensajes</option>
             <option value="productos">Solo los sistemas</option>
