@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas" | "analiticas">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -120,14 +120,31 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {(q.get("meta") === "elegir" || listaManual) && <Elegir lista={listaManual ?? undefined} alListo={(m) => { setAviso(m); setListaManual(null); setManual(false); cargarConexion(); router.replace(enPortal ? "/" : "/marketing"); }} />}
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
-      <div className="seg pestanas" role="tablist">
+      <div className="seg pestanas mk-navegacion" role="group" aria-label="Secciones de marketing">
         <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>Valeria · Marketing {negocio?.piloto ? "· activa" : ""}</button>
+        <button type="button" aria-pressed={vista === "analiticas"} onClick={() => setVista("analiticas")}>Analíticas</button>
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
+        <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
+        <button type="button" aria-pressed={vista === "campanas"} onClick={() => setVista("campanas")}>Campañas</button>
+        <button type="button" aria-pressed={vista === "carrusel"} onClick={() => setVista("carrusel")}>Carruseles</button>
+        <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
-      </div>
-      {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      </div><style jsx>{`
+        .mk-navegacion { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; overflow: visible; }
+        .mk-navegacion button { white-space: normal; min-height: 44px; }
+        @media (max-width: 640px) {
+          .mk-navegacion { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); box-sizing: border-box; }
+          .mk-navegacion button { width: 100%; min-width: 0; text-align: center; padding: 10px 6px; }
+        }
+      `}</style>
+      {negocio && vista === "calendario" && <Calendario key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "campanas" && <PlanCampana key={negocio.id} negocio={negocio} />}
+      {negocio && vista === "carrusel" && <Carruseles key={negocio.id} negocio={negocio} />}
+      {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
+      {negocio && vista === "analiticas" && <Analiticas key={negocio.id} negocio={negocio} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
     </div>
@@ -689,4 +706,312 @@ function Perfil({ n, guardado }: { n: Negocio; guardado: () => void }) {
       </div>
     </div>
   );
+}
+
+function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado: boolean; igListo: boolean }) {
+  const [producto, setProducto] = useState("FactPOS");
+  const [formato, setFormato] = useState("feed");
+  const [tema, setTema] = useState("");
+  const [texto, setTexto] = useState("");
+  const [escena, setEscena] = useState("");
+  const [fecha, setFecha] = useState(hoy() + "T12:30");
+  const [pieza, setPieza] = useState<Pub | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [borradores, setBorradores] = useState<Pub[]>([]);
+  const cargarBorradores = useCallback(async () => {
+    const {data,error} = await sb().from("mk_publicaciones").select("*").eq("negocio_id",negocio.id).eq("estado","borrador").order("fecha",{ascending:false}).limit(100);
+    if(error) setAviso(error.message); else setBorradores((data??[]) as Pub[]);
+  },[negocio.id]);
+  useEffect(()=>{void cargarBorradores();},[cargarBorradores]);
+  async function recargar(id: string) {
+    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("id", id).eq("negocio_id",negocio.id).single();
+    if (error) { setAviso(error.message); return; }
+    setPieza(data as Pub);
+  }
+  async function crear() {
+    setOcupado(true); setAviso("");
+    try {
+      const { data, error } = await sb().from("mk_publicaciones").insert({
+        negocio_id: negocio.id, formato, fecha: desdeLocal(fecha), redes: ["facebook", "instagram"],
+        tema: tema.trim(), texto: texto.trim() || tema.trim(),
+        prompt_imagen: producto + ": " + escena.trim(), estado: "borrador"
+      }).select().single();
+      if (error) throw error;
+      setPieza(data as Pub);
+      setAviso("Borrador guardado correctamente.");
+      void cargarBorradores();
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div style={{ display: "grid", gap: 16 }}>
+    <div className="tarjeta" style={{ padding: 24, gap: 14 }}>
+      <b>Estudio creativo</b>
+      <p className="suave">Prepara piezas individuales con identidad visual por sistema. Se crean como borradores.</p>
+      <div className="fila-edit">
+        <label className="campo-form">Producto<select value={producto} onChange={e => setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="campo-form">Formato<select value={formato} onChange={e => setFormato(e.target.value)}><option value="feed">Publicación cuadrada</option><option value="historia">Historia vertical</option></select></label>
+        <label className="campo-form">Fecha y hora<input type="datetime-local" value={fecha} onChange={e => setFecha(e.target.value)} /></label>
+      </div>
+      <label className="campo-form">Titular<input maxLength={90} value={tema} onChange={e => setTema(e.target.value)} /></label>
+      <label className="campo-form">{formato === "historia" ? "Frase de la historia" : "Texto de la publicación"}<textarea rows={3} value={texto} onChange={e => setTexto(e.target.value)} /></label>
+      <label className="campo-form">Escena de la fotografía<textarea rows={3} value={escena} onChange={e => setEscena(e.target.value)} placeholder="Describe el negocio, las personas y la acción" /></label>
+      <button type="button" className="btn btn-azul" disabled={ocupado || !tema.trim() || !escena.trim() || !fecha} onClick={crear}>{ocupado ? "Creando…" : "Crear borrador"}</button>
+      {aviso && <p role="status" className="suave">{aviso}</p>}
+    </div>
+    <div className="tarjeta" style={{padding:16,gap:8}}><b>Borradores guardados</b><select aria-label="Recuperar borrador" value={pieza?.id??""} onChange={e=>{if(e.target.value) void recargar(e.target.value);else setPieza(null);}}><option value="">Seleccionar borrador</option>{borradores.map(b=><option key={b.id} value={b.id}>{dia(b.fecha)} · {b.tema}</option>)}</select><button type="button" className="btn btn-borde" onClick={()=>void cargarBorradores()}>Actualizar borradores</button></div>
+    {pieza && <Tarjeta key={pieza.id} p={pieza} conectado={conectado} igListo={igListo} recargar={() => { void recargar(pieza.id); }} />}
+  </div>;
+}
+
+
+/** Recursos ya generados, sin duplicar archivos ni modificar publicaciones existentes. */
+type ColeccionCarrusel={id:string;producto:string;laminas:string[];imagenes:string[];fecha:string};
+function Biblioteca({ negocio }: { negocio: Negocio }) {
+  const [colecciones,setColecciones]=useState<ColeccionCarrusel[]>([]);
+  const [errorColecciones,setErrorColecciones]=useState("");
+  const cargarColecciones=useCallback(async()=>{try{const r=await api<{colecciones:ColeccionCarrusel[]}>("/api/marketing/carrusel",{accion:"listar",negocio:negocio.id});setColecciones(r.colecciones);setErrorColecciones("");}catch(e){setErrorColecciones((e as Error).message);}},[negocio.id]);
+  useEffect(()=>{void cargarColecciones();},[cargarColecciones]);
+  const [lista, setLista] = useState<Pub[]>([]);
+  const [busqueda, setBusqueda] = useState("");
+  const [formato, setFormato] = useState("todos");
+  const [aviso, setAviso] = useState("");
+  const [cargando, setCargando] = useState(true);
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).order("fecha", { ascending: false }).limit(300);
+    if (error) setAviso(error.message); else { setLista((data ?? []) as Pub[]); setAviso(""); }
+    setCargando(false);
+  }, [negocio.id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+  const recursos = useMemo(() => {
+    const mapa = new Map<string, { url: string; p: Pub }>();
+    for (const p of lista) for (const url of [p.imagen, ...(p.imagenes ?? [])]) {
+      if (url && !mapa.has(url)) mapa.set(url, { url, p });
+    }
+    return [...mapa.values()];
+  }, [lista]);
+  const visibles = recursos.filter(({ url, p }) => {
+    const video = /\.mp4($|\?)/i.test(url);
+    return (formato === "todos" || (formato === "video" ? video : !video && (formato === "historia" ? p.formato === "historia" : p.formato !== "historia"))) &&
+      (p.tema + " " + p.texto + " " + p.prompt_imagen).toLowerCase().includes(busqueda.toLowerCase());
+  });
+  async function reutilizar(p: Pub, url: string) {
+    if (!confirm("¿Crear un nuevo borrador con este recurso? No se publicará automáticamente.")) return;
+    const video = /\.mp4($|\?)/i.test(url);
+    const { error } = await sb().from("mk_publicaciones").insert({
+      negocio_id: negocio.id, fecha: new Date(Date.now() + 86400000).toISOString(), redes: p.redes,
+      tema: p.tema, texto: p.texto, prompt_imagen: p.prompt_imagen, imagen: url, imagenes: [url],
+      formato: video ? (p.formato === "historia" ? "historia" : "reel") : (p.formato === "historia" ? "historia" : "feed"), estado: "borrador"
+    });
+    setAviso(error ? error.message : "Borrador creado. Revísalo en Calendario antes de aprobar.");
+  }
+  return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+    <b>Biblioteca multimedia</b>
+    <div className="tarjeta" style={{padding:12,gap:10}}><b>Carruseles guardados</b><button type="button" className="btn btn-borde" onClick={()=>void cargarColecciones()}>Actualizar carruseles</button>{errorColecciones&&<p role="alert">{errorColecciones}</p>}{colecciones.length===0&&!errorColecciones&&<small className="suave">No hay carruseles guardados.</small>}{colecciones.filter(c=>(c.producto+" "+c.laminas.join(" ")).toLowerCase().includes(busqueda.toLowerCase())).map(c=><article key={c.id} className="tarjeta" style={{padding:12,gap:8}}><b>{c.producto} · {c.imagenes.length} láminas</b><small>{dia(c.fecha)}</small><div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6}}>{c.imagenes.map((url,i)=><a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={c.laminas[i]} loading="lazy" style={{width:"100%"}}/></a>)}</div><button type="button" className="btn btn-borde" onClick={()=>void descargarCarrusel(c.imagenes,c.producto).catch(e=>setErrorColecciones(e.message))}>Descargar ZIP</button></article>)}</div>
+    <p className="suave">Recursos de las últimas 300 publicaciones del negocio. Reutiliza imágenes sin volver a generarlas.</p>
+    <div className="fila-edit">
+      <input aria-label="Buscar recursos" placeholder="Buscar por producto, tema o escena" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+      <select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value)}><option value="todos">Todos</option><option value="foto">Publicaciones</option><option value="historia">Historias</option><option value="video">Videos</option></select>
+      <button className="btn btn-borde" onClick={cargar} disabled={cargando}>Actualizar</button>
+    </div>
+    {aviso && <p role="status">{aviso}</p>}
+    <small className="suave">{cargando ? "Cargando…" : visibles.length + " recursos"}</small>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16 }}>
+      {visibles.map(({url,p}) => <article key={url} className="tarjeta" style={{ padding: 12, gap: 10 }}>
+        {/\.mp4($|\?)/i.test(url) ? <video src={url} controls muted preload="none" style={{ width: "100%", height: 220, objectFit: "contain" }} /> : <img src={url} alt={p.tema} loading="lazy" style={{ width: "100%", height: 220, objectFit: "contain" }} />}
+        <b>{p.tema}</b>
+        <a className="btn btn-borde" href={url} target="_blank" rel="noopener noreferrer">Abrir recurso</a>
+        <button className="btn btn-azul" onClick={() => reutilizar(p,url)}>Reutilizar como borrador</button>
+      </article>)}
+    </div>
+  </div>;
+}
+
+
+/** ZIP sin compresión: las imágenes PNG ya están comprimidas. */
+async function descargarCarrusel(urls: string[], producto: string) {
+  const partes: BlobPart[] = [], central: BlobPart[] = [];
+  let offset = 0, tamCentral = 0;
+  const crc32 = (bytes: Uint8Array) => {
+    let crc = 0xffffffff;
+    for (const b of bytes) { crc ^= b; for (let k=0;k<8;k++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0); }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+  for (let i=0;i<urls.length;i++) {
+    const respuesta = await fetch(urls[i]);
+    if (!respuesta.ok) throw new Error("No se pudo leer la lámina "+(i+1));
+    const datos = new Uint8Array(await respuesta.arrayBuffer());
+    const nombre = new TextEncoder().encode(producto+"-"+String(i+1).padStart(2,"0")+".png");
+    const crc = crc32(datos);
+    const local = new ArrayBuffer(30), l = new DataView(local);
+    l.setUint32(0,0x04034b50,true); l.setUint16(4,20,true); l.setUint16(12,33,true);
+    l.setUint32(14,crc,true); l.setUint32(18,datos.length,true); l.setUint32(22,datos.length,true); l.setUint16(26,nombre.length,true);
+    partes.push(local,nombre.buffer,datos.buffer);
+    const cab = new ArrayBuffer(46), c = new DataView(cab);
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(14,33,true);
+    c.setUint32(16,crc,true); c.setUint32(20,datos.length,true); c.setUint32(24,datos.length,true); c.setUint16(28,nombre.length,true); c.setUint32(42,offset,true);
+    central.push(cab,nombre.buffer); tamCentral += 46+nombre.length; offset += 30+nombre.length+datos.length;
+  }
+  const fin = new ArrayBuffer(22), f = new DataView(fin);
+  f.setUint32(0,0x06054b50,true); f.setUint16(8,urls.length,true); f.setUint16(10,urls.length,true); f.setUint32(12,tamCentral,true); f.setUint32(16,offset,true);
+  const url = URL.createObjectURL(new Blob([...partes,...central,fin],{type:"application/zip"}));
+  const enlace = document.createElement("a"); enlace.href=url; enlace.download=producto+"-carrusel.zip"; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
+function Carruseles({negocio}:{negocio:Negocio}) {
+  const [grupo,setGrupo]=useState("");
+  const [guardando,setGuardando]=useState(false);
+  const [modo,setModo]=useState("tarjeta");
+  const [progreso,setProgreso]=useState(0);
+  const [producto, setProducto] = useState("FactPOS");
+  const [laminas, setLaminas] = useState(["", "", "Solicita una demostración"]);
+  const [imagenes, setImagenes] = useState<string[]>([]);
+  const [descargando,setDescargando]=useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const cambiar = (l: string[]) => { setLaminas(l); setImagenes([]); };
+  async function generar() {
+    setOcupado(true); setAviso(""); setImagenes([]);
+    const grupoNuevo=crypto.randomUUID(); setGrupo(grupoNuevo);
+    try {
+      if(modo==="foto") {
+        setProgreso(0);
+        const hechas:string[]=[];
+        for(let indice=0;indice<laminas.length;indice++) {
+          const r=await api<{imagenes:string[]}>("/api/marketing/carrusel",{producto,laminas,modo,indice,negocio:negocio.id,grupo:grupoNuevo});
+          hechas.push(r.imagenes[0]); setImagenes([...hechas]); setProgreso(indice+1);
+        }
+      } else {
+        const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas, negocio:negocio.id, grupo:grupoNuevo });
+        setImagenes(r.imagenes);
+      }
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+    <b>Carruseles comerciales</b>
+    <p className="suave">Diseña de 3 a 6 láminas cuadradas con identidad de marca. Descárgalas en orden para publicar manualmente. No se programan ni se publican desde aquí.</p>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e => { setProducto(e.target.value); setImagenes([]); }}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Estilo<select disabled={ocupado} value={modo} onChange={e=>{setModo(e.target.value);setImagenes([]);}}><option value="tarjeta">Tarjetas corporativas (sin IA)</option><option value="foto">Fotografías comerciales IA (3 láminas)</option></select></label>
+    {modo==="foto" && <p className="suave">Consume tres generaciones de imagen. Usa exactamente tres láminas.</p>}
+    {laminas.map((x,i) => <div key={i} className="fila-edit">
+      <label className="campo-form" style={{flex:1}}>Lámina {i+1}<input disabled={ocupado} maxLength={90} value={x} placeholder={i===0?"Gancho o problema":i===laminas.length-1?"Llamado a la acción":"Solución o beneficio"} onChange={e => cambiar(laminas.map((v,j) => j===i?e.target.value:v))} /></label>
+      <button className="btn btn-borde" disabled={ocupado || i===0} onClick={() => { const l=[...laminas]; [l[i-1],l[i]]=[l[i],l[i-1]]; cambiar(l); }}>Subir</button>
+      <button className="btn btn-borde" disabled={ocupado || laminas.length<=3} onClick={() => cambiar(laminas.filter((_,j)=>j!==i))}>Quitar</button>
+    </div>)}
+    <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=(modo==="foto"?3:6)} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
+    <button className="btn btn-azul" disabled={ocupado || (modo==="foto" && laminas.length!==3) || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?(modo==="foto"? "Generando "+progreso+"/3…":"Generando…"):"Generar carrusel"}</button></div>
+    {aviso && <p role="status">{aviso}</p>}
+    {imagenes.length===laminas.length && <button type="button" className="btn btn-borde" disabled={ocupado||guardando} onClick={async()=>{setGuardando(true);try{await api("/api/marketing/carrusel",{accion:"guardar",negocio:negocio.id,grupo,producto,laminas});setAviso("Carrusel guardado en Biblioteca.");}catch(e){setAviso((e as Error).message);}finally{setGuardando(false);}}}>{guardando?"Guardando…":"Guardar carrusel en biblioteca"}</button>}
+    {imagenes.length===laminas.length && <button type="button" className="btn btn-azul" disabled={ocupado||descargando} onClick={async()=>{setDescargando(true);setAviso("");try{await descargarCarrusel(imagenes,producto);}catch(e){setAviso(e instanceof Error?e.message:String(e));}finally{setDescargando(false);}}}>{descargando?"Preparando ZIP…":"Descargar carrusel completo (ZIP)"}</button>}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
+      {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><small className="suave">Lámina {i+1} de {laminas.length}</small><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
+    </div>
+  </div>;
+}
+
+
+function PlanCampana({ negocio }: { negocio: Negocio }) {
+  const [producto, setProducto] = useState("FactPOS");
+  const [objetivo, setObjetivo] = useState("Solicitudes de demostración");
+  const [publico, setPublico] = useState("");
+  const [desde, setDesde] = useState(hoy());
+  const [duracion, setDuracion] = useState(7);
+  const [cantidad, setCantidad] = useState(5);
+  const [historias, setHistorias] = useState(3);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [resultado, setResultado] = useState<Pub[]>([]);
+  async function generar() {
+    setOcupado(true); setAviso(""); setResultado([]);
+    try {
+      const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", {
+        negocio: negocio.id, desde, duracion, cantidad, historias, enfoque: "campana",
+        indicaciones: "Producto exclusivo: " + producto + ". Objetivo: " + objetivo + ". Público: " + (publico.trim() || negocio.publico) + ". Mantén una narrativa progresiva y un llamado a la acción coherente. No anuncies descuentos no autorizados."
+      });
+      setResultado(r.publicaciones);
+      setAviso("Borradores creados. Revisa y aprueba en Calendario.");
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div className="tarjeta" style={{padding:24,gap:14}}>
+    <b>Planificador de campañas</b>
+    <p className="suave">Crea una secuencia comercial coordinada. Las piezas se guardan como borradores, no se publican automáticamente.</p>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e=>setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Objetivo<select disabled={ocupado} value={objetivo} onChange={e=>setObjetivo(e.target.value)}>{["Solicitudes de demostración","Conversaciones por WhatsApp","Reconocimiento de marca","Educación del cliente","Ventas"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Público específico<textarea disabled={ocupado} rows={2} value={publico} onChange={e=>setPublico(e.target.value)} placeholder="Opcional: supermercados, mueblerías, empresas de servicios…" /></label>
+    <div className="fila-edit">
+      <label className="campo-form">Inicio<input disabled={ocupado} type="date" value={desde} min={hoy()} onChange={e=>setDesde(e.target.value)} /></label>
+      <label className="campo-form">Duración<select disabled={ocupado} value={duracion} onChange={e=>setDuracion(Number(e.target.value))}>{[3,7,14,21,30].map(x=><option key={x} value={x}>{x} días</option>)}</select></label>
+      <label className="campo-form">Publicaciones<select disabled={ocupado} value={cantidad} onChange={e=>setCantidad(Number(e.target.value))}>{[0,3,5,7,10,14].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label className="campo-form">Historias<select disabled={ocupado} value={historias} onChange={e=>setHistorias(Number(e.target.value))}>{[0,3,5,7,10,14].map(x=><option key={x}>{x}</option>)}</select></label>
+    </div>
+    <button className="btn btn-azul" disabled={ocupado || !desde || desde<hoy() || cantidad+historias===0} onClick={generar}>{ocupado?"Planificando…":"Generar campaña"}</button>
+    {aviso && <p role="status">{aviso}</p>}
+    {[...resultado].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=><div key={p.id} className="tarjeta" style={{padding:12,gap:4}}><small className="suave">{dia(p.fecha)} · {hora(p.fecha)} · {p.formato}</small><b>{p.tema}</b><span>{p.texto}</span></div>)}
+  </div>;
+}
+
+
+function Analiticas({ negocio }: { negocio: Negocio }) {
+  const [dias,setDias]=useState(30);
+  const [lista,setLista]=useState<Pub[]>([]);
+  const [embudo,setEmbudo]=useState<DatosEmbudo|null>(null);
+  const [error,setError]=useState("");
+  const [cargando,setCargando]=useState(true);
+  const [orden,setOrden]=useState("alcance");
+  useEffect(()=>{
+    let activo=true;
+    async function cargar(){
+      setCargando(true);setError("");setLista([]);setEmbudo(null);
+      try {
+        const inicio=new Date(Date.now()-dias*86400000).toISOString();
+        const fin=new Date().toISOString();
+        const filas:Pub[]=[];
+        for(let offset=0;;offset+=500){
+          const {data,error}=await sb().from("mk_publicaciones").select("*").eq("negocio_id",negocio.id).eq("estado","publicada").gte("fecha",inicio).lte("fecha",fin).order("fecha",{ascending:false}).order("id").range(offset,offset+499);
+          if(error) throw error;
+          filas.push(...((data??[]) as Pub[]));
+          if(!data || data.length<500) break;
+        }
+        const e=await sb().rpc("mk_embudo",{p_negocio:negocio.id,p_dias:dias});
+        if(!activo)return;
+        setLista(filas);
+        if(e.error)setError("Embudo: "+e.error.message);else setEmbudo(e.data as DatosEmbudo);
+      }catch(e){if(activo)setError((e as Error).message);}
+      finally{if(activo)setCargando(false);}
+    }
+    void cargar();return()=>{activo=false;};
+  },[negocio.id,dias]);
+  const valor=(p:Pub,k:string)=>k==="clics"?(p.clics??0):k==="interacciones"?["reacciones","comentarios","guardados","compartidos"].reduce((a,x)=>a+(p.metricas?.[x]??0),0):(p.metricas?.[k]??0);
+  const total=(l:Pub[],k:string)=>l.reduce((a,p)=>a+valor(p,k),0);
+  const marca=(p:Pub)=>{
+    const texto=[p.tema,p.prompt_imagen,p.texto].join(" ");
+    const marcas=["FactPOS","FactHome","FumiPOS","Prezcio"].filter(x=>new RegExp(x,"i").test(texto));
+    return marcas.length===1?marcas[0]:marcas.length>1?"Varios sistemas":"Onetech / sin clasificar";
+  };
+  const grupos=["FactPOS","FactHome","FumiPOS","Prezcio","Varios sistemas","Onetech / sin clasificar"].map(n=>({n,l:lista.filter(p=>marca(p)===n)}));
+  const formatos=["feed","historia","reel"].map(n=>({n,l:lista.filter(p=>(p.formato??"feed")===n)}));
+  const num=(x:number)=>x.toLocaleString("es-DO");
+  const cobertura=lista.filter(p=>(p.metricas?.alcance??0)>0).length;
+  const ranking=[...lista].sort((a,b)=>valor(b,orden)-valor(a,orden)).slice(0,10);
+  function tabla(titulo:string,grupos:{n:string;l:Pub[]}[]){
+    return <div style={{overflowX:"auto"}}><b>{titulo}</b><table className="tabla-embudo"><thead><tr><th>Grupo</th><th>Piezas</th><th>Alcance acumulado</th><th>Interacciones</th><th>Clics</th></tr></thead><tbody>{grupos.map(({n,l})=><tr key={n}><td>{n}</td><td>{l.length}</td><td>{l.some(p=>typeof p.metricas?.alcance==="number")?num(total(l,"alcance")):"—"}</td><td>{l.some(p=>p.metricas)?num(total(l,"interacciones")):"—"}</td><td>{num(total(l,"clics"))}</td></tr>)}</tbody></table></div>;
+  }
+  return <div className="tarjeta" style={{padding:24,gap:18}}>
+    <div className="fila-edit"><b>Marketing Analytics</b><div className="seg">{[7,30,90].map(x=><button key={x} aria-pressed={dias===x} onClick={()=>setDias(x)}>{x} días</button>)}</div></div>
+    {error&&<p role="alert">{error}</p>}
+    {cargando?<p className="suave">Cargando métricas…</p>:<>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
+        {[["Publicaciones",num(lista.length)],["Alcance acumulado",cobertura?num(total(lista,"alcance")):"Sin datos"],["Interacciones",lista.some(p=>p.metricas)?num(total(lista,"interacciones")):"Sin datos"],["Clics a WhatsApp",num(total(lista,"clics"))],["Contactos (embudo)",embudo?num(embudo.contactos):"—"],["Demostraciones (embudo)",embudo?num(embudo.demos):"—"],["Clientes (embudo)",embudo?num(embudo.clientes):"—"]].map(([n,v])=><div key={n} className="tarjeta" style={{padding:14,gap:4}}><small className="suave">{n}</small><b style={{fontSize:24}}>{v}</b></div>)}
+      </div>
+      <small className="suave">Alcance positivo registrado en {cobertura} de {lista.length} piezas; un cero puede indicar falta de datos. El alcance acumulado puede contar a una persona varias veces. Interacciones = reacciones, comentarios, guardados y compartidos disponibles. Los clientes del embudo no equivalen a ventas atribuidas a una publicación.</small>
+      {tabla("Rendimiento por producto (clasificación por texto)",grupos)}
+      {tabla("Rendimiento por formato",formatos)}
+      <div className="fila-edit"><b>Publicaciones destacadas</b><select aria-label="Ordenar por" value={orden} onChange={e=>setOrden(e.target.value)}><option value="alcance">Alcance</option><option value="interacciones">Interacciones</option><option value="clics">Clics</option></select></div>
+      {ranking.map(p=><div key={p.id} className="tarjeta" style={{padding:12,gap:4}}><b>{p.tema}</b><small className="suave">{dia(p.fecha)} · {marca(p)} · {orden==="clics"||p.metricas?num(valor(p,orden)):"Sin datos"}</small></div>)}
+      {!lista.length&&<p className="suave">No hay publicaciones registradas en este período.</p>}
+    </>}
+  </div>;
 }
