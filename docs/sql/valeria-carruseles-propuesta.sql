@@ -1,7 +1,8 @@
 -- Preparación para entorno de pruebas. No ejecutar antes de desplegar el publicador compatible.
 begin;
 alter table public.mk_publicaciones add column if not exists carrusel text[];
-alter table public.mk_publicaciones drop constraint mk_publicaciones_formato_check;
+alter table public.mk_publicaciones drop constraint if exists mk_publicaciones_formato_check;
+alter table public.mk_publicaciones drop constraint if exists mk_carrusel_valido;
 alter table public.mk_publicaciones add constraint mk_publicaciones_formato_check check (formato in ('feed','historia','reel','carrusel'));
 alter table public.mk_publicaciones add constraint mk_carrusel_valido check (formato <> 'carrusel' or (carrusel is not null and cardinality(carrusel) between 3 and 6 and array_position(carrusel,null) is null));
 create or replace function public.mk_piloto_guardar(p_secreto text,p_negocio uuid,p_semana date,p_filas jsonb)
@@ -18,7 +19,7 @@ begin
  return n;
 end $$;
 -- Nueva RPC: conserva la anterior para clientes existentes.
-create function public.mk_tomar_v2(p_secreto text,p_id uuid default null)
+create or replace function public.mk_tomar_v2(p_secreto text,p_id uuid default null)
 returns table(id uuid,negocio_id uuid,redes text[],texto text,imagen text,formato text,page_id text,ig_id text,page_token text,carrusel text[],resultado jsonb)
 language plpgsql security definer set search_path to '' as $$
 begin
@@ -59,4 +60,17 @@ begin
  select t.id,t.negocio_id,t.redes,t.texto,t.imagen,t.formato,c.page_id,c.ig_id,k.page_token
  from t left join public.mk_conexiones c on c.negocio_id=t.negocio_id left join privado.mk_llaves k on k.negocio_id=t.negocio_id;
 end $;
+-- Punto de control durable: no libera la tarea ni permite reintentos.
+create or replace function public.mk_checkpoint(p_secreto text,p_id uuid,p_red text,p_meta_id text)
+returns void language plpgsql security definer set search_path to '' as $
+begin
+ if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if p_red is null or p_red not in ('facebook','instagram') or coalesce(btrim(p_meta_id),'')='' then raise exception 'Resultado inválido'; end if;
+ update public.mk_publicaciones set resultado=coalesce(resultado,'{}'::jsonb)||jsonb_build_object(p_red,p_meta_id),actualizado=now()
+ where id=p_id and estado='publicando' and p_red=any(redes)
+ and (resultado->>p_red is null or resultado->>p_red=p_meta_id);
+ if not found then raise exception 'Tarea o resultado incompatible'; end if;
+end $;
+revoke all on function public.mk_checkpoint(text,uuid,text,text) from public;
+grant execute on function public.mk_checkpoint(text,uuid,text,text) to anon,authenticated;
 commit;
