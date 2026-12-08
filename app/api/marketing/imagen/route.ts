@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
-import { imagenFestiva, imagenHistoria, imagenMarca } from "@/lib/imagen-marca";
+import { imagenFestiva, imagenHistoria, imagenMarca, titularHistoria } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
           fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch { /* sin crédito: solo con los colores de la marca */ }
       }
-      return await guardar(await imagenHistoria(p.texto || p.tema, p.tema, fondo, Math.floor(Date.now() / 1000)), "image/png");
+      return await guardar(await imagenHistoria(titularHistoria(p.tema, p.texto), p.texto, fondo, Math.floor(Date.now() / 1000)), "image/png");
     }
     if (IMAGEN_IA) {
       try {
