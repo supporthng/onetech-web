@@ -58,3 +58,29 @@ jobs:
             if n<>0 then raise exception 'unsafe retry'; end if;
           end $$;
           SQL
+      - name: Verify bounded retry queue
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare k uuid := '00000000-0000-0000-0000-000000000002'; n int; minutos int;
+          begin
+            insert into public.mk_publicaciones(id,fecha,redes,formato,estado) values(k,now(),array['facebook','instagram'],'feed','aprobada');
+            select count(*) into n from public.mk_tomar_v2('fixture',k);
+            if n<>1 then raise exception 'initial claim failed'; end if;
+            perform public.mk_checkpoint('fixture',k,'facebook','fb-confirmed');
+            foreach minutos in array array[10,30,60] loop
+              if not public.mk_programar_reintento('fixture',k,'{}'::jsonb,'temporary') then raise exception 'queue failed'; end if;
+              if not exists(select 1 from public.mk_publicaciones where id=k and reintentar_al=now()+make_interval(mins=>minutos) and resultado->>'facebook'='fb-confirmed') then raise exception 'delay or checkpoint incorrect'; end if;
+              select count(*) into n from public.mk_tomar_v2('fixture',k);
+              if n<>0 then raise exception 'early retry'; end if;
+              update public.mk_publicaciones set reintentar_al=now()-interval '1 second' where id=k;
+              select count(*) into n from public.mk_tomar('fixture',k);
+              if n<>0 then raise exception 'legacy claim'; end if;
+              select count(*) into n from public.mk_tomar_v2('fixture',k);
+              if n<>1 then raise exception 'due retry not claimed'; end if;
+            end loop;
+            if public.mk_programar_reintento('fixture',k,'{}'::jsonb,'temporary') then raise exception 'fourth retry allowed'; end if;
+            perform public.mk_resultado('fixture',k,false,'{}'::jsonb,'exhausted');
+            if not exists(select 1 from public.mk_publicaciones where id=k and estado='error' and reintentos=3 and reintentar_al is null and resultado->>'facebook'='fb-confirmed') then raise exception 'terminal state incorrect'; end if;
+          end $$;
+          SQL
