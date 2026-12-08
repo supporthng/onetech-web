@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { crearCarruselAutonomo } from "@/lib/marketing-carrusel-autonomo";
 import { SECRETO, servidor } from "@/lib/marketing";
 import { planear, type Perfil } from "@/lib/marketing-plan";
 import { filasFestivos } from "@/lib/marketing-festivos";
@@ -50,7 +51,7 @@ function estrategia(res: Resultado[]) {
     const validas = piezas.filter(r => (r.m?.alcance ?? 0) > 0);
     return { nombre, piezas: piezas.length, medidas: validas.length, clics: validas.reduce((a,r)=>a+r.clics,0), alcance: validas.reduce((a,r)=>a+(r.m.alcance??0),0) };
   });
-  const formatos = ["feed","historia","reel"].map(nombre => {
+  const formatos = ["feed","historia","reel","carrusel"].map(nombre => {
     const l = medidas.filter(r=>r.formato===nombre);
     return { nombre, n:l.length, alcance:l.reduce((a,r)=>a+(r.m.alcance??0),0), inter:l.reduce((a,r)=>a+(r.m.reacciones??0)+(r.m.comentarios??0)+(r.m.guardados??0)+(r.m.compartidos??0),0) };
   });
@@ -78,13 +79,27 @@ export async function correrAgente(forzar?: string) {
       const medidas = res.filter(r => (r.m?.alcance ?? 0) > 0 || r.clics > 0);
       const aprendidoBase = medidas.length >= 6 ? `Mejores: ${medidas.slice(0, 3).map(linea).join("; ")}.\nPeores: ${medidas.slice(-3).map(linea).join("; ")}.` : "";
       const aprendido = [aprendidoBase, estrategia(res)].filter(Boolean).join("\n");
-      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res) });
+      const carruselesActivos = process.env.MK_CARRUSELES_AUTO === "true" && !!process.env.MK_STORAGE_SERVER_KEY?.trim();
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res), sugerirCarruseles: carruselesActivos });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
-      const todas = [...filas, ...fiestas].map((f) => {
+      const todas: Array<Omit<import("@/lib/marketing-plan").Fila,"formato"> & {id:string; formato:string; imagen:string; festivo:string|null; carrusel?:string[]}> = [...filas, ...fiestas].map((f) => {
         const id = randomUUID();
         return { ...f, id, estado, imagen: f.formato === "reel" ? `${SITIO}/api/marketing/reel/${id}.mp4` : `${SITIO}/api/marketing/img/${id}.png`, festivo: (f as { festivo?: string }).festivo ?? null };
       });
+      if (carruselesActivos) {
+        for (const f of todas) {
+          if (f.formato !== "feed" || !f.laminas) continue;
+          const marcas = ["FactPOS","FactHome","FumiPOS","Prezcio"];
+          const contexto = `${f.tema} ${f.texto}`.toLowerCase();
+          const coincidencias = marcas.filter(m=>contexto.includes(m.toLowerCase()));
+          if (coincidencias.length > 1) continue;
+          const coleccion = await crearCarruselAutonomo(p.id,f.id,coincidencias[0] ?? "Onetech",f.laminas);
+          f.formato = "carrusel";
+          f.carrusel = coleccion.imagenes;
+          f.imagen = coleccion.imagenes[0];
+        }
+      }
       // Una historia en video por semana, rotando entre Onetech y los productos (miércoles 7:30 p.m.).
       const semanaN = Math.floor(new Date(`${semana}T12:00:00Z`).getTime() / (7 * 86400000));
       const [archivo, tema] = VIDEOS[semanaN % VIDEOS.length];
@@ -94,7 +109,7 @@ export async function correrAgente(forzar?: string) {
       const r = await sb.rpc("mk_piloto_guardar", { p_secreto: SECRETO(), p_negocio: p.id, p_semana: semana, p_filas: todas });
       if (r.error) throw new Error(r.error.message);
       hechos.push({ negocio: p.nombre, total: todas.length });
-      const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
+      const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.formato === "carrusel" ? "Carrusel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
       await avisarVentas(
         p.piloto_auto ? `🤖 Agente de marketing: ${todas.length} publicaciones programadas` : `🤖 Agente de marketing: ${todas.length} publicaciones esperan tu aprobación`,
         `${reporte(res)}<p><b>Orientación estratégica:</b> ${escH(estrategia(res))}</p><p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
