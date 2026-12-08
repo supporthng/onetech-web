@@ -11,7 +11,7 @@ export const Plan = z.object({
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
     tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
-    prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen"),
+    prompt_imagen: z.string().describe("Descripción en inglés de la fotografía, producto principal, escena y composición; el titular en español se añade por separado"),
   })),
 });
 
@@ -70,6 +70,7 @@ LLAMADO A LA ACCIÓN: ${p.llamado}
 HASHTAGS BASE: ${p.hashtags}
 EVITAR: ${p.evitar}
 ESTILO DE IMAGEN: ${p.estilo_imagen}
+DIRECCIÓN VISUAL: fotografía comercial dominicana realista, cálida, alegre y dinámica. Identifica explícitamente el sistema principal en prompt_imagen cuando corresponda. FactPOS: #0E1B26, #2DD4BF, #60A5FA, #A3E635, #FBBF24; FactHome: #231B16, #E9A23B, #B44D27, #F7F0E6; FumiPOS: #0B2530, #5EEAD4, #2DD4BF, #0F766E; Prezcio: #0B1F33, #1D4470, #FFD23F, #FFB81C. Onetech: #3D7BFF. No mezcles marcas. Feed: fotografía cuadrada con espacio inferior para titular. Historia: fotografía vertical 9:16, sujeto en zona central superior, espacio inferior para texto, una sola idea y llamado breve. No inventes logotipos ni interfaces reales.
 TEMAS YA USADOS (no repetir): ${(previas ?? []).map((x) => x.tema).join("; ") || "ninguno"}
 INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
 ${o.campanas?.some((k) => k.sistema) ? `CAMPAÑAS «COMENTA»: en 2 o 3 publicaciones o reels de producto, termina el texto con un llamado a comentar una palabra para recibir el material por mensaje privado, por ejemplo «Comenta ${o.campanas.find((k) => k.sistema)!.palabra} y te envío el video y la presentación por mensaje 📩». Palabras disponibles: ${o.campanas.filter((k) => k.sistema).map((k) => `${k.palabra} (${k.sistema})`).join(", ")}. Usa la palabra del producto del que habla la publicación, en mayúsculas.` : ""}
@@ -81,7 +82,7 @@ ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
 REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
-HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`
+HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (preferir 08:00, 12:30 o 18:00 cuando no coincidan con el feed); van en Facebook e Instagram.`
   });
   const base = new Date(`${desde}T00:00:00-04:00`);
   const filas = r.output.publicaciones.map((x): Fila => {
