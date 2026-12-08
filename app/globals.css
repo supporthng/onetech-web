@@ -631,3 +631,7 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .registro-listo p { margin: 0; color: var(--texto-2); }
 .registro-listo .registro-boton { flex: none; margin-top: 6px; }
 .registro-ok { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); font-size: 28px; font-weight: 800; }
+
+/* Portal: sección Instaladores */
+.instalador-fila { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 14px; }
+.instalador-acciones { display: inline-flex; gap: 4px; }

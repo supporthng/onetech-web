@@ -155,3 +155,14 @@ export const ECF = {
     "Modo de práctica para capacitar sin enviar nada",
   ],
 };
+
+/** Instaladores que solo usa el equipo de Onetech (no salen en las páginas públicas). */
+export const INTERNOS: Partial<Record<Producto["slug"], Descarga[]>> = {
+  factpos: [
+    { titulo: "Importador de FactPOS", detalle: "Para pasar productos, clientes y saldos de otro sistema a FactPOS.", plataforma: "Windows", url: GH("factpos", "importador", "Importador-FactPOS.exe") },
+    { titulo: "FactPOS Cobrador", detalle: "App de cobranza en ruta para clientes con cuentas por cobrar.", plataforma: "Android", url: GH("factpos", "cobrador-android", "FactPOS-Cobrador.apk") },
+  ],
+  facthome: [
+    { titulo: "Importador de FactHome", detalle: "Para pasar productos, clientes, contratos y saldos de otro sistema a FactHome.", plataforma: "Windows", url: GH("facthome", "importador", "Importador-FactHome.exe") },
+  ],
+};

@@ -12,6 +12,7 @@ import Clientes from "./admin/Clientes";
 import Propuestas from "./admin/Propuestas";
 import Prospectos from "./admin/Prospectos";
 import Ajustes from "./admin/Ajustes";
+import Instaladores from "./admin/Instaladores";
 import { Suspense } from "react";
 import { Panel as Marketing } from "@/components/marketing/Marketing";
 
@@ -144,13 +145,13 @@ function Entrar() {
 
 const PESTANAS: { v: Vista; n: string; total?: boolean }[] = [
   { v: "inicio", n: "Inicio" }, { v: "pedidos", n: "Pedidos" }, { v: "cotizaciones", n: "Cotizaciones" },
-  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "propuestas", n: "Propuestas" }, { v: "prospectos", n: "Prospectos" }, { v: "marketing", n: "Marketing", total: true }, { v: "ajustes", n: "Ajustes" },
+  { v: "productos", n: "Productos", total: true }, { v: "clientes", n: "Clientes" }, { v: "propuestas", n: "Propuestas" }, { v: "prospectos", n: "Prospectos" }, { v: "marketing", n: "Marketing", total: true }, { v: "instaladores", n: "Instaladores" }, { v: "ajustes", n: "Ajustes" },
 ];
 
 function Panel({ correo, miId }: { correo: string; miId: string }) {
   const [rol, setRol] = useState<string | null>(null);
   // ?pestana=marketing: Meta devuelve aquí después de conectar Facebook e Instagram.
-  const [vista, setVista] = useState<Vista>(() => typeof window !== "undefined" && (["marketing", "prospectos"].find((v) => v === new URLSearchParams(window.location.search).get("pestana")) as Vista | undefined) || "inicio");
+  const [vista, setVista] = useState<Vista>(() => typeof window !== "undefined" && (["marketing", "prospectos", "instaladores"].find((v) => v === new URLSearchParams(window.location.search).get("pestana")) as Vista | undefined) || "inicio");
   const [filtro, setFiltro] = useState<FiltroPedidos>("abiertos");
   const [nuevos, setNuevos] = useState(0);
   const [recarga, setRecarga] = useState(0);
@@ -201,6 +202,7 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
       {vista === "propuestas" && <Propuestas />}
       {vista === "prospectos" && <Prospectos />}
       {vista === "marketing" && total && <Suspense><Marketing enPortal /></Suspense>}
+      {vista === "instaladores" && <Instaladores />}
       {vista === "ajustes" && <Ajustes total={total} miId={miId} />}
     </div>
     </>

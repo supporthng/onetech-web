@@ -5,7 +5,7 @@ export type Pedido = {
   items: Item[]; total: number; envio: number; zona: string | null; metodo: string; estado: string;
   nota_cliente: string | null; nota_interna: string | null; creado: string; pagado_usd: number | null; ncf: string | null; facturado: string | null;
 };
-export type Vista = "inicio" | "pedidos" | "cotizaciones" | "productos" | "clientes" | "propuestas" | "prospectos" | "marketing" | "ajustes";
+export type Vista = "inicio" | "pedidos" | "cotizaciones" | "productos" | "clientes" | "propuestas" | "prospectos" | "marketing" | "instaladores" | "ajustes";
 export type FiltroPedidos = "abiertos" | "todos" | "por_facturar" | "transferencias" | "nuevo" | "pagado" | "preparando" | "enviado" | "entregado" | "cancelado";
 
 export const ESTADOS = ["nuevo", "pagado", "preparando", "enviado", "entregado", "cancelado"];
