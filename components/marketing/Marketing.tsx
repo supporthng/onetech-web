@@ -748,6 +748,8 @@ function Biblioteca({ negocio }: { negocio: Negocio }) {
 
 
 function Carruseles() {
+  const [modo,setModo]=useState("tarjeta");
+  const [progreso,setProgreso]=useState(0);
   const [producto, setProducto] = useState("FactPOS");
   const [laminas, setLaminas] = useState(["", "", "Solicita una demostración"]);
   const [imagenes, setImagenes] = useState<string[]>([]);
@@ -757,8 +759,17 @@ function Carruseles() {
   async function generar() {
     setOcupado(true); setAviso(""); setImagenes([]);
     try {
-      const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas });
-      setImagenes(r.imagenes);
+      if(modo==="foto") {
+        setProgreso(0);
+        const hechas:string[]=[];
+        for(let indice=0;indice<laminas.length;indice++) {
+          const r=await api<{imagenes:string[]}>("/api/marketing/carrusel",{producto,laminas,modo,indice});
+          hechas.push(r.imagenes[0]); setImagenes([...hechas]); setProgreso(indice+1);
+        }
+      } else {
+        const r = await api<{ imagenes: string[] }>("/api/marketing/carrusel", { producto, laminas });
+        setImagenes(r.imagenes);
+      }
     } catch (e) { setAviso((e as Error).message); }
     finally { setOcupado(false); }
   }
@@ -766,13 +777,15 @@ function Carruseles() {
     <b>Carruseles comerciales</b>
     <p className="suave">Diseña de 3 a 6 láminas cuadradas con identidad de marca. Descárgalas en orden para publicar manualmente. No se programan ni se publican desde aquí.</p>
     <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e => { setProducto(e.target.value); setImagenes([]); }}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Estilo<select disabled={ocupado} value={modo} onChange={e=>{setModo(e.target.value);setImagenes([]);}}><option value="tarjeta">Tarjetas corporativas (sin IA)</option><option value="foto">Fotografías comerciales IA (3 láminas)</option></select></label>
+    {modo==="foto" && <p className="suave">Consume tres generaciones de imagen. Usa exactamente tres láminas.</p>}
     {laminas.map((x,i) => <div key={i} className="fila-edit">
       <label className="campo-form" style={{flex:1}}>Lámina {i+1}<input disabled={ocupado} maxLength={90} value={x} placeholder={i===0?"Gancho o problema":i===laminas.length-1?"Llamado a la acción":"Solución o beneficio"} onChange={e => cambiar(laminas.map((v,j) => j===i?e.target.value:v))} /></label>
       <button className="btn btn-borde" disabled={ocupado || i===0} onClick={() => { const l=[...laminas]; [l[i-1],l[i]]=[l[i],l[i-1]]; cambiar(l); }}>Subir</button>
       <button className="btn btn-borde" disabled={ocupado || laminas.length<=3} onClick={() => cambiar(laminas.filter((_,j)=>j!==i))}>Quitar</button>
     </div>)}
-    <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=6} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
-    <button className="btn btn-azul" disabled={ocupado || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?"Generando…":"Generar carrusel"}</button></div>
+    <div className="fila-edit"><button className="btn btn-borde" disabled={ocupado || laminas.length>=(modo==="foto"?3:6)} onClick={() => cambiar([...laminas.slice(0,-1),"",laminas[laminas.length-1]])}>Añadir lámina</button>
+    <button className="btn btn-azul" disabled={ocupado || (modo==="foto" && laminas.length!==3) || laminas.some(x=>!x.trim())} onClick={generar}>{ocupado?(modo==="foto"? "Generando "+progreso+"/3…":"Generando…"):"Generar carrusel"}</button></div>
     {aviso && <p role="status">{aviso}</p>}
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
       {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
