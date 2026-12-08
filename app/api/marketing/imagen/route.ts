@@ -19,8 +19,8 @@ export async function POST(req: Request) {
   const { id, prompt, tipo } = (await req.json().catch(() => ({}))) as { id?: string; prompt?: string; tipo?: "foto" | "tarjeta" };
   const { data: p } = await sb.from("mk_publicaciones").select("id, negocio_id, prompt_imagen, tema, texto, imagen, imagenes, formato, festivo, fecha, mk_negocios(estilo_imagen)").eq("id", id ?? "").maybeSingle();
   if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
-  const estilo = (p as unknown as { mk_negocios: { estilo_imagen: string } }).mk_negocios.estilo_imagen;
-  const descripcion = (prompt ?? p.prompt_imagen).trim();
+  const estilo = (p as unknown as { mk_negocios: { estilo_imagen: string } | null }).mk_negocios?.estilo_imagen ?? "";
+  const descripcion = (prompt ?? p.prompt_imagen ?? "").trim();
   const guardar = async (datos: Uint8Array, tipo: string) => {
     const ruta = `${p.negocio_id}/${p.id}-${Date.now()}.${tipo.includes("jpeg") ? "jpg" : tipo.split("/")[1] || "png"}`;
     const { error } = await sb.storage.from("marketing").upload(ruta, Buffer.from(datos), { contentType: tipo, upsert: false });
@@ -28,7 +28,8 @@ export async function POST(req: Request) {
     const url = `${SUPABASE_URL}/storage/v1/object/public/marketing/${ruta}`;
     // Se guardan todas: «Anterior» permite volver a una imagen que gustaba más.
     const previas = (p.imagenes as string[] | null)?.length ? (p.imagenes as string[]) : p.imagen ? [p.imagen as string] : [];
-    await sb.from("mk_publicaciones").update({ imagen: url, imagenes: [...previas, url].slice(-12), prompt_imagen: descripcion, actualizado: new Date().toISOString() }).eq("id", p.id);
+    const { error: errorGuardar } = await sb.from("mk_publicaciones").update({ imagen: url, imagenes: [...previas, url].slice(-12), prompt_imagen: descripcion, actualizado: new Date().toISOString() }).eq("id", p.id);
+    if (errorGuardar) throw errorGuardar;
     return NextResponse.json({ imagen: url });
   };
   const historia = p.formato === "historia";
