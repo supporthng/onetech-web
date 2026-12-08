@@ -20,7 +20,8 @@ const dia = (iso: string) => new Date(iso).toLocaleDateString("es-DO", { weekday
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit", timeZone: "America/Santo_Domingo" });
 
 async function api<T>(ruta: string, cuerpo: object): Promise<T> {
-  const { data } = await sb().auth.getSession();
+  const { data, error } = await sb().auth.getSession();
+  if (error || !data.session?.access_token) throw new Error("Sesión no disponible. Vuelve a iniciar sesión.");
   const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify(cuerpo) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error ?? `Error ${r.status}`);
@@ -295,8 +296,8 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
   }
   async function correr(nombre: string, fn: () => Promise<unknown>) {
     setOcupado(nombre); setMsg("");
-    try { await fn(); recargar(); } catch (e) { setMsg((e as Error).message); }
-    setOcupado("");
+    try { await fn(); recargar(); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    finally { setOcupado(""); }
   }
   const historia = p.formato === "historia" || p.formato === "reel";
   const reel = p.formato === "reel";
@@ -306,7 +307,7 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
   return (
     <article className={"tarjeta pub-mk" + (historia ? " pub-historia" : "")}>
       <div className="pub-img">
-        {ocupado === "imagen" && <p role="status" aria-live="polite">Generando imagen… puede tardar hasta dos minutos.</p>}
+        {(ocupado === "imagen" || ocupado === "tarjeta") && <p role="status" aria-live="polite">Generando imagen… puede tardar hasta dos minutos.</p>}
         {msg && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{msg}</p>}
         {p.imagen
           // eslint-disable-next-line @next/next/no-img-element
@@ -332,8 +333,8 @@ function Tarjeta({ p, conectado, igListo, recargar }: { p: Pub; conectado: boole
         {!cerrada && reel && <button className="btn btn-borde" disabled={!!ocupado} onClick={() => guardar({ formato: "feed", imagen: (p.imagenes ?? []).filter((x) => !x.endsWith(".mp4")).at(-1) ?? null })}>Volver a publicación con foto</button>}
         {!cerrada && !reel && !p.imagen?.includes("/materiales/") && (
           <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} onClick={() => correr("imagen", () => api("/api/marketing/imagen", { id: p.id, tipo: "foto" }))}>{ocupado === "imagen" ? "Creando…" : historia ? (p.imagen ? "Otra imagen" : "Crear imagen") : "📷 Foto"}</button>
-            {!historia && <button className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} title="El título en grande con la marca: ideal para tips y mensajes" onClick={() => correr("tarjeta", () => api("/api/marketing/imagen", { id: p.id, tipo: "tarjeta" }))}>{ocupado === "tarjeta" ? "Creando…" : "🅰 Tarjeta"}</button>}
+            <button type="button" className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} onClick={(e) => { e.preventDefault(); void correr("imagen", () => api("/api/marketing/imagen", { id: p.id, tipo: "foto" })); }}>{ocupado === "imagen" ? "Creando…" : historia ? (p.imagen ? "Otra imagen" : "Crear imagen") : "📷 Foto"}</button>
+            {!historia && <button type="button" className="btn btn-borde" style={{ flex: 1 }} disabled={!!ocupado} title="El título en grande con la marca: ideal para tips y mensajes" onClick={(e) => { e.preventDefault(); void correr("tarjeta", () => api("/api/marketing/imagen", { id: p.id, tipo: "tarjeta" })); }}>{ocupado === "tarjeta" ? "Creando…" : "🅰 Tarjeta"}</button>}
           </div>
         )}
       </div>
