@@ -694,3 +694,10 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
   .cot-fondo { background: none; padding: 0; }
   .no-imprimir { display: none; }
 }
+
+/* Portal: ciclo de Valeria (marketing) */
+.ciclo-valeria { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ciclo-paso { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 14px; background: rgba(59,130,246,.06); }
+.ciclo-paso b { font-size: 15px; }
+.ciclo-paso small { color: var(--texto-2); font-size: 13px; line-height: 1.35; }
+.ciclo-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #3b82f6; color: #fff; font-size: 12px; font-weight: 700; }

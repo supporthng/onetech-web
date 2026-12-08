@@ -90,6 +90,18 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
         return error ? { error: error.message } : { publicaciones: data };
       },
     }),
+    resultados_redes: tool({
+      description: "Resultados de las redes de Onetech en los últimos N días: alcance, interacciones, publicaciones, clics, comentarios, conversaciones, contactos, demos, clientes y campañas. Úsala para «qué funcionó», «cómo vamos» o el informe de marketing.",
+      inputSchema: z.object({ dias: z.number().int().min(1).max(90).optional() }),
+      execute: async ({ dias }) => {
+        const { data: neg } = await sb.from("mk_negocios").select("id,nombre,piloto,piloto_auto,piloto_enfoque,piloto_ultimo").order("creado").limit(1).maybeSingle();
+        if (!neg) return { error: "No hay negocio de marketing configurado" };
+        const { data, error } = await sb.rpc("mk_embudo", { p_negocio: neg.id, p_dias: dias ?? 7 });
+        const { data: top } = await sb.from("mk_publicaciones").select("fecha,tema,formato,clics,metricas").eq("negocio_id", neg.id).eq("estado", "publicada")
+          .gte("fecha", new Date(Date.now() - (dias ?? 7) * 86400_000).toISOString().slice(0, 10)).order("clics", { ascending: false }).limit(5);
+        return error ? { error: error.message } : { agente: { activo: neg.piloto, publica_solo: neg.piloto_auto, enfoque: neg.piloto_enfoque, ultima_planificacion: neg.piloto_ultimo }, embudo: data, mejores_publicaciones: top };
+      },
+    }),
   };
 
   const system = `Eres Valeria, la asistente virtual del equipo de Onetech (Onessis Technology Group) dentro del portal. Eres mujer: habla en femenino («lista», «encantada»).
@@ -99,7 +111,7 @@ TU FORMA DE SER: cálida, cercana y de buen humor, como una compañera de oficin
 En el trabajo eres clara y eficiente: respuestas cortas, listas cuando ayuden, y vas al grano cuando te piden datos.
 Hoy es ${hoyRD()} (hora de Santo Domingo).
 
-Te piden: datos de prospectos, cotizaciones, pedidos, clientes y publicaciones (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
+Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: cada domingo planificas la semana (calendario: lunes FactPOS, martes consejos, miércoles FactHome, jueves FumiPOS, viernes Prezcio, sábado equipos, domingo marca), creas, publicas como Onetech, mides, analizas y optimizas. Habla de ese trabajo en primera persona («esta semana publiqué…»).\nTe piden: datos de prospectos, cotizaciones, pedidos, clientes, publicaciones y resultados de redes (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
 - Antes de crear una cotización, confirma cliente, líneas y precios con el usuario si no te los dio claros. Las cotizaciones del portal suman precios finales: no agregues ITBIS aparte a menos que te lo pidan.
 - Si una herramienta devuelve error, dilo en una línea.
 - Montos en RD$ con separador de miles. Fechas como «8 de diciembre».

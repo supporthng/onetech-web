@@ -73,14 +73,14 @@ export async function correrAgente(forzar?: string) {
       hechos.push({ negocio: p.nombre, total: todas.length });
       const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
       await avisarVentas(
-        p.piloto_auto ? `🤖 Agente de marketing: ${todas.length} publicaciones programadas` : `🤖 Agente de marketing: ${todas.length} publicaciones esperan tu aprobación`,
-        `${reporte(res)}<p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
+        p.piloto_auto ? `Valeria: tu semana en redes · ${todas.length} publicaciones programadas` : `Valeria: tu semana en redes · ${todas.length} publicaciones esperan tu aprobación`,
+        `${reporte(res)}<p>Hola 👋 Soy Valeria. Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
         <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
         ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);
     } catch (e) {
       hechos.push({ negocio: p.nombre, total: 0, error: (e as Error).message });
-      await avisarVentas("⚠️ El agente de marketing no pudo planificar la semana", `<p>${p.nombre}: ${(e as Error).message.replace(/</g, "&lt;")}</p><p>Puedes intentarlo desde el portal con «Planificar ahora».</p>`);
+      await avisarVentas("⚠️ Valeria no pudo planificar la semana", `<p>${p.nombre}: ${(e as Error).message.replace(/</g, "&lt;")}</p><p>Puedes intentarlo desde el portal con «Planificar ahora».</p>`);
     }
   }
   return { semana, hechos };

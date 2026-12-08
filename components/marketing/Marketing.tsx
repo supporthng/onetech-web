@@ -121,7 +121,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {aviso && <p role="status" className="aviso-mk">{aviso} <button className="enlace" onClick={() => setAviso("")}>Cerrar</button></p>}
 
       <div className="seg pestanas" role="tablist">
-        <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
+        <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>Valeria · Marketing {negocio?.piloto ? "· activa" : ""}</button>
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
@@ -363,6 +363,45 @@ const CAMPOS: [keyof Negocio, string, string][] = [
   ["hashtags", "Hashtags de la marca", "#…"], ["evitar", "Qué evitar", "Temas, palabras o promesas que no deben salir"],
   ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, sin texto…"],
 ];
+/** El ciclo de Valeria (planificar → crear → publicar → medir → analizar → optimizar) con lo que hizo en los últimos 7 días. */
+function Ciclo({ n }: { n: Negocio }) {
+  const [d, setD] = useState<{ plan: number; creadas: number; publicadas: number; alcance: number; interacciones: number; clics: number; conversaciones: number; contactos: number } | null>(null);
+  useEffect(() => {
+    const hoy = new Date(Date.now() - 4 * 3600_000), desde = new Date(hoy.getTime() - 7 * 86400_000), hasta = new Date(hoy.getTime() + 7 * 86400_000);
+    const f = (x: Date) => x.toISOString().slice(0, 10);
+    Promise.all([
+      sb().from("mk_publicaciones").select("estado,imagen,formato,fecha").eq("negocio_id", n.id).gte("fecha", f(desde)).lte("fecha", f(hasta)),
+      sb().rpc("mk_embudo", { p_negocio: n.id, p_dias: 7 }),
+    ]).then(([p, e]) => {
+      const pubs = (p.data ?? []) as { estado: string; imagen: string | null; fecha: string }[];
+      const em = (e.data ?? {}) as Partial<DatosEmbudo>;
+      setD({
+        plan: pubs.filter((x) => x.fecha >= f(hoy)).length,
+        creadas: pubs.filter((x) => x.imagen).length,
+        publicadas: pubs.filter((x) => x.estado === "publicada").length,
+        alcance: em.alcance ?? 0, interacciones: em.interacciones ?? 0, clics: em.clics ?? 0,
+        conversaciones: em.conversaciones ?? 0, contactos: em.contactos ?? 0,
+      });
+    });
+  }, [n.id]);
+  const num = (v?: number) => (v ?? 0).toLocaleString("es-DO");
+  const pasos: [string, string][] = [
+    ["Planificar", d ? `${num(d.plan)} publicaciones en agenda` : "…"],
+    ["Crear", d ? `${num(d.creadas)} con imagen o video listo` : "…"],
+    ["Publicar", d ? `${num(d.publicadas)} publicadas esta semana` : "…"],
+    ["Medir", d ? `${num(d.alcance)} de alcance · ${num(d.interacciones)} interacciones` : "…"],
+    ["Analizar", d ? `${num(d.clics)} clics · ${num(d.conversaciones)} conversaciones · ${num(d.contactos)} contactos` : "…"],
+    ["Optimizar", n.piloto_ultimo ? `Ajustó el plan con lo aprendido el ${new Date(n.piloto_ultimo).toLocaleDateString("es-DO", { day: "numeric", month: "long" })}` : "Aprende de los resultados cada domingo"],
+  ];
+  return (
+    <div className="ciclo-valeria" aria-label="Ciclo de Valeria en los últimos 7 días">
+      {pasos.map(([t, x], i) => (
+        <div key={t} className="ciclo-paso"><span className="ciclo-n">{i + 1}</span><b>{t}</b><small>{x}</small></div>
+      ))}
+    </div>
+  );
+}
+
 /** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
 function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
   const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "" });
@@ -370,10 +409,10 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
   const guardar = async (cambios: Partial<typeof f> = {}) => {
     const nuevo = { ...f, ...cambios }; setF(nuevo);
     const { error } = await sb().from("mk_negocios").update({ ...nuevo, actualizado: new Date().toISOString() }).eq("id", n.id);
-    setAviso(error ? error.message : nuevo.piloto ? "Guardado. El agente trabaja cada domingo a las 6:00 p.m." : "Guardado. El agente está apagado."); guardado();
+    setAviso(error ? error.message : nuevo.piloto ? "Guardado. Valeria trabaja cada domingo a las 6:00 p.m." : "Guardado. Valeria está en pausa."); guardado();
   };
   const ahora = async () => {
-    setOcupado(true); setAviso("El agente está planificando la próxima semana… tarda alrededor de un minuto.");
+    setOcupado(true); setAviso("Valeria está planificando la próxima semana… tarda alrededor de un minuto.");
     try {
       await guardar();
       const r = await api<{ semana: string; hechos: { total: number; error?: string }[] }>("/api/marketing/piloto", { forzar: n.id });
@@ -386,12 +425,17 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
   return (
     <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14, justifyContent: "space-between", flexWrap: "wrap" }}>
-        <div>
-          <b style={{ fontSize: 18 }}>🤖 Agente de marketing autónomo</b>
-          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Cada domingo a las 6:00 p.m. revisa qué funcionó y planifica la semana siguiente: escribe, crea las imágenes y los Reels, agrega las fechas especiales con Valeria y una historia en video, lo programa todo y te manda el resumen por correo.</p>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/api/valeria/avatar" alt="" width={48} height={48} style={{ borderRadius: "50%" }} />
+          <div>
+            <b style={{ fontSize: 18 }}>Valeria · Marketing autónomo</b>
+            <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>Cada domingo a las 6:00 p.m. revisa qué funcionó y planifica la semana siguiente: escribe, crea las imágenes y los Reels, agrega las fechas especiales y una historia en video, lo programa todo y te manda el resumen por correo. En las redes publica como Onetech.</p>
+          </div>
         </div>
-        <button type="button" role="switch" aria-checked={f.piloto} className={"interruptor" + (f.piloto ? " on" : "")} onClick={() => guardar({ piloto: !f.piloto })}><span className="perilla" />{f.piloto ? "Agente encendido" : "Agente apagado"}</button>
+        <button type="button" role="switch" aria-checked={f.piloto} className={"interruptor" + (f.piloto ? " on" : "")} onClick={() => guardar({ piloto: !f.piloto })}><span className="perilla" />{f.piloto ? "Valeria trabajando" : "Valeria en pausa"}</button>
       </div>
+      <Ciclo n={n} />
       {!conectado && <p className="aviso-mk" style={{ margin: 0 }}>Conecta la página de Facebook para que el agente pueda publicar.</p>}
       <div className="seg" role="radiogroup" aria-label="Cómo publica">
         <button type="button" aria-pressed={!f.piloto_auto} onClick={() => guardar({ piloto_auto: false })}>Yo apruebo antes</button>
