@@ -68,6 +68,10 @@ export function descifrar<T>(valor: string | undefined): T | null {
 }
 
 /* ---------- Graph API de Meta ---------- */
+class ErrorGraph extends Error {
+  constructor(message:string, readonly status:number) { super(message); }
+}
+class ProcesamientoPendiente extends Error {}
 export async function graph<T = Record<string, unknown>>(ruta: string, params: Record<string, string>, metodo: "GET" | "POST" = "GET"): Promise<T> {
   const url = new URL(`${GRAPH}/${ruta.replace(/^\//, "")}`);
   const cuerpo = new URLSearchParams(params);
@@ -84,7 +88,7 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   };
   const r = metodo === "POST" ? await fetch(url,{method:"POST",body:cuerpo,signal:AbortSignal.timeout(30000)}) : await leer();
   const d = (await r.json().catch(() => ({}))) as T & { error?: { message?: string; error_user_msg?: string } };
-  if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || `Meta respondió ${r.status}`);
+  if (!r.ok || d.error) throw new ErrorGraph(d.error?.error_user_msg || d.error?.message || `Meta respondió ${r.status}`, r.status);
   return d;
 }
 
@@ -99,7 +103,8 @@ export async function publicar(t: Tarea) {
   const intentos = new Set<string>();
   const iniciarPublicacion = (red:string) => { intentos.add(red); };
   const fallo = (red:string, e:unknown) => {
-    const fase = intentos.has(red) ? "CONCILIAR" : "PREPUBLICACION";
+    const temporal = e instanceof ProcesamientoPendiente || (e instanceof ErrorGraph && [429,502,503,504].includes(e.status));
+    const fase = intentos.has(red) ? "CONCILIAR" : temporal ? "REINTENTO_SEGURO" : "PREPUBLICACION";
     errores.push(`[${fase}] ${red}: ${e instanceof Error ? e.message : String(e)}`);
   };
   const registrar = async (red: string, id: string) => {
@@ -200,7 +205,7 @@ export async function publicar(t: Tarea) {
           if(s.status_code==="ERROR"||s.status_code==="EXPIRED") throw new Error("Instagram no pudo procesar el carrusel");
           await espera(1500);
         }
-        throw new Error("Instagram no terminó de procesar el carrusel");
+        throw new ProcesamientoPendiente("Instagram no terminó de procesar el carrusel");
       };
       if(esCarrusel) {
         const hijos:string[]=[];
@@ -227,7 +232,7 @@ export async function publicar(t: Tarea) {
         if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");
         await espera(2000);
       }
-      if (!listo) throw new Error("Instagram todavía no confirmó el procesamiento; no se publicó");
+      if (!listo) throw new ProcesamientoPendiente("Instagram todavía no confirmó el procesamiento; no se publicó");
       iniciarPublicacion("instagram");
       const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");
       await registrar("instagram", p.id);
