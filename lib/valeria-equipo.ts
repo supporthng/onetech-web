@@ -90,6 +90,41 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
         return error ? { error: error.message } : { publicaciones: data };
       },
     }),
+    borradores: tool({
+      description: "Publicaciones de redes en borrador (esperando aprobación): las próximas y las que se vencieron sin aprobar. Devuelve el id de cada una para aprobarla.",
+      inputSchema: z.object({ incluir_vencidas: z.boolean().optional().describe("true para incluir las que ya pasaron su fecha sin publicarse") }),
+      execute: async ({ incluir_vencidas }) => {
+        const ahora = new Date().toISOString();
+        let q = sb.from("mk_publicaciones").select("id,fecha,formato,tema,redes").eq("estado", "borrador").order("fecha").limit(30);
+        if (!incluir_vencidas) q = q.gte("fecha", ahora);
+        const { data, error } = await q;
+        const { count } = await sb.from("mk_publicaciones").select("id", { count: "exact", head: true }).eq("estado", "borrador").lt("fecha", ahora);
+        return error ? { error: error.message } : { borradores: data, vencidas_sin_aprobar: count ?? 0 };
+      },
+    }),
+    aprobar_publicaciones: tool({
+      description: "Aprueba publicaciones en borrador para que salgan en las redes. Con publicar_ya = true salen en los próximos 10 minutos (útil para las vencidas o para publicar hoy); si no, salen a su hora programada. Úsala solo después de que el usuario diga cuáles aprobar.",
+      inputSchema: z.object({ ids: z.array(z.string()).min(1).max(20), publicar_ya: z.boolean().optional() }),
+      execute: async ({ ids, publicar_ya }) => {
+        const cambios: Record<string, unknown> = { estado: "aprobada" };
+        if (publicar_ya) cambios.fecha = new Date().toISOString();
+        const { data, error } = await sb.from("mk_publicaciones").update(cambios).in("id", ids).eq("estado", "borrador").select("id,fecha,tema");
+        return error ? { error: error.message } : { aprobadas: data, nota: publicar_ya ? "Salen en los próximos 10 minutos." : "Salen a su hora programada." };
+      },
+    }),
+    modo_publicacion: tool({
+      description: "Cambia cómo publica Valeria: publica_solo = true (todo sale a su hora sin esperar aprobación) o false (queda en borrador hasta que el equipo apruebe). Solo después de que el usuario lo confirme.",
+      inputSchema: z.object({ publica_solo: z.boolean() }),
+      execute: async ({ publica_solo }) => {
+        const { data: neg } = await sb.from("mk_negocios").select("id").order("creado").limit(1).maybeSingle();
+        if (!neg) return { error: "No hay negocio de marketing configurado" };
+        const { error } = await sb.from("mk_negocios").update({ piloto_auto: publica_solo }).eq("id", neg.id);
+        if (error) return { error: error.message };
+        // Lo que ya está en borrador para los próximos días también pasa a aprobado si ahora publica sola.
+        if (publica_solo) await sb.from("mk_publicaciones").update({ estado: "aprobada" }).eq("negocio_id", neg.id).eq("estado", "borrador").gte("fecha", new Date().toISOString());
+        return { listo: true, publica_solo };
+      },
+    }),
     resultados_redes: tool({
       description: "Resultados de las redes de Onetech en los últimos N días: alcance, interacciones, publicaciones, clics, comentarios, conversaciones, contactos, demos, clientes y campañas. Úsala para «qué funcionó», «cómo vamos» o el informe de marketing.",
       inputSchema: z.object({ dias: z.number().int().min(1).max(90).optional() }),
@@ -114,19 +149,24 @@ Hoy es ${hoyRD()} (hora de Santo Domingo).
 Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: cada domingo planificas la semana (calendario: lunes FactPOS, martes consejos, miércoles FactHome, jueves FumiPOS, viernes Prezcio, sábado equipos, domingo marca), creas, publicas como Onetech, mides, analizas y optimizas. Habla de ese trabajo en primera persona («esta semana publiqué…»).\nTe piden: datos de prospectos, cotizaciones, pedidos, clientes, publicaciones y resultados de redes (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
 - Antes de crear una cotización, confirma cliente, líneas y precios con el usuario si no te los dio claros. Las cotizaciones del portal suman precios finales: no agregues ITBIS aparte a menos que te lo pidan.
 - Si una herramienta devuelve error, dilo en una línea.
+- Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas. Para listas usa guiones o emojis.
+- Publicaciones: si no se ha publicado nada, revisa los borradores (incluye las vencidas). Propón cuáles publicar (por ejemplo la mejor de hoy) diciendo fecha, formato y tema, y apruébalas solo cuando el usuario diga que sí. Si están quedando en borrador porque nadie las aprueba, sugiere cambiar a «Publica solo» y pide confirmación antes de cambiarlo.
 - Montos en RD$ con separador de miles. Fechas como «8 de diciembre».
 - Contacto de Onetech para mensajes: WhatsApp 809-723-0340, ${CONTACTO.correo ?? "ventas@onetechrd.com"}.
 
 LO QUE SABES DE ONETECH Y SUS SISTEMAS:
 ${conocimiento()}`;
 
-  const r = await generateText({
+  const pedir = () => generateText({
     model: modeloTexto(),
     system,
     messages: mensajes.slice(-16).map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto.slice(0, 3000) })),
     tools,
-    stopWhen: stepCountIs(6),
+    stopWhen: stepCountIs(8),
     providerOptions: { groq: { reasoningEffort: "low" } },
   });
-  return r.text.trim() || "Listo.";
+  // El modelo a veces arma mal una llamada a herramienta: un segundo intento casi siempre sale bien.
+  const r = await pedir().catch((e) => { console.error("valeria-equipo intento 1", (e as Error).message); return pedir(); });
+  const texto = r.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|[.,;:!?]|$)/g, "$1$2").replace(/^#+\s*/gm, "").trim();
+  return texto || "Hecho. ¿Algo más?";
 }
