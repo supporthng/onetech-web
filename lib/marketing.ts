@@ -85,6 +85,11 @@ const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function publicar(t: Tarea) {
   const resultado: Record<string, string> = { ...(t.resultado ?? {}) };
   const errores: string[] = [];
+  const registrar = async (red: string, id: string) => {
+    if (!id) throw new Error("Resultado de Meta no confirmado; requiere conciliación");
+    resultado[red] = id;
+
+  };
   if (!t.page_token || !t.page_id) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: resultado, p_error: "Conecta primero la página de Facebook." });
     return { ok: false, error: "Sin conexión con Facebook" };
@@ -113,7 +118,7 @@ export async function publicar(t: Tarea) {
       const sub = await fetch(ini.upload_url, { method: "POST", headers: { Authorization: `OAuth ${t.page_token}`, file_url: t.imagen! } });
       if (!sub.ok) throw new Error(`no se pudo subir el video (${sub.status})`);
       const r = await graph<{ post_id?: string; success?: boolean }>(`${t.page_id}/video_stories`, { upload_phase: "finish", video_id: ini.video_id, access_token: t.page_token }, "POST");
-      resultado.facebook = r.post_id ?? ini.video_id;
+      await registrar("facebook", r.post_id ?? ini.video_id);
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   if (historia && !video && t.redes.includes("facebook") && !resultado.facebook) {
@@ -121,7 +126,7 @@ export async function publicar(t: Tarea) {
       // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
       const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
       const r = await graph<{ post_id?: string; id?: string }>(`${t.page_id}/photo_stories`, { photo_id: foto.id, access_token: t.page_token }, "POST");
-      resultado.facebook = r.post_id ?? r.id ?? foto.id;
+      await registrar("facebook", r.post_id ?? r.id ?? foto.id);
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   const reel = t.formato === "reel";
@@ -132,7 +137,7 @@ export async function publicar(t: Tarea) {
       const sub = await fetch(ini.upload_url, { method: "POST", headers: { Authorization: `OAuth ${t.page_token}`, file_url: t.imagen! } });
       if (!sub.ok) throw new Error(`no se pudo subir el video (${sub.status})`);
       await graph(`${t.page_id}/video_reels`, { upload_phase: "finish", video_id: ini.video_id, video_state: "PUBLISHED", description: textoFb, access_token: t.page_token }, "POST");
-      resultado.facebook = ini.video_id;
+      await registrar("facebook", ini.video_id);
     } catch (e) { errores.push(`Reel de Facebook: ${(e as Error).message}`); }
   }
   if (!historia && !reel && t.redes.includes("facebook") && !resultado.facebook) {
@@ -144,12 +149,12 @@ export async function publicar(t: Tarea) {
           adjuntos[`attached_media[${i}]`] = JSON.stringify({media_fbid:foto.id});
         }
         const post = await graph<{id:string}>(`${t.page_id}/feed`,{...adjuntos,message:textoFb,access_token:t.page_token},"POST");
-        resultado.facebook=post.id;
+        await registrar("facebook", post.id);
       } else {
       const r = t.imagen
         ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: textoFb, access_token: t.page_token }, "POST")
         : await graph<{ id: string }>(`${t.page_id}/feed`, { message: textoFb, access_token: t.page_token }, "POST");
-      resultado.facebook = (r as { post_id?: string }).post_id ?? r.id;
+      await registrar("facebook", (r as { post_id?: string }).post_id ?? r.id);
       }
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
@@ -176,25 +181,28 @@ export async function publicar(t: Tarea) {
         const padre=await graph<{id:string}>(`${t.ig_id}/media`,{media_type:"CAROUSEL",children:hijos.join(","),caption:textoIg,access_token:t.page_token},"POST");
         await esperarContenedor(padre.id);
         const post=await graph<{id:string}>(`${t.ig_id}/media_publish`,{creation_id:padre.id,access_token:t.page_token},"POST");
-        resultado.instagram=post.id;
+        await registrar("instagram", post.id);
       } else {
       const c = await graph<{ id: string }>(`${t.ig_id}/media`, reel
         ? { video_url: t.imagen!, media_type: "REELS", caption: textoIg, share_to_feed: "true", access_token: t.page_token }
         : historia
         ? { [video ? "video_url" : "image_url"]: t.imagen!, media_type: "STORIES", access_token: t.page_token }
         : { image_url: t.imagen!, caption: textoIg, access_token: t.page_token }, "POST");
+      let listo = false;
       for (let i = 0; i < (reel ? 45 : video ? 25 : 6); i++) {
         const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
-        if (s.status_code === "FINISHED") break;
+        if (s.status_code === "FINISHED") { listo = true; break; }
         if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");
         await espera(2000);
       }
+      if (!listo) throw new Error("Instagram todavía no confirmó el procesamiento; no se publicó");
       const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");
-      resultado.instagram = p.id;
+      await registrar("instagram", p.id);
       }
     } catch (e) { errores.push(`Instagram: ${(e as Error).message}`); }
   }
   const ok = errores.length === 0;
-  await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: ok, p_resultado: resultado, p_error: errores.join(" · ") || null });
+  const guardado = await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: ok, p_resultado: resultado, p_error: errores.join(" · ") || null });
+  if (guardado.error) return {ok:false,resultado,error:"Resultado no guardado; requiere conciliación antes de reintentar"};
   return { ok, resultado, error: errores.join(" · ") || undefined };
 }
