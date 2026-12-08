@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -124,9 +124,11 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "agente"} onClick={() => setVista("agente")}>🤖 Agente {negocio?.piloto ? "· activo" : ""}</button>
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
+        <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
@@ -361,7 +363,7 @@ const CAMPOS: [keyof Negocio, string, string][] = [
   ["publico", "A quién le habla", "Tipo de clientes, ciudad, edad, necesidades"], ["tono", "Tono", "Cercano, formal, divertido…"],
   ["productos", "Productos, servicios y precios", "Lo que la IA puede mencionar, con precios reales"], ["llamado", "Llamado a la acción", "WhatsApp, web, dirección"],
   ["hashtags", "Hashtags de la marca", "#…"], ["evitar", "Qué evitar", "Temas, palabras o promesas que no deben salir"],
-  ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, sin texto…"],
+  ["estilo_imagen", "Estilo de las imágenes", "Fotos realistas, colores de la marca, titulares legibles…"],
 ];
 /** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
 function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
@@ -606,4 +608,52 @@ function Perfil({ n, guardado }: { n: Negocio; guardado: () => void }) {
       </div>
     </div>
   );
+}
+
+
+function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado: boolean; igListo: boolean }) {
+  const [producto, setProducto] = useState("FactPOS");
+  const [formato, setFormato] = useState("feed");
+  const [tema, setTema] = useState("");
+  const [texto, setTexto] = useState("");
+  const [escena, setEscena] = useState("");
+  const [fecha, setFecha] = useState(hoy() + "T12:30");
+  const [pieza, setPieza] = useState<Pub | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  async function recargar(id: string) {
+    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("id", id).single();
+    if (error) { setAviso(error.message); return; }
+    setPieza(data as Pub);
+  }
+  async function crear() {
+    setOcupado(true); setAviso("");
+    try {
+      const { data, error } = await sb().from("mk_publicaciones").insert({
+        negocio_id: negocio.id, formato, fecha: desdeLocal(fecha), redes: ["facebook", "instagram"],
+        tema: tema.trim(), texto: texto.trim() || tema.trim(),
+        prompt_imagen: producto + ": " + escena.trim(), estado: "borrador"
+      }).select().single();
+      if (error) throw error;
+      setPieza(data as Pub);
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div style={{ display: "grid", gap: 16 }}>
+    <div className="tarjeta" style={{ padding: 24, gap: 14 }}>
+      <b>Estudio creativo</b>
+      <p className="suave">Prepara piezas individuales con identidad visual por sistema. Se crean como borradores.</p>
+      <div className="fila-edit">
+        <label className="campo-form">Producto<select value={producto} onChange={e => setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="campo-form">Formato<select value={formato} onChange={e => setFormato(e.target.value)}><option value="feed">Publicación cuadrada</option><option value="historia">Historia vertical</option></select></label>
+        <label className="campo-form">Fecha y hora<input type="datetime-local" value={fecha} onChange={e => setFecha(e.target.value)} /></label>
+      </div>
+      <label className="campo-form">Titular<input maxLength={90} value={tema} onChange={e => setTema(e.target.value)} /></label>
+      <label className="campo-form">{formato === "historia" ? "Frase de la historia" : "Texto de la publicación"}<textarea rows={3} value={texto} onChange={e => setTexto(e.target.value)} /></label>
+      <label className="campo-form">Escena de la fotografía<textarea rows={3} value={escena} onChange={e => setEscena(e.target.value)} placeholder="Describe el negocio, las personas y la acción" /></label>
+      <button className="btn btn-azul" disabled={ocupado || !tema.trim() || !escena.trim() || !fecha} onClick={crear}>{ocupado ? "Creando…" : "Crear borrador"}</button>
+      {aviso && <p role="status" className="suave">{aviso}</p>}
+    </div>
+    {pieza && <Tarjeta key={pieza.id} p={pieza} conectado={conectado} igListo={igListo} recargar={() => { void recargar(pieza.id); }} />}
+  </div>;
 }
