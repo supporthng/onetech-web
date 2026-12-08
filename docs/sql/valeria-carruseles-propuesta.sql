@@ -1,5 +1,7 @@
 -- Preparación para entorno de pruebas. No ejecutar antes de desplegar el publicador compatible.
 begin;
+alter table public.mk_publicaciones add column if not exists reintentos integer not null default 0;
+alter table public.mk_publicaciones add column if not exists reintentar_al timestamptz;
 alter table public.mk_publicaciones add column if not exists carrusel text[];
 alter table public.mk_publicaciones drop constraint if exists mk_publicaciones_formato_check;
 alter table public.mk_publicaciones drop constraint if exists mk_carrusel_valido;
@@ -28,7 +30,7 @@ begin
  with t as (
  update public.mk_publicaciones p set estado='publicando',actualizado=now()
  where p.id in (select x.id from public.mk_publicaciones x
- where (p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada'))
+ where (x.reintentar_al is null or x.reintentar_al<=now()) and ((p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada')))
  order by x.fecha limit 10 for update skip locked)
  returning p.*)
  select t.id,t.negocio_id,t.redes,t.texto,t.imagen,t.formato,c.page_id,c.ig_id,k.page_token,t.carrusel,t.resultado
@@ -41,7 +43,7 @@ returns void language plpgsql security definer set search_path to '' as $$
 begin
  if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
  update public.mk_publicaciones set estado=case when p_ok then 'publicada' else 'error' end,
- resultado=coalesce(resultado,'{}'::jsonb)||coalesce(p_resultado,'{}'::jsonb),error=p_error,actualizado=now() where id=p_id;
+ resultado=coalesce(resultado,'{}'::jsonb)||coalesce(p_resultado,'{}'::jsonb),reintentar_al=null,error=p_error,actualizado=now() where id=p_id;
 end $$;
 -- El publicador antiguo no debe reclamar carruseles ni resultados inciertos.
 create or replace function public.mk_tomar(p_secreto text,p_id uuid default null)
@@ -53,7 +55,7 @@ begin
  with t as (
  update public.mk_publicaciones p set estado='publicando',actualizado=now()
  where p.id in (select x.id from public.mk_publicaciones x
- where x.formato <> 'carrusel' and coalesce(x.resultado,'{}'::jsonb)='{}'::jsonb
+ where x.reintentar_al is null and x.formato <> 'carrusel' and coalesce(x.resultado,'{}'::jsonb)='{}'::jsonb
  and ((p_id is null and x.estado='aprobada' and x.fecha<=now()) or (p_id is not null and x.id=p_id and x.estado in ('borrador','aprobada')))
  order by x.fecha limit 10 for update skip locked)
  returning p.*)
@@ -73,4 +75,17 @@ begin
 end $$;
 revoke all on function public.mk_checkpoint(text,uuid,text,text) from public;
 grant execute on function public.mk_checkpoint(text,uuid,text,text) to anon,authenticated;
+create or replace function public.mk_programar_reintento(p_secreto text,p_id uuid,p_resultado jsonb,p_error text)
+returns boolean language plpgsql security definer set search_path to '' as $$
+begin
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
+ update public.mk_publicaciones p set
+ reintentar_al=now()+case p.reintentos when 0 then interval '10 minutes' when 1 then interval '30 minutes' else interval '60 minutes' end,
+ reintentos=p.reintentos+1,estado='aprobada',
+ resultado=coalesce(p.resultado,'{}'::jsonb)||coalesce(p_resultado,'{}'::jsonb),error=p_error,actualizado=now()
+ where p.id=p_id and p.estado='publicando' and p.reintentos<3;
+ return found;
+end $$;
+revoke all on function public.mk_programar_reintento(text,uuid,jsonb,text) from public;
+grant execute on function public.mk_programar_reintento(text,uuid,jsonb,text) to anon,authenticated;
 commit;
