@@ -8,6 +8,7 @@ export const Plan = z.object({
     dia: z.number().int().min(0).max(30).describe("Días después de la fecha de inicio (0 = el mismo día)"),
     hora: z.string().describe("Hora local de República Dominicana, formato HH:MM"),
     formato: z.enum(["feed", "historia", "reel"]).describe("feed = publicación normal; historia = historia vertical; reel = video corto de un tip"),
+    laminas: z.array(z.string().max(90)).max(6).optional().describe("Solo para feed educativo o demostrativo: 3 a 6 titulares distintos y ordenados; vacío para fotografía individual"),
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
     tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
@@ -39,10 +40,10 @@ export const DIAS_ESTRATEGIA = [
 const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
 export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
-export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
+export type Fila = { laminas?: string[]; negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
-export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; duracion?: number }): Promise<{ filas: Fila[]; fin: string }> {
+export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; duracion?: number; sugerirCarruseles?: boolean }): Promise<{ filas: Fila[]; fin: string }> {
   const { desde, enfoque = "mezcla", indicaciones = "" } = o;
   const n = Math.max(0, Math.min(14, o.cantidad)), nh = Math.max(0, Math.min(14, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
   const cantidad = n, historias = nh;
@@ -81,6 +82,7 @@ ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se cre
 
 ${o.duracion ? "ENFOQUE: exclusivamente el producto y objetivo de la campaña; no repartir entre sistemas." : ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
+${o.sugerirCarruseles ? "FORMATOS CREATIVOS: elige como máximo un feed para carrusel si explica pasos, beneficios o problemas y soluciones. Mantén formato feed y proporciona 3 a 6 titulares breves en laminas: gancho, desarrollo y cierre comercial. No aumentes la cantidad de publicaciones. Para los demás formatos omite laminas." : "Omite laminas."}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
 REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
 HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (preferir 08:00, 12:30 o 18:00 cuando no coincidan con el feed); van en Facebook e Instagram.`
@@ -91,7 +93,10 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
   const filas = r.output.publicaciones.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + Math.min(x.dia, dias - 1) * 86400000 + (h <= 23 && m <= 59 ? h * 60 + m : 720) * 60000);
-    return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador" };
+    const laminas = o.sugerirCarruseles && x.formato === "feed" ? (x.laminas ?? []).map(t=>t.trim()).filter(Boolean) : [];
+    return { ...(laminas.length >= 3 && new Set(laminas).size === laminas.length ? {laminas} : {}), negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador" };
   });
+  let elegido = false;
+  for (const f of filas) { if (f.laminas) { if (elegido) delete f.laminas; else elegido = true; } }
   return { filas, fin };
 }
