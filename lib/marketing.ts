@@ -78,21 +78,21 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   return d;
 }
 
-type Tarea = { carrusel?: string[]; id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
+type Tarea = { resultado?: Record<string,string> | null; carrusel?: string[]; id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
 export async function publicar(t: Tarea) {
-  const resultado: Record<string, string> = {};
+  const resultado: Record<string, string> = { ...(t.resultado ?? {}) };
   const errores: string[] = [];
   if (!t.page_token || !t.page_id) {
-    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "Conecta primero la página de Facebook." });
+    await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: resultado, p_error: "Conecta primero la página de Facebook." });
     return { ok: false, error: "Sin conexión con Facebook" };
   }
   const carrusel = t.carrusel ?? [];
   if (t.formato === "carrusel" && (carrusel.length < 3 || carrusel.length > 6 || !carrusel.every(u => typeof u === "string" && u.startsWith(SUPABASE_URL + "/storage/v1/object/public/marketing/")))) {
     const error = "Carrusel sin colección válida";
-    await servidor().rpc("mk_resultado", {p_secreto:SECRETO(),p_id:t.id,p_ok:false,p_resultado:{},p_error:error});
+    await servidor().rpc("mk_resultado", {p_secreto:SECRETO(),p_id:t.id,p_ok:false,p_resultado:resultado,p_error:error});
     return {ok:false,error};
   }
   const esCarrusel = t.formato === "carrusel";
@@ -106,7 +106,7 @@ export async function publicar(t: Tarea) {
   const enlace = `https://www.onetechrd.com/w/${t.id.slice(0, 8)}`;
   const textoFb = /onetechrd\.com\/w\//.test(t.texto) ? t.texto : t.texto.includes("{enlace}") ? t.texto.replaceAll("{enlace}", enlace) : `${t.texto.trimEnd()}\n\n👉 Escríbenos por WhatsApp: ${enlace}`;
   const textoIg = t.texto.replaceAll("{enlace}", "WhatsApp 809-723-0340");
-  if (historia && video && t.redes.includes("facebook")) {
+  if (historia && video && t.redes.includes("facebook") && !resultado.facebook) {
     try {
       // Historia en video de Facebook: se abre la subida, Meta descarga el video del enlace y se publica.
       const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_stories`, { upload_phase: "start", access_token: t.page_token }, "POST");
@@ -116,7 +116,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = r.post_id ?? ini.video_id;
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
-  if (historia && !video && t.redes.includes("facebook")) {
+  if (historia && !video && t.redes.includes("facebook") && !resultado.facebook) {
     try {
       // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
       const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
@@ -125,7 +125,7 @@ export async function publicar(t: Tarea) {
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   const reel = t.formato === "reel";
-  if (reel && t.redes.includes("facebook")) {
+  if (reel && t.redes.includes("facebook") && !resultado.facebook) {
     try {
       // Reel de Facebook: se abre la subida, Meta descarga el video del enlace y se publica con su descripción.
       const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_reels`, { upload_phase: "start", access_token: t.page_token }, "POST");
@@ -135,7 +135,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = ini.video_id;
     } catch (e) { errores.push(`Reel de Facebook: ${(e as Error).message}`); }
   }
-  if (!historia && !reel && t.redes.includes("facebook")) {
+  if (!historia && !reel && t.redes.includes("facebook") && !resultado.facebook) {
     try {
       if (esCarrusel) {
         const adjuntos: Record<string,string> = {};
@@ -153,7 +153,7 @@ export async function publicar(t: Tarea) {
       }
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
-  if (t.redes.includes("instagram")) {
+  if (t.redes.includes("instagram") && !resultado.instagram) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen && !esCarrusel) throw new Error("Instagram necesita una imagen");
