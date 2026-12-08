@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -125,12 +125,14 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
+        <button type="button" aria-pressed={vista === "campanas"} onClick={() => setVista("campanas")}>Campañas</button>
         <button type="button" aria-pressed={vista === "carrusel"} onClick={() => setVista("carrusel")}>Carruseles</button>
         <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "campanas" && <PlanCampana key={negocio.id} negocio={negocio} />}
       {negocio && vista === "carrusel" && <Carruseles key={negocio.id} />}
       {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
@@ -751,5 +753,47 @@ function Carruseles() {
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:16}}>
       {imagenes.map((url,i)=><div key={i} className="tarjeta" style={{padding:12,gap:8}}><img src={url} alt={laminas[i]} style={{width:"100%",borderRadius:8}}/><a className="btn btn-borde" href={url} download={producto+"-carrusel-"+(i+1)+".png"}>Descargar lámina {i+1}</a></div>)}
     </div>
+  </div>;
+}
+
+
+function PlanCampana({ negocio }: { negocio: Negocio }) {
+  const [producto, setProducto] = useState("FactPOS");
+  const [objetivo, setObjetivo] = useState("Solicitudes de demostración");
+  const [publico, setPublico] = useState("");
+  const [desde, setDesde] = useState(hoy());
+  const [duracion, setDuracion] = useState(7);
+  const [cantidad, setCantidad] = useState(5);
+  const [historias, setHistorias] = useState(3);
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [resultado, setResultado] = useState<Pub[]>([]);
+  async function generar() {
+    setOcupado(true); setAviso(""); setResultado([]);
+    try {
+      const r = await api<{ publicaciones: Pub[] }>("/api/marketing/plan", {
+        negocio: negocio.id, desde, duracion, cantidad, historias, enfoque: "campana",
+        indicaciones: "Producto exclusivo: " + producto + ". Objetivo: " + objetivo + ". Público: " + (publico.trim() || negocio.publico) + ". Mantén una narrativa progresiva y un llamado a la acción coherente. No anuncies descuentos no autorizados."
+      });
+      setResultado(r.publicaciones);
+      setAviso("Borradores creados. Revisa y aprueba en Calendario.");
+    } catch (e) { setAviso((e as Error).message); }
+    finally { setOcupado(false); }
+  }
+  return <div className="tarjeta" style={{padding:24,gap:14}}>
+    <b>Planificador de campañas</b>
+    <p className="suave">Crea una secuencia comercial coordinada. Las piezas se guardan como borradores, no se publican automáticamente.</p>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e=>setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Objetivo<select disabled={ocupado} value={objetivo} onChange={e=>setObjetivo(e.target.value)}>{["Solicitudes de demostración","Conversaciones por WhatsApp","Reconocimiento de marca","Educación del cliente","Ventas"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Público específico<textarea disabled={ocupado} rows={2} value={publico} onChange={e=>setPublico(e.target.value)} placeholder="Opcional: supermercados, mueblerías, empresas de servicios…" /></label>
+    <div className="fila-edit">
+      <label className="campo-form">Inicio<input disabled={ocupado} type="date" value={desde} min={hoy()} onChange={e=>setDesde(e.target.value)} /></label>
+      <label className="campo-form">Duración<select disabled={ocupado} value={duracion} onChange={e=>setDuracion(Number(e.target.value))}>{[3,7,14,21,30].map(x=><option key={x} value={x}>{x} días</option>)}</select></label>
+      <label className="campo-form">Publicaciones<select disabled={ocupado} value={cantidad} onChange={e=>setCantidad(Number(e.target.value))}>{[0,3,5,7,10,14].map(x=><option key={x}>{x}</option>)}</select></label>
+      <label className="campo-form">Historias<select disabled={ocupado} value={historias} onChange={e=>setHistorias(Number(e.target.value))}>{[0,3,5,7,10,14].map(x=><option key={x}>{x}</option>)}</select></label>
+    </div>
+    <button className="btn btn-azul" disabled={ocupado || !desde || desde<hoy() || cantidad+historias===0} onClick={generar}>{ocupado?"Planificando…":"Generar campaña"}</button>
+    {aviso && <p role="status">{aviso}</p>}
+    {[...resultado].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(p=><div key={p.id} className="tarjeta" style={{padding:12,gap:4}}><small className="suave">{dia(p.fecha)} · {hora(p.fecha)} · {p.formato}</small><b>{p.tema}</b><span>{p.texto}</span></div>)}
   </div>;
 }
