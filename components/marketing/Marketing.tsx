@@ -42,7 +42,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -125,10 +125,12 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "embudo"} onClick={() => setVista("embudo")}>📈 Embudo</button>
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
+        <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
       </div>
       {negocio && vista === "calendario" && <Calendario negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
       {negocio && vista === "estudio" && <Estudio key={negocio.id} negocio={negocio} conectado={!!conexion} igListo={!!conexion?.ig_id} />}
+      {negocio && vista === "biblioteca" && <Biblioteca key={negocio.id} negocio={negocio} />}
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
@@ -655,5 +657,63 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
       {aviso && <p role="status" className="suave">{aviso}</p>}
     </div>
     {pieza && <Tarjeta key={pieza.id} p={pieza} conectado={conectado} igListo={igListo} recargar={() => { void recargar(pieza.id); }} />}
+  </div>;
+}
+
+
+/** Recursos ya generados, sin duplicar archivos ni modificar publicaciones existentes. */
+function Biblioteca({ negocio }: { negocio: Negocio }) {
+  const [lista, setLista] = useState<Pub[]>([]);
+  const [busqueda, setBusqueda] = useState("");
+  const [formato, setFormato] = useState("todos");
+  const [aviso, setAviso] = useState("");
+  const [cargando, setCargando] = useState(true);
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    const { data, error } = await sb().from("mk_publicaciones").select("*").eq("negocio_id", negocio.id).order("fecha", { ascending: false }).limit(300);
+    if (error) setAviso(error.message); else { setLista((data ?? []) as Pub[]); setAviso(""); }
+    setCargando(false);
+  }, [negocio.id]);
+  useEffect(() => { void cargar(); }, [cargar]);
+  const recursos = useMemo(() => {
+    const mapa = new Map<string, { url: string; p: Pub }>();
+    for (const p of lista) for (const url of [p.imagen, ...(p.imagenes ?? [])]) {
+      if (url && !mapa.has(url)) mapa.set(url, { url, p });
+    }
+    return [...mapa.values()];
+  }, [lista]);
+  const visibles = recursos.filter(({ url, p }) => {
+    const video = /\.mp4($|\?)/i.test(url);
+    return (formato === "todos" || (formato === "video" ? video : !video && (formato === "historia" ? p.formato === "historia" : p.formato !== "historia"))) &&
+      (p.tema + " " + p.texto + " " + p.prompt_imagen).toLowerCase().includes(busqueda.toLowerCase());
+  });
+  async function reutilizar(p: Pub, url: string) {
+    if (!confirm("¿Crear un nuevo borrador con este recurso? No se publicará automáticamente.")) return;
+    const video = /\.mp4($|\?)/i.test(url);
+    const { error } = await sb().from("mk_publicaciones").insert({
+      negocio_id: negocio.id, fecha: new Date(Date.now() + 86400000).toISOString(), redes: p.redes,
+      tema: p.tema, texto: p.texto, prompt_imagen: p.prompt_imagen, imagen: url, imagenes: [url],
+      formato: video ? (p.formato === "historia" ? "historia" : "reel") : (p.formato === "historia" ? "historia" : "feed"), estado: "borrador"
+    });
+    setAviso(error ? error.message : "Borrador creado. Revísalo en Calendario antes de aprobar.");
+  }
+  return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
+    <b>Biblioteca multimedia</b>
+    <p className="suave">Recursos de las últimas 300 publicaciones del negocio. Reutiliza imágenes sin volver a generarlas.</p>
+    <div className="fila-edit">
+      <input aria-label="Buscar recursos" placeholder="Buscar por producto, tema o escena" value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+      <select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value)}><option value="todos">Todos</option><option value="foto">Publicaciones</option><option value="historia">Historias</option><option value="video">Videos</option></select>
+      <button className="btn btn-borde" onClick={cargar} disabled={cargando}>Actualizar</button>
+    </div>
+    {aviso && <p role="status">{aviso}</p>}
+    <small className="suave">{cargando ? "Cargando…" : visibles.length + " recursos"}</small>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16 }}>
+      {visibles.map(({url,p}) => <article key={url} className="tarjeta" style={{ padding: 12, gap: 10 }}>
+        {/\.mp4($|\?)/i.test(url) ? <video src={url} controls muted preload="none" style={{ width: "100%", height: 220, objectFit: "contain" }} /> : <img src={url} alt={p.tema} loading="lazy" style={{ width: "100%", height: 220, objectFit: "contain" }} />}
+        <b>{p.tema}</b>
+        <a className="btn btn-borde" href={url} target="_blank" rel="noopener noreferrer">Abrir recurso</a>
+        <button className="btn btn-azul" onClick={() => reutilizar(p,url)}>Reutilizar como borrador</button>
+      </article>)}
+    </div>
   </div>;
 }
