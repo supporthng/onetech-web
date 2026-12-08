@@ -82,7 +82,7 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
       await new Promise(r=>setTimeout(r,1000*(i+1)));
     }
   };
-  const r = metodo === "POST" ? await fetch(url,{method:"POST",body:cuerpo}) : await leer();
+  const r = metodo === "POST" ? await fetch(url,{method:"POST",body:cuerpo,signal:AbortSignal.timeout(30000)}) : await leer();
   const d = (await r.json().catch(() => ({}))) as T & { error?: { message?: string; error_user_msg?: string } };
   if (!r.ok || d.error) throw new Error(d.error?.error_user_msg || d.error?.message || `Meta respondió ${r.status}`);
   return d;
@@ -106,8 +106,13 @@ export async function publicar(t: Tarea) {
     if (!id) throw new Error("Resultado de Meta no confirmado; requiere conciliación");
     resultado[red] = id;
     if (process.env.MK_CHECKPOINT_AUTO === "true") {
-      const r = await servidor().rpc("mk_checkpoint", {p_secreto:SECRETO(),p_id:t.id,p_red:red,p_meta_id:id});
-      if (r.error) { checkpointFallido = true; throw new Error("No se pudo guardar la confirmación; requiere conciliación"); }
+      try {
+        const r = await servidor().rpc("mk_checkpoint", {p_secreto:SECRETO(),p_id:t.id,p_red:red,p_meta_id:id});
+        if (r.error) throw r.error;
+      } catch {
+        checkpointFallido = true;
+        throw new Error("No se pudo guardar la confirmación; requiere conciliación");
+      }
     }
   };
   if (!t.page_token || !t.page_id) {
@@ -184,7 +189,7 @@ export async function publicar(t: Tarea) {
       }
     } catch (e) { fallo("facebook", e); }
   }
-  if (!checkpointFallido && t.redes.includes("instagram") && !resultado.instagram) {
+  if (!checkpointFallido && !(intentos.has("facebook") && !resultado.facebook) && t.redes.includes("instagram") && !resultado.instagram) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen && !esCarrusel) throw new Error("Instagram necesita una imagen");
