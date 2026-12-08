@@ -42,11 +42,11 @@ export type Perfil = { id: string; nombre: string; descripcion: string; publico:
 export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
-export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string }): Promise<{ filas: Fila[]; fin: string }> {
+export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; duracion?: number }): Promise<{ filas: Fila[]; fin: string }> {
   const { desde, enfoque = "mezcla", indicaciones = "" } = o;
   const n = Math.max(0, Math.min(14, o.cantidad)), nh = Math.max(0, Math.min(14, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
   const cantidad = n, historias = nh;
-  const dias = Math.max(cantidad, historias, 7);
+  const dias = o.duracion ?? Math.max(cantidad, historias, 7);
   const fin = new Date(new Date(`${desde}T12:00:00Z`).getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
   const fiestas = festivosEntre(desde, fin);
   const previas = o.previas.map((tema) => ({ tema }));
@@ -59,7 +59,7 @@ export async function planear(p: Perfil, o: { desde: string; cantidad: number; h
       output: Output.object({ schema: Plan }),
       providerOptions: { groq: { structuredOutputs: true } },
       system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
-      prompt: `Crea ${n} publicaciones del feed (formato "feed"), ${nh} historias (formato "historia") y ${nr} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}.
+      prompt: `Crea ${n} publicaciones del feed (formato "feed"), ${nh} historias (formato "historia") y ${nr} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${dias} días a partir de ${desde}.
 
 NEGOCIO: ${p.nombre}
 QUÉ HACE: ${p.descripcion}
@@ -72,6 +72,7 @@ EVITAR: ${p.evitar}
 ESTILO DE IMAGEN: ${p.estilo_imagen}
 DIRECCIÓN VISUAL: fotografía comercial dominicana realista, cálida, alegre y dinámica. Identifica explícitamente el sistema principal en prompt_imagen cuando corresponda. FactPOS: #0E1B26, #2DD4BF, #60A5FA, #A3E635, #FBBF24; FactHome: #231B16, #E9A23B, #B44D27, #F7F0E6; FumiPOS: #0B2530, #5EEAD4, #2DD4BF, #0F766E; Prezcio: #0B1F33, #1D4470, #FFD23F, #FFB81C. Onetech: #3D7BFF. No mezcles marcas. Feed: fotografía cuadrada con espacio inferior para titular. Historia: fotografía vertical 9:16, sujeto en zona central superior, espacio inferior para texto, una sola idea y llamado breve. No inventes logotipos ni interfaces reales.
 TEMAS YA USADOS (no repetir): ${(previas ?? []).map((x) => x.tema).join("; ") || "ninguno"}
+${o.duracion ? `CAMPAÑA: todos los contenidos deben seguir un mismo producto y objetivo indicado abajo. Construye una secuencia de descubrimiento, problema, solución, demostración y llamada a la acción. Distribuye las piezas a lo largo de los ${dias} días; dia debe estar entre 0 y ${dias - 1}. No inventes ofertas ni testimonios.` : ""}
 INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
 ${o.campanas?.some((k) => k.sistema) ? `CAMPAÑAS «COMENTA»: en 2 o 3 publicaciones o reels de producto, termina el texto con un llamado a comentar una palabra para recibir el material por mensaje privado, por ejemplo «Comenta ${o.campanas.find((k) => k.sistema)!.palabra} y te envío el video y la presentación por mensaje 📩». Palabras disponibles: ${o.campanas.filter((k) => k.sistema).map((k) => `${k.palabra} (${k.sistema})`).join(", ")}. Usa la palabra del producto del que habla la publicación, en mayúsculas.` : ""}
 ${o.horas ? `MEJORES HORAS SEGÚN LOS RESULTADOS: ${o.horas}. Programa la mayoría de las publicaciones en esas franjas.` : ""}
@@ -87,7 +88,7 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
   const base = new Date(`${desde}T00:00:00-04:00`);
   const filas = r.output.publicaciones.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
-    const f = new Date(base.getTime() + x.dia * 86400000 + (h * 60 + m) * 60000);
+    const f = new Date(base.getTime() + Math.min(x.dia, dias - 1) * 86400000 + (h <= 23 && m <= 59 ? h * 60 + m : 720) * 60000);
     return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador" };
   });
   return { filas, fin };
