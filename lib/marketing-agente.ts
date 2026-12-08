@@ -37,8 +37,29 @@ function reporte(res: Resultado[]) {
   if (!res.length) return "";
   const t = res.reduce((a, r) => ({ alcance: a.alcance + (r.m.alcance ?? 0), inter: a.inter + (r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) + (r.m.guardados ?? 0) + (r.m.compartidos ?? 0), clics: a.clics + r.clics }), { alcance: 0, inter: 0, clics: 0 });
   const mejor = res[0];
-  return `<h3 style="margin:0 0 6px">📊 Tus últimas 4 semanas</h3><p style="margin:0 0 4px">${res.length} publicaciones · <b>${t.alcance.toLocaleString("es-DO")}</b> personas alcanzadas · <b>${t.inter.toLocaleString("es-DO")}</b> interacciones · <b>${t.clics}</b> clics a WhatsApp</p>
-  <p style="margin:0 0 16px">🏆 La mejor: <b>«${escH(mejor.tema)}»</b> (alcance ${mejor.m.alcance ?? 0}, ${mejor.clics} a WhatsApp). Esta semana hago más de lo que funcionó.</p>${promocionar(res)}<hr>`;
+  return `<h3 style="margin:0 0 6px">📊 Tus últimas 4 semanas</h3><p style="margin:0 0 4px">${res.length} publicaciones · <b>${t.alcance.toLocaleString("es-DO")}</b> de alcance acumulado · <b>${t.inter.toLocaleString("es-DO")}</b> interacciones · <b>${t.clics}</b> clics a WhatsApp</p>
+  <p style="margin:0 0 16px">🏆 La mejor: <b>«${escH(mejor.tema)}»</b> (alcance ${mejor.m.alcance ?? 0}, ${mejor.clics} a WhatsApp). Se usará como señal, no como garantía de resultados.</p>${promocionar(res)}<hr>`;
+}
+
+/** Orientación conservadora: compara promedios, no confunde falta de datos con bajo rendimiento. */
+function estrategia(res: Resultado[]) {
+  const medidas = res.filter(r => (r.m?.alcance ?? 0) > 0);
+  const productos = ["FactPOS", "FactHome", "FumiPOS", "Prezcio"];
+  const grupos = productos.map(nombre => {
+    const piezas = res.filter(r => productos.filter(p => r.tema.toLowerCase().includes(p.toLowerCase())).length === 1 && r.tema.toLowerCase().includes(nombre.toLowerCase()));
+    const validas = piezas.filter(r => (r.m?.alcance ?? 0) > 0);
+    return { nombre, piezas: piezas.length, medidas: validas.length, clics: validas.reduce((a,r)=>a+r.clics,0), alcance: validas.reduce((a,r)=>a+(r.m.alcance??0),0) };
+  });
+  const formatos = ["feed","historia","reel"].map(nombre => {
+    const l = medidas.filter(r=>r.formato===nombre);
+    return { nombre, n:l.length, alcance:l.reduce((a,r)=>a+(r.m.alcance??0),0), inter:l.reduce((a,r)=>a+(r.m.reacciones??0)+(r.m.comentarios??0)+(r.m.guardados??0)+(r.m.compartidos??0),0) };
+  });
+  const evidencia = grupos.filter(g=>g.medidas>=3 && g.alcance>=100).sort((a,b)=>b.clics/b.alcance-a.clics/a.alcance);
+  const explorar = grupos.filter(g=>g.piezas<2).map(g=>g.nombre);
+  const datos = grupos.map(g=>g.nombre+": "+g.piezas+" piezas identificadas por título, "+g.medidas+" medidas"+(g.medidas>=3&&g.alcance>=100?", "+(100*g.clics/g.alcance).toFixed(2)+" clics por 100 de alcance":"; muestra insuficiente")).join("; ");
+  const comparacion = formatos.filter(f=>f.n>=3&&f.alcance>=100).map(f=>f.nombre+": "+(100*f.inter/f.alcance).toFixed(2)+" interacciones por 100 de alcance ("+f.n+" piezas)").join("; ");
+  const prioridad = evidencia.length>=2 && evidencia[0].clics>0 ? "Explora más ángulos de "+evidencia[0].nombre+" sin abandonar los demás productos." : "No hay evidencia suficiente para declarar un producto ganador.";
+  return "Métricas observadas, no ventas atribuidas. "+datos+". "+prioridad+(explorar.length?" Productos con poca presencia identificable: "+explorar.join(", ")+". Considera una pieza de exploración si el enfoque lo permite.":"")+(comparacion?" Formatos comparables: "+comparacion+".":"")+" Respeta las cantidades, el enfoque y las instrucciones del administrador. No aumentes gasto ni frecuencia por estas recomendaciones. Mantén variedad y no repitas titulares.";
 }
 
 /** El agente de marketing: planifica la semana, escribe, pone imagen, programa y avisa. */
@@ -54,7 +75,9 @@ export async function correrAgente(forzar?: string) {
       await actualizarMetricas(p.id).catch(() => 0);
       const res = await resultados(p.id).catch(() => [] as Resultado[]);
       const linea = (r: Resultado) => `«${r.tema}» (${r.formato}): alcance ${r.m.alcance ?? 0}, reacciones ${r.m.reacciones ?? 0}, comentarios ${r.m.comentarios ?? 0}, guardados ${r.m.guardados ?? 0}, clics a WhatsApp ${r.clics}`;
-      const aprendido = res.length >= 4 ? `Mejores: ${res.slice(0, 3).map(linea).join("; ")}.\nPeores: ${res.slice(-3).map(linea).join("; ")}.` : "";
+      const medidas = res.filter(r => (r.m?.alcance ?? 0) > 0 || r.clics > 0);
+      const aprendidoBase = medidas.length >= 6 ? `Mejores: ${medidas.slice(0, 3).map(linea).join("; ")}.\nPeores: ${medidas.slice(-3).map(linea).join("; ")}.` : "";
+      const aprendido = [aprendidoBase, estrategia(res)].filter(Boolean).join("\n");
       const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res) });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
@@ -74,7 +97,7 @@ export async function correrAgente(forzar?: string) {
       const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
       await avisarVentas(
         p.piloto_auto ? `🤖 Agente de marketing: ${todas.length} publicaciones programadas` : `🤖 Agente de marketing: ${todas.length} publicaciones esperan tu aprobación`,
-        `${reporte(res)}<p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
+        `${reporte(res)}<p><b>Orientación estratégica:</b> ${escH(estrategia(res))}</p><p>Hola 👋 Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
         <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
         ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);
