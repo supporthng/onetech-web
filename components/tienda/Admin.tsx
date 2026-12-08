@@ -13,6 +13,7 @@ import Propuestas from "./admin/Propuestas";
 import Prospectos from "./admin/Prospectos";
 import Ajustes from "./admin/Ajustes";
 import Instaladores from "./admin/Instaladores";
+import ValeriaEquipo from "./admin/ValeriaEquipo";
 import { Suspense } from "react";
 import { Panel as Marketing } from "@/components/marketing/Marketing";
 
@@ -203,6 +204,7 @@ function Panel({ correo, miId }: { correo: string; miId: string }) {
       {vista === "prospectos" && <Prospectos />}
       {vista === "marketing" && total && <Suspense><Marketing enPortal /></Suspense>}
       {vista === "instaladores" && <Instaladores />}
+      {total && <ValeriaEquipo />}
       {vista === "ajustes" && <Ajustes total={total} miId={miId} />}
     </div>
     </>
