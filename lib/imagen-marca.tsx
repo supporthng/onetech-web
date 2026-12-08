@@ -3,6 +3,7 @@ import { SORA_800, PLEX_500, LOGO, FACTPOS, FUMIPOS, PREZCIO } from "@/lib/marca
 
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
 const PRODUCTOS = [
+  { re: /facthome/i, nombre: "FactHome", logo: null, color: "#E9A23B" },
   { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#60A5FA" },
   { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
@@ -24,7 +25,7 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
           <img src={svg(LOGO)} height={54} style={{ height: 54 }} />
           {p && (
             <div style={{ display: "flex", alignItems: "center", gap: 16, padding: "12px 26px 12px 12px", borderRadius: 999, background: "rgba(255,255,255,0.07)", border: "2px solid rgba(255,255,255,0.12)", fontSize: 34 }}>
-              <img src={svg(p.logo)} width={58} height={58} style={{ borderRadius: 14 }} />{p.nombre}
+              {p.logo && <img src={svg(p.logo)} width={58} height={58} style={{ borderRadius: 14 }} />}{p.nombre}
             </div>
           )}
         </div>
@@ -47,39 +48,40 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
  * Imagen de historia 1080×1920: la foto (o los colores de la marca) de fondo y la frase escrita encima.
  * Deja libres arriba y abajo las zonas que tapan los botones de Instagram y Facebook.
  */
-export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0): Promise<Uint8Array> {
+export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0, cuadrada = false): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
   const f = frase.trim().replace(/[.。]+$/, "");
-  const tam = f.length > 70 ? 84 : f.length > 40 ? 100 : 120;
+  const tam = cuadrada ? (f.length > 70 ? 54 : f.length > 40 ? 68 : 84) : f.length > 70 ? 84 : f.length > 40 ? 100 : 120;
+  const alto = cuadrada ? 1080 : 1920;
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const r = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0d121b", fontFamily: "Plex", color: "#fff" }}>
         {foto
-          ? <img src={foto} width={1080} height={1920} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, objectFit: "cover" }} />
-          : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.88) 72%, rgba(8,12,20,.95) 100%)" }} />
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: 1920, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "250px 80px 300px" }}>
+          ? <img src={foto} width={1080} height={alto} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, objectFit: "cover" }} />
+          : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.88) 72%, rgba(8,12,20,.95) 100%)" }} />
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "64px 70px 70px" : "250px 80px 300px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={svg(LOGO)} height={56} style={{ height: 56 }} />
             {p && (
               <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 24px 10px 10px", borderRadius: 999, background: "rgba(13,18,27,0.6)", border: "2px solid rgba(255,255,255,0.18)", fontSize: 34 }}>
-                <img src={svg(p.logo)} width={56} height={56} style={{ borderRadius: 14 }} />{p.nombre}
+                {p.logo && <img src={svg(p.logo)} width={56} height={56} style={{ borderRadius: 14 }} />}{p.nombre}
               </div>
             )}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 20 : 40 }}>
             <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
             <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex" }}>{f}</div>
-            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: "#25D366", color: "#062b16", fontSize: 38 }}>
+            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 30 : 38 }}>
               <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
             </div>
           </div>
         </div>
       </div>
     ),
-    { width: 1080, height: 1920, fonts: [{ name: "Sora", data: buf(SORA_800), weight: 800, style: "normal" }, { name: "Plex", data: buf(PLEX_500), weight: 500, style: "normal" }] },
+    { width: 1080, height: alto, fonts: [{ name: "Sora", data: buf(SORA_800), weight: 800, style: "normal" }, { name: "Plex", data: buf(PLEX_500), weight: 500, style: "normal" }] },
   );
   return new Uint8Array(await r.arrayBuffer());
 }
