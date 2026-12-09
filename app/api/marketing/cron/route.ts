@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { MAX_INTENTOS, SECRETO, publicar, servidor, type Tarea } from "@/lib/marketing";
 import { avisarVentas } from "@/lib/agente";
+import { revisarConexiones } from "@/lib/marketing-conexion";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -29,7 +30,9 @@ async function correr() {
       <p>Lo que tenga más de 2 días de atraso ya no sale solo. Puedes ${x.motivo === "pausa" ? "quitar la pausa" : "subir el máximo por día"} o tocar «Publicar ahora» en las que quieras.</p>
       <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`).catch(() => {});
   }
-  return NextResponse.json({ publicadas: r.filter((x) => x.ok).length, errores: r.filter((x) => !x.ok).length });
+  // Una vez al día: la conexión con Meta sigue viva (si no, aviso antes de que falle una publicación).
+  const conexiones = await revisarConexiones().catch(() => ({ revisadas: 0, caidas: 0 }));
+  return NextResponse.json({ conexiones, publicadas: r.filter((x) => x.ok).length, errores: r.filter((x) => !x.ok).length });
 }
 export const POST = correr;
 export const GET = correr;
