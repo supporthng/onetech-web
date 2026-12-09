@@ -48,6 +48,11 @@ export async function numerosDeWaba(waba: string) {
   return r.data.map((n) => ({ id: n.id, telefono: n.display_phone_number.replace(/\D/g, ""), nombre: n.verified_name, calidad: n.quality_rating ?? null }));
 }
 
+/** Suscribe la app de Onetech a la cuenta de WhatsApp Business para recibir los avisos (mensajes y estados). */
+export async function suscribirWaba(waba: string) {
+  await wa(`${waba}/subscribed_apps`, {});
+}
+
 const inicioMes = () => {
   const d = new Date(); d.setUTCDate(1); d.setUTCHours(4, 0, 0, 0); // día 1 a la medianoche dominicana
   if (Date.now() < d.getTime()) d.setUTCMonth(d.getUTCMonth() - 1);

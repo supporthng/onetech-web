@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminDe } from "@/lib/marketing";
-import { PRECIO_MARKETING_RD, cupoWhatsApp, enviarCampana, faltaToken, numerosDeWaba, plantillas } from "@/lib/whatsapp-campanas";
+import { PRECIO_MARKETING_RD, cupoWhatsApp, enviarCampana, faltaToken, numerosDeWaba, plantillas, suscribirWaba } from "@/lib/whatsapp-campanas";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
     if (falta) return NextResponse.json({ error: falta }, { status: 400 });
     if (b.accion === "plantillas" && b.waba) return NextResponse.json({ plantillas: await plantillas(b.waba) });
     if (b.accion === "numeros" && b.waba) return NextResponse.json({ numeros: await numerosDeWaba(b.waba) });
+    if (b.accion === "suscribir" && b.waba) { await suscribirWaba(b.waba); return NextResponse.json({ ok: true }); }
     if (b.accion === "enviar" && b.campana) return NextResponse.json(await enviarCampana(sb, b.campana));
     return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
   } catch (e) {

@@ -70,7 +70,10 @@ function Numeros({ negocio, numeros, listo, aviso }: { negocio: string; numeros:
   const [waba, setWaba] = useState(""), [opciones, setOpciones] = useState<{ id: string; telefono: string; nombre: string; calidad: string | null }[] | null>(null);
   const agregar = async (o: { id: string; telefono: string; nombre: string }) => {
     const { error } = await sb().from("mk_wa_numeros").insert({ negocio_id: negocio, nombre: o.nombre, telefono: o.telefono, phone_number_id: o.id, waba_id: waba.trim(), predeterminado: numeros.length === 0 });
-    aviso(error ? error.message : `Número ${bonito(o.telefono)} agregado.`); setOpciones(null); listo();
+    if (error) { aviso(error.message); return; }
+    // Sin esta suscripción Meta no manda los avisos de mensajes ni de entregados y leídos.
+    const sus = await api({ accion: "suscribir", waba: waba.trim() }).then(() => "", (e) => ` Ojo: no se pudo suscribir la app a la cuenta (${(e as Error).message}).`);
+    aviso(`Número ${bonito(o.telefono)} agregado.${sus}`); setOpciones(null); listo();
   };
   const cambiar = async (n: Numero, c: Partial<Numero>) => {
     if (c.predeterminado) await sb().from("mk_wa_numeros").update({ predeterminado: false }).eq("negocio_id", negocio);
