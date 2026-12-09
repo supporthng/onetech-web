@@ -3,12 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/sesion";
 
 type M = { rol: "usuario" | "agente"; texto: string };
+const SUGERENCIAS_VENTAS = ["¿A quién tengo que llamar hoy?", "¿Qué prospectos calientes hay?", "Redacta un WhatsApp de seguimiento para un prospecto de FactPOS", "¿Qué cotizaciones están pendientes?"];
 const SUGERENCIAS = ["¿Qué prospectos entraron esta semana?", "Resúmeme la cotización #502", "Redacta un WhatsApp de seguimiento para un prospecto de FactHome", "¿Qué se publica en redes los próximos días?"];
 const CLAVE = "onetech-valeria-equipo";
 
-/** Burbuja de Valeria para el equipo, dentro del portal. */
-export default function ValeriaEquipo() {
-  const [abierta, setAbierta] = useState(false);
+/** Burbuja de Valeria para el equipo, dentro del portal. Con «completa», ocupa la pantalla (app de Valeria). */
+export default function ValeriaEquipo({ completa = false, ventas = false }: { completa?: boolean; ventas?: boolean }) {
+  const [abierta, setAbierta] = useState(completa);
   const [msgs, setMsgs] = useState<M[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
@@ -34,19 +35,19 @@ export default function ValeriaEquipo() {
   return (
     <>
       {abierta && (
-        <div className="ve-panel" role="dialog" aria-label="Valeria para el equipo">
+        <div className={"ve-panel" + (completa ? " ve-completa" : "")} role={completa ? "region" : "dialog"} aria-label="Valeria para el equipo">
           <div className="ve-cabeza">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/api/valeria/avatar" alt="" width={36} height={36} />
             <span style={{ flex: 1 }}><b>Valeria</b><small>Asistente del equipo · lee los datos del portal</small></span>
             {msgs.length > 0 && <button type="button" className="ve-mini" onClick={() => setMsgs([])}>Nueva</button>}
-            <button type="button" className="ve-mini" onClick={() => setAbierta(false)} aria-label="Cerrar">×</button>
+            {!completa && <button type="button" className="ve-mini" onClick={() => setAbierta(false)} aria-label="Cerrar">×</button>}
           </div>
           <div className="ve-cuerpo">
             {msgs.length === 0 && (
               <div className="ve-sugerencias">
                 <p>Pregúntame por prospectos, cotizaciones, pedidos, precios o pídeme redactar un mensaje.</p>
-                {SUGERENCIAS.map((s) => <button key={s} type="button" onClick={() => enviar(s)}>{s}</button>)}
+                {(ventas ? SUGERENCIAS_VENTAS : SUGERENCIAS).map((s) => <button key={s} type="button" onClick={() => enviar(s)}>{s}</button>)}
               </div>
             )}
             {msgs.map((m, i) => <div key={i} className={`ve-msg ${m.rol}`}>{m.texto}</div>)}

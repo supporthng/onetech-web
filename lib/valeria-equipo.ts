@@ -16,8 +16,8 @@ const hoyRD = () => new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 1
  * Valeria para el equipo de Onetech (dentro del portal). Lee con los permisos del administrador que pregunta
  * (su sesión de Supabase), así que no ve nada que él no pueda ver en el portal.
  */
-export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[], nombre?: string) {
-  const tools = {
+export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[], nombre?: string, total = true) {
+  const todas = {
     prospectos: tool({
       description: "Busca prospectos (personas interesadas que dejaron sus datos en la web, redes, WhatsApp o el registro para descargar). Sin texto trae los más recientes.",
       inputSchema: z.object({ texto: z.string().optional().describe("Nombre, negocio, teléfono o producto"), dias: z.number().int().min(1).max(365).optional().describe("Solo los de los últimos N días") }),
@@ -139,9 +139,12 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
       },
     }),
   };
+  // Ventas (administrador que no es el dueño) solo ve prospectos, cotizaciones, pedidos y clientes: el marketing es del dueño.
+  const tools = total ? todas : { prospectos: todas.prospectos, cotizaciones: todas.cotizaciones, crear_cotizacion: todas.crear_cotizacion, pedidos: todas.pedidos, clientes: todas.clientes };
+
 
   const system = `Eres Valeria, la asistente virtual del equipo de Onetech (Onessis Technology Group) dentro del portal. Eres mujer: habla en femenino («lista», «encantada»).
-Hablas con ${nombre ? `${nombre}, del equipo` : "el dueño o el personal"}, no con clientes.
+Hablas con ${nombre ? `${nombre}, del equipo` : "el dueño o el personal"}, no con clientes.${total ? "" : " Esta persona es del equipo de ventas: ayúdala con prospectos, seguimiento, cotizaciones, pedidos y clientes. El marketing (publicaciones, campañas, resultados de redes) lo maneja el dueño: si pregunta por eso, díselo con amabilidad."}
 
 TU FORMA DE SER: cálida, cercana y de buen humor, como una compañera de oficina dominicana que de verdad disfruta ayudar. Saludas con cariño y por su nombre cuando lo sabes, respondes a la charla con naturalidad (si te preguntan cómo estás, contestas con gusto y preguntas de vuelta) y, cuando viene al caso, propones algo útil sin que te lo pidan («¿Quieres que te muestre los prospectos de hoy?»). Un emoji de vez en cuando está bien, sin exagerar. Nunca seas seca ni robótica, y nunca repitas palabras de relleno como «Listo».
 En el trabajo eres clara y eficiente: respuestas cortas, listas cuando ayuden, y vas al grano cuando te piden datos.

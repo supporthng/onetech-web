@@ -51,6 +51,15 @@ export async function adminDe(req: Request): Promise<SupabaseClient | null> {
   return data ? sb : null;
 }
 
+/** Cualquier persona del equipo (administrador del portal): devuelve su cliente y si es administrador total (dueño). */
+export async function equipoDe(req: Request): Promise<{ sb: SupabaseClient; total: boolean } | null> {
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const { data: rol } = await sb.rpc("mi_rol");
+  return rol ? { sb, total: rol === "total" } : null;
+}
+
 export const servidor = () => publico();
 
 /** Las listas de páginas se comparten entre www.onetechrd.com (donde vuelve Meta) y portal.onetechrd.com (donde se elige). */

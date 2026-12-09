@@ -18,6 +18,11 @@ import { Suspense } from "react";
 import { Panel as Marketing } from "@/components/marketing/Marketing";
 
 export default function Admin() {
+  return <PuertaPortal adentro={(correo, id) => <Panel correo={correo} miId={id} />} />;
+}
+
+/** La entrada del portal (inicio de sesión, cambio de clave y permiso de administrador). La usa también la app de Valeria. */
+export function PuertaPortal({ adentro }: { adentro: (correo: string, id: string) => React.ReactNode }) {
   const sesion = useSesion();
   const [esAdmin, setEsAdmin] = useState<boolean | null>(null);
   const [cambiar, setCambiar] = useState<boolean | null>(null);
@@ -40,7 +45,7 @@ export default function Admin() {
   if (!esAdmin) return <Acceso><h2>Sin acceso</h2><p className="suave" style={{ margin: 0 }}>La cuenta {sesion.user.email} no es administradora del portal. Pídele acceso a quien te invitó.</p><button className="btn btn-borde" onClick={() => sb().auth.signOut()}>Entrar con otra cuenta</button></Acceso>;
   if (recuperar) return <CambiarClave recuperar listo={() => { setRecuperar(false); setCambiar(false); history.replaceState(null, "", window.location.pathname + window.location.search); }} />;
   if (cambiar) return <CambiarClave listo={() => setCambiar(false)} />;
-  return <Panel correo={sesion.user.email ?? ""} miId={sesion.user.id} />;
+  return <>{adentro(sesion.user.email ?? "", sesion.user.id)}</>;
 }
 
 /** Pantalla de acceso del portal: la marca a la izquierda y el formulario a la derecha (arriba en el celular). */

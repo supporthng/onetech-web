@@ -741,3 +741,48 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
   .portal table { display: block; max-width: 100%; overflow-x: auto; }
   .portal fieldset { min-width: 0; max-width: 100%; }
 }
+
+/* ---------------- App de Valeria (portal.onetechrd.com/valeria): para el celular, instalable ---------------- */
+.va { min-height: 100dvh; display: flex; flex-direction: column; background: #0B1430; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+.va-barra { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: rgba(11, 20, 48, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borde); }
+.va-barra img { border-radius: 50%; }
+.va-barra small { display: block; color: var(--texto-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-cuerpo { flex: 1; width: 100%; max-width: 720px; margin: 0 auto; }
+.va-seccion { display: flex; flex-direction: column; gap: 14px; padding: 16px 14px 24px; }
+.va-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--tarjeta); border: 1px solid var(--borde); color: var(--texto); font: inherit; text-align: left; }
+.va-tarjeta h2 { margin: 0; font-family: var(--sora); font-size: 16px; }
+.va-alerta { border-color: #F59E0B; background: #2a2210; }
+button.va-tarjeta { cursor: pointer; }
+.va-hoy { flex-direction: row; align-items: center; gap: 14px; }
+.va-hoy small { display: block; color: var(--texto-3); font-size: 13px; }
+.va-grande { font-family: var(--sora); font-size: 34px; font-weight: 800; color: var(--azul-claro); min-width: 46px; text-align: center; }
+.va-flecha { margin-left: auto; font-size: 26px; color: var(--texto-3); }
+.va-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.va-kpi { padding: 10px 8px; border-radius: 12px; background: #0b0f17; border: 1px solid var(--borde); }
+.va-kpi b { display: block; font-family: var(--sora); font-size: 20px; }
+.va-kpi small { color: var(--texto-3); font-size: 12px; line-height: 1.25; display: block; }
+.va-linea { display: flex; gap: 12px; align-items: center; padding-top: 8px; border-top: 1px solid var(--linea); }
+.va-linea small { display: block; }
+.va-hora { min-width: 74px; font-size: 12px; color: var(--texto-3); line-height: 1.3; }
+.va-hora b { color: var(--texto); font-size: 14px; }
+.va-corta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.va-dia { margin: 6px 0 0; font-family: var(--sora); font-size: 15px; color: var(--azul-claro); }
+.va-pub small { line-height: 1.4; }
+.va-mini-img { width: 64px; height: 80px; flex-shrink: 0; object-fit: cover; border-radius: 10px; background: #0b0f17; border: 1px solid var(--borde); cursor: pointer; }
+.va-mini-video { display: grid; place-items: center; font-size: 24px; color: #fff; }
+.va-texto { margin: 0; white-space: pre-wrap; font-size: 14px; color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.va-texto.abierta { display: block; }
+.va-pub textarea { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 15px; }
+.va-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.va-acciones .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.va-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; background: rgba(11, 20, 48, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--borde); padding-bottom: env(safe-area-inset-bottom); }
+.va-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; padding: 8px 4px; border: 0; background: transparent; color: var(--texto-3); font: inherit; font-size: 12px; cursor: pointer; }
+.va-nav button span { font-size: 20px; line-height: 1; }
+.va-nav button[aria-current="page"] { color: var(--azul-claro); font-weight: 700; }
+/* El chat ocupa la pantalla entre la barra y las pestañas. */
+.va-chat .va-cuerpo { display: flex; }
+.ve-panel.ve-completa { position: static; width: 100%; height: calc(100dvh - 60px - 72px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.va .seg { display: flex; }
+.va .seg button { flex: 1; }
+.va .fila-admin { padding: 12px; }
+.va-tarjeta .btn { white-space: nowrap; flex-shrink: 0; }
