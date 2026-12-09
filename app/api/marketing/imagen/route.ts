@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
-import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto } from "@/lib/imagen-marca";
+import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto, ESTILOS } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     if (errorGuardar) throw errorGuardar;
     return NextResponse.json({ imagen: url });
   };
-  const variante = ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) < 12 ? ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) : Math.floor(Math.random() * 4);
+  const variante = ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) < 12 ? ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) : Math.floor(Math.random() * ESTILOS);
   const historia = p.formato === "historia";
   const contexto = `${p.tema} ${p.texto} ${descripcion}`;
   const marcas = [
