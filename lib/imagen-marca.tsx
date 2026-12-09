@@ -9,7 +9,7 @@ const PRODUCTOS = [
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
 const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
-  FactPOS: { frase: "Agiliza tu negocio con FactPOS", puntos: ["Ventas y cobros", "Control de inventario", "Facturación electrónica e-CF"] },
+  FactPOS: { frase: "Agiliza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
   FactHome: { frase: "Gestiona tu negocio con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
   FumiPOS: { frase: "Organiza tus servicios con FumiPOS", puntos: ["Órdenes de servicio", "Gestión de técnicos", "Planificación de rutas"] },
   Prezcio: { frase: "Facilita la consulta con Prezcio", puntos: ["Consulta de precios", "Lectura de códigos de barras", "Gestión por sucursales"] },
@@ -85,6 +85,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const f = /^(caja que cobra a mano)$/i.test(frase.trim()) ? "¿Todavía cobras a mano?" : titularVisual(frase).replace(/[.。]+$/, "");
   const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
+  const centrado = enfoque === "aspiracional" || enfoque === "educativo";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const r = new ImageResponse(
     (
@@ -97,21 +98,21 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={svg(LOGO)} height={56} style={{ height: 56 }} />
             {p && (
-              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 24px 10px 10px", borderRadius: 999, background: "rgba(13,18,27,0.6)", border: "2px solid rgba(255,255,255,0.18)", fontSize: 34 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "10px 24px 10px 10px", borderRadius: 999, background: "rgba(13,18,27,0.6)", border: "2px solid rgba(255,255,255,0.18)", fontSize: 42, fontFamily: "Sora" }}>
                 {p.logo && <img src={svg(p.logo)} width={56} height={56} style={{ borderRadius: 14 }} />}{p.nombre}
               </div>
             )}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 12 : 20 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 12 : 20, alignItems: centrado ? "center" : "flex-start" }}>
             <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
-            <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex" }}>{f}</div>
+            <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex", textAlign: centrado ? "center" : "left" }}>{f}</div>
             {oferta && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ fontSize: cuadrada ? 32 : 42, color: acento, fontFamily: "Sora", display: "flex" }}>{oferta.frase}</div>
               {oferta.puntos.map(punto => <div key={punto} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: cuadrada ? 26 : 34 }}><span style={{ width: 12, height: 12, borderRadius: 6, background: acento }} />{punto}</div>)}
             </div>}
             <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>{cta}</div>
-            <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
-              <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
+            <div style={{ display: "flex", alignSelf: centrado ? "center" : "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
+              <img width={36} height={36} src={svg(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#075e54" d="M16 2a14 14 0 0 0-12 21L2 30l7-2a14 14 0 1 0 7-26Z"/><path fill="white" d="M11 8c-2 0-3 2-3 4 0 5 6 11 11 12 2 0 5-2 5-4l-5-3-2 2c-3-1-5-3-6-6l2-2-2-3Z"/></svg>`).toString("base64"))} />809-723-0340 · onetechrd.com
             </div>
           </div>
         </div>
