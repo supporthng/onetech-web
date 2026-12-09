@@ -44,8 +44,8 @@ export function zonaFoto(variante: number, cuadrada: boolean) {
     { estilo: "tarjeta", x: 55, y: 560, w: 970, h: 728, radio: 40, proporcion: "4:3" },
     { estilo: "abajo", x: 0, y: 900, w: 1080, h: 1020, radio: 0, proporcion: "1:1" },
     { estilo: "marco", x: 55, y: 560, w: 970, h: 728, radio: 40, proporcion: "4:3" },
-    { estilo: "degradado", x: 0, y: 0, w: 1080, h: 1120, radio: 0, proporcion: "1:1" },
-    { estilo: "degradado-claro", x: 0, y: 0, w: 1080, h: 1120, radio: 0, proporcion: "1:1" },
+    { estilo: "degradado", x: 0, y: 0, w: 1080, h: 1040, radio: 0, proporcion: "1:1" },
+    { estilo: "degradado-claro", x: 0, y: 0, w: 1080, h: 1040, radio: 0, proporcion: "1:1" },
   ];
   return z[d];
 }
@@ -132,17 +132,20 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
     // La foto tiene su propio espacio: ningún panel ni texto pasa por encima de las personas.
     const z = zonaFoto(variante, cuadrada);
     const marca = p?.nombre ?? "Onetech";
+    const nombreP = p?.nombre ?? "Onetech";
+    const colorBoton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FumiPOS: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string,string>)[nombreP] ?? acento;
+    const colorFuerte = ({ FactPOS: "#0E7490", FactHome: "#B44D27", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string,string>)[nombreP] ?? "#1D4ED8";
     if (z.estilo === "degradado" || z.estilo === "degradado-claro") {
       const luz = z.estilo === "degradado-claro";
       const nombre = p?.nombre ?? "Onetech";
-      const fuerte = luz ? ({ FactPOS: "#0E7490", FactHome: "#B44D27", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string,string>)[nombre] ?? "#1D4ED8" : acento;
-      const boton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FumiPOS: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string,string>)[nombre] ?? acento;
+      const fuerte = luz ? colorFuerte : acento;
+      const boton = colorBoton;
       const fondo3 = luz ? "#F4F8FC" : fondoMarca;
       const tinta3 = luz ? "#142337" : "#FFFFFF";
       const rgb = (h: string) => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16)).join(",");
       const palabras = f.split(" ");
       const corte = Math.max(1, Math.ceil(palabras.length * 0.55));
-      const tamT = cuadrada ? (f.length > 30 ? 50 : 58) : (f.length > 30 ? 66 : 76);
+      const tamT = cuadrada ? (f.length > 30 ? 50 : 58) : (f.length > 30 ? 78 : 88);
       const items = beneficios.slice(0, cuadrada ? 3 : 2);
       const check = (c: string) => svg(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="none" stroke="${c}" stroke-width="2"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`).toString("base64"));
       const wa = svg(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#25D366" d="M16 2a14 14 0 0 0-12 21L2 30l7-2a14 14 0 1 0 7-26Z"/><path fill="white" d="M11 8c-2 0-3 2-3 4 0 5 6 11 11 12 2 0 5-2 5-4l-5-3-2 2c-3-1-5-3-6-6l2-2-2-3Z"/></svg>`).toString("base64"));
@@ -150,22 +153,26 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
       const velo = cuadrada
         ? `linear-gradient(90deg, rgba(${rgb(fondo3)},1) 0%, rgba(${rgb(fondo3)},0.85) 14%, rgba(${rgb(fondo3)},0) 42%)`
         : `linear-gradient(180deg, rgba(${rgb(fondo3)},0) 62%, rgba(${rgb(fondo3)},0.9) 90%, rgba(${rgb(fondo3)},1) 100%)`;
-      const columna = cuadrada ? { left: 56, top: 52, bottom: 48, width: 520 } : { left: 60, top: z.h - 150, bottom: 230, width: 960 };
+      const columna = cuadrada ? { left: 56, top: 52, bottom: 48, width: 520 } : { left: 60, top: z.h - 190, bottom: 240, width: 960 };
       const r3 = new ImageResponse(
         <div style={{width:1080,height:alto,display:"flex",position:"relative",background:fondo3,color:tinta3,fontFamily:"Plex",overflow:"hidden"}}>
           <img src={foto} width={z.w} height={z.h} style={{position:"absolute",left:z.x,top:z.y,width:z.w,height:z.h,objectFit:"cover",objectPosition:"center 35%"}}/>
           <div style={{position:"absolute",display:"flex",left:z.x,top:z.y,width:z.w,height:z.h,backgroundImage:velo}}/>
+          {/* Brillo de color detrás del texto: da profundidad al fondo liso. */}
+          <div style={{position:"absolute",display:"flex",left:0,top:0,width:1080,height:alto,backgroundImage:cuadrada
+            ? `radial-gradient(circle at 18% 78%, rgba(${rgb(fuerte)},${luz?0.14:0.30}) 0%, rgba(${rgb(fuerte)},0) 45%), radial-gradient(circle at 8% 8%, rgba(${rgb(boton)},${luz?0.10:0.16}) 0%, rgba(${rgb(boton)},0) 30%)`
+            : `radial-gradient(circle at 20% 82%, rgba(${rgb(fuerte)},${luz?0.14:0.30}) 0%, rgba(${rgb(fuerte)},0) 42%)`}}/>
           {/* Curvas de color en la esquina inferior derecha. */}
           <div style={{position:"absolute",display:"flex",right:-260,bottom:-330,width:620,height:460,borderRadius:310,background:boton,transform:"rotate(-28deg)"}}/>
           <div style={{position:"absolute",display:"flex",right:-300,bottom:-380,width:620,height:460,borderRadius:310,background:fuerte,transform:"rotate(-28deg)"}}/>
           {cuadrada && <div style={{position:"absolute",display:"flex",left:luz?46:56,top:luz?38:46,background:luz?"#0E1B26":"transparent",padding:luz?"8px 12px":0,borderRadius:12}}><img src={svg(LOGO)} height={50} style={{height:50,maxWidth:260,objectFit:"contain"}}/></div>}
-          <div style={{position:"absolute",display:"flex",flexDirection:"column",justifyContent:cuadrada?"flex-end":"flex-start",gap:cuadrada?16:18,...columna,...(cuadrada?{top:130}:{})}}>
+          <div style={{position:"absolute",display:"flex",flexDirection:"column",justifyContent:cuadrada?"center":"flex-start",gap:cuadrada?16:22,...columna,...(cuadrada?{top:110}:{})}}>
             {!cuadrada && <div style={{display:"flex",alignSelf:"flex-start",background:luz?"#0E1B26":"transparent",padding:luz?"8px 12px":0,borderRadius:12}}><img src={svg(LOGO)} height={52} style={{height:52,maxWidth:280,objectFit:"contain"}}/></div>}
-            <div style={{display:"flex",alignItems:"center",gap:16,fontFamily:"Sora",fontSize:cuadrada?56:70}}>{p?.logo ? <img src={svg(p.logo)} width={cuadrada?70:84} height={cuadrada?70:84} style={{borderRadius:16}}/> : null}<span style={{display:"flex"}}>{nombre}</span></div>
+            <div style={{display:"flex",alignItems:"center",gap:16,fontFamily:"Sora",fontSize:cuadrada?52:76}}>{p?.logo ? <img src={svg(p.logo)} width={cuadrada?64:90} height={cuadrada?64:90} style={{borderRadius:16}}/> : null}<span style={{display:"flex"}}>{nombre}</span></div>
             <div style={{display:"flex",flexWrap:"wrap",columnGap:tamT*0.26,fontFamily:"Sora",fontSize:tamT,lineHeight:1.08}}>{palabras.map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap",color:i<corte?tinta3:fuerte}}>{w}</span>)}</div>
-            <div style={{display:"flex",flexDirection:"column",gap:cuadrada?10:14}}>{items.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:14,fontSize:cuadrada?26:32}}><img src={check(fuerte)} width={cuadrada?30:36} height={cuadrada?30:36}/>{v}</div>)}</div>
-            <div style={{display:"flex",alignSelf:"flex-start",background:boton,color:"#0E1B26",borderRadius:999,padding:cuadrada?"16px 34px":"20px 40px",fontFamily:"Sora",fontSize:cuadrada?30:36,marginTop:6}}>{cta}</div>
-            <div style={{display:"flex",alignItems:"center",gap:12,fontSize:cuadrada?24:28,color:luz?"#3A4A5E":"#DCE3EF"}}><img src={wa} width={cuadrada?32:38} height={cuadrada?32:38}/>809-723-0340  |  onetechrd.com</div>
+            <div style={{display:"flex",flexDirection:"column",gap:cuadrada?10:14}}>{items.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:14,fontSize:cuadrada?26:38}}><img src={check(fuerte)} width={cuadrada?30:42} height={cuadrada?30:42}/>{v}</div>)}</div>
+            <div style={{display:"flex",alignSelf:"flex-start",background:boton,color:"#0E1B26",borderRadius:999,padding:cuadrada?"16px 34px":"22px 46px",fontFamily:"Sora",fontSize:cuadrada?30:40,marginTop:6}}>{cta}</div>
+            <div style={{display:"flex",alignItems:"center",gap:12,fontSize:cuadrada?24:32,color:luz?"#3A4A5E":"#DCE3EF"}}><img src={wa} width={cuadrada?32:42} height={cuadrada?32:42}/>809-723-0340  |  onetechrd.com</div>
           </div>
         </div>,{width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]});
       return new Uint8Array(await r3.arrayBuffer());
@@ -177,7 +184,8 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
     const tinta2 = claro2 ? "#142337" : "#FFFFFF";
     const titulo2 = claro2 ? "#142337" : acento;
     const Producto = () => <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:t.producto}}>{p?.logo ? <img src={svg(p.logo)} width={t.producto+8} height={t.producto+8} style={{borderRadius:14}}/> : null}<span style={{display:"flex"}}>{marca}</span></div>;
-    const Titulo = () => <div style={{display:"flex",flexWrap:"wrap",columnGap:t.titulo*0.26,fontFamily:"Sora",fontSize:t.titulo,lineHeight:1.06,color:titulo2}}>{f.split(" ").map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap"}}>{w}</span>)}</div>;
+    const corteT = Math.max(1, Math.ceil(f.split(" ").length * 0.5));
+    const Titulo = () => <div style={{display:"flex",flexWrap:"wrap",columnGap:t.titulo*0.26,fontFamily:"Sora",fontSize:t.titulo,lineHeight:1.06}}>{f.split(" ").map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap",color:i<corteT?tinta2:(claro2?colorFuerte:titulo2)}}>{w}</span>)}</div>;
     const Puntos = () => <div style={{display:"flex",flexDirection:"column",gap:8}}>{lista.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:t.punto}}><span style={{display:"flex",width:16,height:16,borderRadius:8,background:acento}}/>{v}</div>)}</div>;
     const Cierre = () => <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:20}}>
       <div style={{display:"flex",background:acento,color:"#0E1B26",borderRadius:14,padding:cuadrada?"12px 20px":"14px 24px",fontFamily:"Sora",fontSize:t.cta}}>{cta}</div>
@@ -190,8 +198,12 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
       <img src={foto} width={z.w} height={z.h} style={{width:z.w,height:z.h,objectFit:"cover",objectPosition:"center 40%"}}/>
     </div>;
     // Borde diagonal: una franja que entra como máximo ~65 px en el borde de la foto, nunca sobre el centro.
-    const Corte = ({arriba}:{arriba:boolean}) => <div style={{position:"absolute",display:"flex",left:-60,width:1200,height:120,background:fondo2,
-      top:arriba ? z.y+z.h-40 : z.y-80, transform:"rotate(-2.4deg)", ...(arriba?{borderTop:`12px solid ${acento}`}:{borderBottom:`12px solid ${acento}`})}}/>;
+    const Corte = ({arriba}:{arriba:boolean}) => <>
+      <div style={{position:"absolute",display:"flex",left:-60,width:1200,height:120,background:fondo2,top:arriba ? z.y+z.h-40 : z.y-80, transform:"rotate(-2.4deg)"}}/>
+      {/* Dos franjas de color en el corte: la de marca y la del botón, más gruesas que una línea. */}
+      <div style={{position:"absolute",display:"flex",left:-60,width:1200,height:22,background:acento,top:arriba ? z.y+z.h-48 : z.y+26, transform:"rotate(-2.4deg)"}}/>
+      <div style={{position:"absolute",display:"flex",left:-60,width:1200,height:10,background:colorBoton,top:arriba ? z.y+z.h-66 : z.y+56, transform:"rotate(-2.4deg)"}}/>
+    </>;
     const pie = cuadrada ? 44 : 250;   // historias: los botones de Instagram tapan la parte de abajo
     const cabeza = cuadrada ? 44 : 220;
     let cuerpo: React.ReactNode;
