@@ -1,0 +1,61 @@
+name: Capturas de demostración
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        producto: [factpos, facthome]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: demo
+          POSTGRES_PASSWORD: demo
+          POSTGRES_DB: demo
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: supporthng/${{ matrix.producto }}
+          token: ${{ secrets.DEMO_REPOS_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compilar y cargar datos ficticios
+        env:
+          DATABASE_URL: postgres://demo:demo@127.0.0.1:5432/demo
+          MODO: sucursal
+          PUERTO: 3000
+          HOST: 127.0.0.1
+          PIN_SECRETO: solo-demostracion-aislada
+        run: |
+          npm ci
+          npm run preparar
+          npm start > /tmp/demo.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/terminal/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/demo.log
+          exit 1
+      - name: Capturar interfaces originales
+        run: |
+          mkdir -p capturas
+          npx --yes playwright@1.56.1 install --with-deps chromium
+          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-timeout=3000 http://127.0.0.1:3000/terminal/ capturas/terminal.png
+          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-timeout=3000 http://127.0.0.1:3000/admin/ capturas/admin.png
+          git rev-parse HEAD > capturas/revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ matrix.producto }}
+          path: capturas/
+          retention-days: 7
