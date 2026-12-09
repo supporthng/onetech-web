@@ -2,8 +2,7 @@ import { ImageResponse } from "next/og";
 import { SORA_800, PLEX_500, LOGO, FACTPOS, FUMIPOS, PREZCIO } from "@/lib/marca-og";
 
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
-const FACTHOME = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFjdEhvbWU8L3RpdGxlPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSIjMjMxQjE2Ii8+PHBhdGggZD0iTTE1NiA0MDIgVjIwMiBMMjU2IDExOCBMMzU2IDIwMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjdGMEU2IiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTU2IDI5MiBIMjcyIiBmaWxsPSJub25lIiBzdHJva2U9IiNFOUEyM0IiIHN0cm9rZS13aWR0aD0iNDYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=";
-const FACTHOME_CLARO = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFjdEhvbWU8L3RpdGxlPjxwYXRoIGQ9Ik0xNTYgNDAyIFYyMDIgTDI1NiAxMTggTDM1NiAyMDIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzIzMUIxNiIgc3Ryb2tlLXdpZHRoPSI0NiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTE1NiAyOTIgSDI3MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjQjQ0RDI3IiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K";
+const FACTHOME = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFjdEhvbWU8L3RpdGxlPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSIjMEYyNzQ0Ii8+PHBhdGggZD0iTTE1NiA0MDIgVjIwMiBMMjU2IDExOCBMMzU2IDIwMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjdGMEU2IiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTU2IDI5MiBIMjcyIiBmaWxsPSJub25lIiBzdHJva2U9IiNFOUEyM0IiIHN0cm9rZS13aWR0aD0iNDYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=";
 const PRODUCTOS = [
   { re: /facthome/i, nombre: "FactHome", logo: FACTHOME, color: "#E9A23B" },
   { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#2DD4BF" },
@@ -102,7 +101,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
       <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:claro?papel:fondoMarca,color:tinta,fontFamily:"Plex" }}>
         <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"90px 70px 30px",backgroundImage:`linear-gradient(145deg, ${claro?papel:fondoMarca}, ${acento}22)`}}>
           <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?48:62}}>
-            {p.logo && <img src={svg(claro && p.nombre === "FactHome" ? FACTHOME_CLARO : p.logo)} width={76} height={76}/>}{p.nombre}
+            {p.logo && <img src={svg(p.logo)} width={76} height={76}/>}{p.nombre}
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:18}}>
             <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?44:60,lineHeight:1.08,color:destaque}}>{f}</div>
