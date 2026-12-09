@@ -1,3 +1,4 @@
+import { ORIGENES } from "@/lib/prospectos";
 import { randomUUID } from "crypto";
 import { SECRETO, servidor } from "@/lib/marketing";
 import { planear, type Perfil } from "@/lib/marketing-plan";
@@ -35,6 +36,24 @@ function promocionar(res: Resultado[]) {
 }
 
 /** Reporte corto de las últimas 4 semanas para el correo. */
+type ResumenProspectos = { total: number; semana: number; calientes: number; demos: number; clientes: number; por_origen: Record<string, number>;
+  por_producto: Record<string, number>; por_campana: Record<string, number>; por_publicacion: { tema: string; prospectos: number }[]; motivos_perdida: string[] };
+
+/** Lo que aprende de la captación: qué canales, campañas y publicaciones trajeron prospectos (no solo «me gusta»). */
+function aprendidoProspectos(p: ResumenProspectos | null) {
+  if (!p || !p.total) return "";
+  const lista = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${ORIGENES[k] ?? k} ${n}`).join(", ");
+  return `PROSPECTOS DE LAS ÚLTIMAS 4 SEMANAS (lo que más importa: personas que pidieron información): ${p.total} en total, ${p.calientes} calientes, ${p.demos} llegaron a demostración, ${p.clientes} clientes.
+Por canal: ${lista(p.por_origen)}. Por producto: ${lista(p.por_producto)}.${Object.keys(p.por_campana).length ? ` Campañas «Comenta»: ${lista(p.por_campana)}.` : ""}${p.por_publicacion.length ? `\nPublicaciones que trajeron prospectos: ${p.por_publicacion.map((x) => `«${x.tema}» (${x.prospectos})`).join("; ")}. Haz más de ese estilo.` : ""}${p.motivos_perdida.length ? `\nPor qué se perdieron algunos: ${p.motivos_perdida.join("; ")}. Responde a esas dudas en el contenido.` : ""}`;
+}
+
+function reporteProspectos(p: ResumenProspectos | null) {
+  if (!p || !p.total) return "";
+  const canales = Object.entries(p.por_origen).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${ORIGENES[k] ?? k} ${n}`).join(" · ");
+  return `<h3 style="margin:0 0 6px">🎯 Clientes potenciales</h3><p style="margin:0 0 4px"><b>${p.semana}</b> esta semana · <b>${p.total}</b> en 4 semanas · 🔥 ${p.calientes} calientes · 📅 ${p.demos} demos · ✅ ${p.clientes} clientes</p>
+  <p style="margin:0 0 16px">Por dónde llegaron: ${canales}${p.por_publicacion[0] ? `<br>La publicación que más trajo: <b>«${escH(p.por_publicacion[0].tema)}»</b> (${p.por_publicacion[0].prospectos})` : ""}</p><hr>`;
+}
+
 function reporte(res: Resultado[]) {
   if (!res.length) return "";
   const t = res.reduce((a, r) => ({ alcance: a.alcance + (r.m.alcance ?? 0), inter: a.inter + (r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) + (r.m.guardados ?? 0) + (r.m.compartidos ?? 0), clics: a.clics + r.clics }), { alcance: 0, inter: 0, clics: 0 });
@@ -63,11 +82,13 @@ export async function correrAgente(forzar?: string) {
       const ganchos = [...porGancho].filter(([, v]) => v.length >= 2).map(([g, v]) => ({ g, p: v.reduce((a, b) => a + b, 0) / v.length, n: v.length }))
         .sort((a, b) => b.p - a.p).map((x) => `${x.g} (${Math.round(x.p)} pts, ${x.n} publicaciones)`).join(", ");
       // Una noticia de actualidad y un testimonio real aprobado, si los hay.
+      const resumenP = await sb.rpc("mk_prospectos_resumen", { p_secreto: SECRETO() }).then(({ data }) => (data as ResumenProspectos | null) ?? null, () => null);
+      const deProspectos = aprendidoProspectos(resumenP);
       const [noticias, testimonio] = await Promise.all([
         noticiaDeLaSemana(),
         sb.rpc("mk_testimonio_siguiente", { p_secreto: SECRETO() }).then(({ data }) => (data as Testimonio | null) ?? null, () => null),
       ]);
-      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido, reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res), ganchos, noticias, testimonio });
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido: [aprendido, deProspectos].filter(Boolean).join("\n"), reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res), ganchos, noticias, testimonio });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
       const todas = [...filas, ...fiestas].map((f) => {
@@ -86,7 +107,7 @@ export async function correrAgente(forzar?: string) {
       const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
       await avisarVentas(
         p.piloto_auto ? `Valeria: tu semana en redes · ${todas.length} publicaciones programadas` : `Valeria: tu semana en redes · ${todas.length} publicaciones esperan tu aprobación`,
-        `${reporte(res)}<p>Hola 👋 Soy Valeria. Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
+        `${reporteProspectos(resumenP)}${reporte(res)}<p>Hola 👋 Soy Valeria. Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
         <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
         ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);

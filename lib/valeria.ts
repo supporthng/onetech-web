@@ -1,9 +1,10 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
-import { SECRETO, modeloTexto, servidor } from "@/lib/marketing";
+import { SECRETO, conRespaldo, servidor } from "@/lib/marketing";
 import { avisarVentas, conocimiento, equiposTienda } from "@/lib/agente";
 import { CONTACTO } from "@/lib/datos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
+import { proximoContacto, TEMPERATURAS, ORIGENES } from "@/lib/prospectos";
 
 export type Mensaje = { rol: "usuario" | "agente"; texto: string };
 export type Accion = { tipo: "whatsapp" | "enlace"; texto: string; url: string };
@@ -13,6 +14,8 @@ export type Conversar = {
   modo?: string; sistema?: string; contexto?: { empresa?: string; usuario?: string; seccion?: string; menu?: string[]; tipoNegocio?: string; version?: string };
   /** Redes sociales: por dónde escribió, su nombre y qué publicación o comentario lo trajo. */
   canal?: "messenger" | "instagram" | "comentario-facebook" | "comentario-instagram" | "whatsapp"; nombre?: string; origen?: string;
+  /** Para la captación: id de la persona en esa red (en WhatsApp, su número), la publicación que comentó y la campaña que lo trajo. */
+  usuario?: string; publicacion?: string; campana?: string;
   /** Hacia dónde llevar la conversación (campañas y redes). */
   meta?: "whatsapp" | "demo" | "propuesta" | null;
 };
@@ -46,7 +49,12 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
   const guardar = async (datos: Record<string, unknown>) => {
     const conversacion = mensajes.slice(-12);
     const extra = soporte ? { tipo: "soporte", sistema, negocio: corto(ctx.empresa) || undefined } : {};
-    const { data, error } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { ...extra, ...datos, pagina, conversacion } });
+    // De dónde llegó: la red, quién es en esa red y qué publicación o campaña lo trajo (en WhatsApp, su número ya es su contacto).
+    const origen = soporte ? {} : {
+      origen: o.canal ?? "web", canal_usuario: o.usuario || undefined, publicacion_red: o.publicacion || undefined, campana: o.campana || undefined,
+      ...(o.canal === "whatsapp" && o.usuario ? { telefono: telefono(o.usuario) } : {}),
+    };
+    const { data, error } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: prospecto, p_datos: { ...extra, ...origen, ...datos, pagina, conversacion } });
     if (error) throw new Error(error.message);
     const nuevo = !prospecto;
     prospecto = data as string;
@@ -63,13 +71,38 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
         negocio: z.string().optional().describe("Nombre o tipo de negocio"),
         producto: z.string().optional().describe("FactPOS, FumiPOS, Prezcio, equipos u otro"),
         interes: z.string().optional().describe("Qué necesita, en una frase"),
+        temperatura: z.enum(["caliente", "tibio", "frio"]).optional().describe("Como en calificar_prospecto, si ya lo sabes"),
       }),
       execute: async (d) => {
-        if (!d.telefono && !d.correo) return { ok: false, falta: "Pide su WhatsApp o su correo." };
-        const nuevo = await guardar({ ...d, telefono: d.telefono ? telefono(d.telefono) : undefined });
+        if (!d.telefono && !d.correo && o.canal !== "whatsapp") return { ok: false, falta: "Pide su WhatsApp o su correo." };
+        const nuevo = await guardar({ ...d, telefono: d.telefono ? telefono(d.telefono) : undefined, proximo_contacto: proximoContacto(d.temperatura ?? "tibio").toISOString() });
         if (nuevo) await avisarVentas(`🤖 Prospecto nuevo de ${NOMBRE_AGENTE}: ${d.nombre}${d.producto ? ` · ${d.producto}` : ""}`,
           `<p><b>${esc(d.nombre)}</b>${d.negocio ? ` · ${esc(d.negocio)}` : ""}</p><p>${[d.telefono, d.correo].filter(Boolean).map((x) => esc(String(x))).join(" · ")}</p><p>${esc(d.interes ?? "")}</p><p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`);
         return { ok: true };
+      },
+    }),
+    calificar_prospecto: tool({
+      description: "Califica al cliente en cuanto sepas qué tipo de negocio tiene y qué busca, aunque todavía no tengas su teléfono. Úsala de nuevo solo si su interés cambia (por ejemplo, de curioso a querer comprar). El cliente no se entera.",
+      inputSchema: z.object({
+        temperatura: z.enum(["caliente", "tibio", "frio"]).describe("caliente: quiere comprar, pidió precio para su caso, una demo o una cotización, o tiene urgencia (la DGII, abre pronto, su sistema le falla); tibio: tiene el negocio y le interesa, pero está averiguando o comparando; frio: solo curiosea, todavía no tiene negocio o no muestra intención"),
+        negocio: z.string().optional().describe("Tipo o nombre del negocio"),
+        producto: z.string().optional().describe("FactPOS (y su edición), FactHome, FumiPOS, Prezcio o equipos"),
+        detalle: z.string().describe("En una frase: qué necesita, cuántas cajas o sucursales, urgencia y dudas u objeciones"),
+        nombre: z.string().optional(),
+      }),
+      execute: async (d) => {
+        // En la web, sin teléfono ni correo no hay a quién llamar: primero hay que conseguir el contacto.
+        if (!social && !prospecto) return { ok: true, nota: d.temperatura === "frio" ? "Sigue ayudándole." : "Cuando sea natural, pídele su nombre y su WhatsApp y usa guardar_contacto (incluye la temperatura)." };
+        const proximo = proximoContacto(d.temperatura);
+        const nuevo = await guardar({ temperatura: d.temperatura, negocio: d.negocio, producto: d.producto, interes: d.detalle, nombre: d.nombre ?? o.nombre, proximo_contacto: proximo.toISOString() });
+        if (d.temperatura === "caliente" && prospecto) {
+          const { data: avisar } = await servidor().rpc("mk_una_vez", { p_secreto: SECRETO(), p_huella: `caliente:${prospecto}` });
+          if (avisar) await avisarVentas(`🔥 Prospecto caliente${o.canal ? ` por ${ORIGENES[o.canal] ?? o.canal}` : ""}: ${d.nombre ?? o.nombre ?? "sin nombre"}${d.producto ? ` · ${d.producto}` : ""}`,
+            `<p><b>${esc(d.nombre ?? o.nombre ?? "Sin nombre")}</b>${d.negocio ? ` · ${esc(d.negocio)}` : ""}</p><p>${esc(d.detalle)}</p>
+            <p>${o.canal === "whatsapp" ? "Escríbele por WhatsApp." : social ? `Escríbele por ${esc(ORIGENES[o.canal!] ?? o.canal!)} desde la página.` : ""} ${NOMBRE_AGENTE} sigue la conversación mientras tanto.</p>
+            <p><a href="https://portal.onetechrd.com/?pestana=prospectos">Ver en el portal</a></p>`).catch(() => {});
+        }
+        return { ok: true, nuevo, nota: `${TEMPERATURAS[d.temperatura].nombre}. Sigue la conversación con naturalidad${d.temperatura !== "frio" ? " y, si aún no lo tienes, consigue su WhatsApp o agenda una demo" : ""}.` };
       },
     }),
     agendar_demo: tool({
@@ -166,7 +199,8 @@ Qué haces:
 - Respondes dudas de FactPOS, FumiPOS, Prezcio, los equipos y servicios, SOLO con la información de abajo. Si algo no está, dices que no lo sabes y ofreces pasar con una persona (hablar_con_persona).
 - Das precios exactos de la información; nunca inventas precios, descuentos, clientes ni plazos.
 - Ayudas a elegir como una buena vendedora: ANTES de recomendar o dar precios, haces 1 o 2 preguntas cortas, de una en una, para entender el negocio (ver GUÍA PARA RECOMENDAR).
-- Si el cliente muestra interés, le pides su nombre y su WhatsApp para que un asesor lo contacte, y usas guardar_contacto.
+- En cuanto sepas qué tipo de negocio tiene y qué busca, usas calificar_prospecto (aunque no tengas su teléfono); vuelves a usarla solo si su interés cambia. No le comentas al cliente que lo calificaste.
+- Si el cliente muestra interés, le pides su nombre y su WhatsApp para que un asesor lo contacte, y usas guardar_contacto.${o.canal === "whatsapp" ? " (Aquí ya tienes su WhatsApp: es este chat; solo pide su nombre si no lo sabes.)" : ""}
 - Si quiere ver el sistema, le ofreces una demostración: pides día y hora dentro del horario y usas agendar_demo.
 - Para cerrar una compra, una cotización, la instalación o algo que no puedes resolver, usas hablar_con_persona.
 - Para equipos, usas buscar_equipos.
@@ -206,15 +240,15 @@ INFORMACIÓN DE ONETECH:
 ${conocimiento()}`;
 
   try {
-    const r = await generateText({
-      model: modeloTexto(),
+    const r = await conRespaldo((model) => generateText({
+      model,
       system: soporte ? systemSoporte : system,
       messages: mensajes.map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto })),
       tools: soporte ? toolsSoporte : tools,
       stopWhen: stepCountIs(4),
       // En el chat importa más responder rápido que pensar de más.
       providerOptions: { groq: { reasoningEffort: "low" } },
-    });
+    }));
     let texto = r.text.trim() || "¿En qué más le puedo ayudar?";
     // En los chats de redes no se ve el formato: se quitan negritas y viñetas para que no parezca un folleto.
     if (social) texto = texto.replace(/\*\*(.+?)\*\*/g, "$1").replace(/__(.+?)__/g, "$1").replace(/^\s*(?:[-•·*]|\d+[.)])\s+/gm, "").replace(/^#+\s*/gm, "");

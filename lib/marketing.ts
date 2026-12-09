@@ -13,6 +13,16 @@ export function modeloTexto() {
   const k = process.env.GROQ_API_KEY?.trim();
   return k ? createGroq({ apiKey: k })(process.env.MK_MODELO_GROQ || "openai/gpt-oss-120b") : MODELO_TEXTO;
 }
+/** Llama al modelo rápido (Groq) y, si falla (por ejemplo, el límite de tokens por minuto del plan gratis), repite con el
+ *  modelo principal. Así Valeria no se queda callada en medio de una conversación con un cliente. */
+export async function conRespaldo<T>(llamar: (modelo: ReturnType<typeof modeloTexto>) => Promise<T>): Promise<T> {
+  try { return await llamar(modeloTexto()); }
+  catch (e) {
+    if (!process.env.GROQ_API_KEY?.trim()) throw e;
+    console.warn("Groq falló; uso el modelo principal:", (e as Error).message?.slice(0, 200));
+    return llamar(MODELO_TEXTO);
+  }
+}
 /** Imágenes con IA salvo MK_IMAGEN_IA=0. Si la IA falla se informa el error; la tarjeta de marca solo se usa con MK_IMAGEN_IA=0. */
 export const IMAGEN_IA = process.env.MK_IMAGEN_IA !== "0";
 

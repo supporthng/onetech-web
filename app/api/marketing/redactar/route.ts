@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
-import { adminDe, modeloTexto } from "@/lib/marketing";
+import { adminDe, conRespaldo } from "@/lib/marketing";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,11 +14,11 @@ export async function POST(req: Request) {
   if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
   const n = (p as unknown as { mk_negocios: Record<string, string> }).mk_negocios;
   try {
-    const r = await generateText({
-      model: modeloTexto(),
+    const r = await conRespaldo((model) => generateText({
+      model,
       system: "Eres el community manager de una empresa en República Dominicana. Devuelves solo el texto final de la publicación, sin comillas ni explicaciones. Nunca inventas testimonios ni cifras.",
       prompt: `Negocio: ${n.nombre}. Tono: ${n.tono}. Productos: ${n.productos}. Llamado: ${n.llamado}. Evitar: ${n.evitar}.\n\nTexto actual:\n${p.texto}\n\nCambio pedido: ${indicacion || "mejóralo y hazlo más atractivo"}`,
-    });
+    }));
     const texto = r.text.trim();
     await sb.from("mk_publicaciones").update({ texto, actualizado: new Date().toISOString() }).eq("id", id!);
     return NextResponse.json({ texto });
