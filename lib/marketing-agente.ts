@@ -74,7 +74,7 @@ export async function correrAgente(forzar?: string) {
       // Primero aprende: métricas al día y lo que mejor y peor funcionó en las últimas 4 semanas.
       await actualizarMetricas(p.id).catch(() => 0);
       const res = await resultados(p.id).catch(() => [] as Resultado[]);
-      const linea = (r: Resultado) => `«${r.tema}» (${r.formato}): alcance ${r.m.alcance ?? 0}, reacciones ${r.m.reacciones ?? 0}, comentarios ${r.m.comentarios ?? 0}, guardados ${r.m.guardados ?? 0}, clics a WhatsApp ${r.clics}`;
+      const linea = (r: Resultado) => `«${r.tema}» (${r.formato}): alcance ${r.m.alcance ?? 0}, reacciones ${r.m.reacciones ?? 0}, comentarios ${r.m.comentarios ?? 0}, guardados ${r.m.guardados ?? 0}, clics a WhatsApp ${r.clics}${r.prospectos ? `, prospectos ${r.prospectos}` : ""}`;
       const aprendido = res.length >= 4 ? `Mejores: ${res.slice(0, 3).map(linea).join("; ")}.\nPeores: ${res.slice(-3).map(linea).join("; ")}.` : "";
       // A/B de ganchos: puntaje promedio por estilo (solo estilos con 2 o más publicaciones medidas).
       const porGancho = new Map<string, number[]>();

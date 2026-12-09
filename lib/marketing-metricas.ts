@@ -43,9 +43,11 @@ export async function actualizarMetricas(negocio?: string) {
   return n;
 }
 
-export type Resultado = { tema: string; formato: string; fecha: string; clics: number; m: Partial<Metricas>; fb?: string | null; gancho?: string | null };
-/** Puntaje simple: lo que más vale es que escriban por WhatsApp, luego que interactúen, luego que lo vean. */
-export const puntaje = (r: Resultado) => (r.m.alcance ?? 0) + 5 * ((r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) * 2 + (r.m.guardados ?? 0) * 3 + (r.m.compartidos ?? 0) * 3) + 40 * r.clics;
+export type Resultado = { tema: string; formato: string; fecha: string; clics: number; m: Partial<Metricas>; fb?: string | null; gancho?: string | null;
+  /** Prospectos que llegaron comentando esta publicación. */
+  prospectos?: number };
+/** Puntaje: lo que más vale es un cliente potencial, luego que escriban por WhatsApp, luego que interactúen, luego que lo vean. */
+export const puntaje = (r: Resultado) => (r.m.alcance ?? 0) + 5 * ((r.m.reacciones ?? 0) + (r.m.comentarios ?? 0) * 2 + (r.m.guardados ?? 0) * 3 + (r.m.compartidos ?? 0) * 3) + 40 * r.clics + 150 * (r.prospectos ?? 0);
 
 export async function resultados(negocio: string): Promise<Resultado[]> {
   const { data } = await servidor().rpc("mk_resultados", { p_secreto: SECRETO(), p_negocio: negocio });
