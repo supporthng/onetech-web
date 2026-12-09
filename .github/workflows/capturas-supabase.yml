@@ -15,6 +15,13 @@ jobs:
       matrix:
         producto: [fumio, prezio]
     steps:
+      - name: Revisar acceso al repositorio (sin mostrar el token)
+        env:
+          TOKEN: ${{ secrets.DEMO_REPOS_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "DEMO_REPOS_TOKEN: no está disponible para este flujo"; else echo "DEMO_REPOS_TOKEN: presente"; fi
+          codigo=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN:-${{ github.token }}}" https://api.github.com/repos/supporthng/${{ matrix.producto }})
+          echo "Acceso a supporthng/${{ matrix.producto }}: HTTP $codigo"
       - uses: actions/checkout@v4
         with:
           repository: supporthng/${{ matrix.producto }}
