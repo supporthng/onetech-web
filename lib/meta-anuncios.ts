@@ -1,0 +1,100 @@
+import { GRAPH, graph } from "@/lib/marketing";
+
+/**
+ * Promocionar publicaciones con la API de Marketing de Meta, con el token del usuario del sistema de Valeria
+ * (META_ADS_TOKEN, con ads_management). Cada promoción es una campaña con un conjunto y un anuncio que usa la
+ * publicación ya publicada en la página. Nunca se gasta sin que el dueño confirme en la app.
+ */
+const token = () => {
+  const t = process.env.META_ADS_TOKEN?.trim();
+  if (!t) throw new Error("Falta META_ADS_TOKEN en Vercel (token del usuario del sistema con ads_management).");
+  return t;
+};
+export const cuentaId = () => `act_${(process.env.META_AD_ACCOUNT_ID || "4083388711887386").replace(/^act_/, "")}`;
+
+/** Tope de seguridad por promoción, en la moneda de la cuenta (además de lo que confirme el dueño). */
+const TOPE_DIARIO: Record<string, number> = { DOP: 5000, USD: 100 };
+
+export const ZONAS: Record<string, { nombre: string; geo: Record<string, unknown> }> = {
+  rd: { nombre: "Todo República Dominicana", geo: { countries: ["DO"] } },
+  santo_domingo: { nombre: "Gran Santo Domingo", geo: { custom_locations: [{ latitude: 18.4861, longitude: -69.9312, radius: 30, distance_unit: "kilometer" }] } },
+  santiago: { nombre: "Santiago", geo: { custom_locations: [{ latitude: 19.4517, longitude: -70.697, radius: 25, distance_unit: "kilometer" }] } },
+};
+
+export const OBJETIVOS = {
+  alcance: { nombre: "Que más gente la vea", objective: "OUTCOME_AWARENESS", optimization_goal: "REACH", destino: null },
+  interaccion: { nombre: "Más interacción (comentarios, me gusta, mensajes)", objective: "OUTCOME_ENGAGEMENT", optimization_goal: "POST_ENGAGEMENT", destino: "ON_POST" },
+} as const;
+
+type Cuenta = { id: string; name: string; currency: string; account_status: number; disable_reason?: number; amount_spent?: string; funding_source_details?: { display_string?: string } };
+
+/** Estado de la cuenta publicitaria: si el token sirve, la moneda y si tiene con qué pagar. */
+export async function cuenta() {
+  const c = await graph<Cuenta>(cuentaId(), { fields: "id,name,currency,account_status,disable_reason,amount_spent,funding_source_details", access_token: token() });
+  const activa = c.account_status === 1;
+  return {
+    id: c.id, nombre: c.name, moneda: c.currency, activa, tope: TOPE_DIARIO[c.currency] ?? 100,
+    pago: c.funding_source_details?.display_string ?? null,
+    aviso: !activa ? "La cuenta publicitaria no está activa (revisa en el administrador de anuncios: puede estar en revisión o con un pago pendiente)." : !c.funding_source_details?.display_string ? "La cuenta no tiene método de pago: agrégalo en Meta Business › Cuentas publicitarias › Payment methods." : null,
+  };
+}
+
+/** El id «página_publicación» que pide Meta para promocionar algo ya publicado. */
+async function historiaDe(fb: string) {
+  if (/^\d+_\d+$/.test(fb)) return fb;
+  const r = await graph<{ page_story_id?: string; post_id?: string }>(fb, { fields: "page_story_id,post_id", access_token: token() }).catch(() => ({} as { page_story_id?: string; post_id?: string }));
+  const id = r.page_story_id ?? r.post_id;
+  if (!id) throw new Error("No encontré la publicación en Facebook para promocionarla.");
+  return id;
+}
+
+export type Promover = { fb: string; igId?: string | null; nombre: string; objetivo: keyof typeof OBJETIVOS; zona: string; diario: number; dias: number };
+
+/** Crea campaña, conjunto, creativo y anuncio; si algo falla a medio camino, borra lo creado para no dejar basura ni gasto. */
+export async function promover(p: Promover) {
+  const c = await cuenta();
+  if (!c.activa) throw new Error(c.aviso ?? "La cuenta publicitaria no está activa.");
+  if (!(p.diario > 0) || p.diario > c.tope) throw new Error(`El presupuesto diario debe ser mayor que 0 y como máximo ${c.tope} ${c.moneda}.`);
+  if (!(p.dias >= 1 && p.dias <= 30)) throw new Error("Entre 1 y 30 días.");
+  const o = OBJETIVOS[p.objetivo];
+  const zona = ZONAS[p.zona] ?? ZONAS.rd;
+  const tk = token(), act = cuentaId();
+  const historia = await historiaDe(p.fb);
+  const nombre = `Valeria · ${p.nombre}`.slice(0, 180);
+  const creados: string[] = [];
+  try {
+    const camp = await graph<{ id: string }>(`${act}/campaigns`, { name: nombre, objective: o.objective, status: "PAUSED", special_ad_categories: "[]", buying_type: "AUCTION", is_adset_budget_sharing_enabled: "false", access_token: tk }, "POST");
+    creados.push(camp.id);
+    const inicio = new Date(Date.now() + 5 * 60_000), fin = new Date(inicio.getTime() + p.dias * 86400_000);
+    const targeting = { geo_locations: zona.geo, age_min: 25, targeting_automation: { advantage_audience: 1 } };
+    const base = { name: nombre, campaign_id: camp.id, daily_budget: String(Math.round(p.diario * 100)), billing_event: "IMPRESSIONS", optimization_goal: o.optimization_goal,
+      bid_strategy: "LOWEST_COST_WITHOUT_CAP", start_time: inicio.toISOString(), end_time: fin.toISOString(), status: "ACTIVE", access_token: tk, ...(o.destino ? { destination_type: o.destino } : {}) };
+    // Facebook e Instagram si la cuenta de Instagram está conectada; si Meta no lo acepta, solo Facebook.
+    const conIg = !!p.igId;
+    const adset = await graph<{ id: string }>(`${act}/adsets`, { ...base, targeting: JSON.stringify({ ...targeting, publisher_platforms: conIg ? ["facebook", "instagram"] : ["facebook"] }) }, "POST")
+      .catch((e) => { if (!conIg) throw e; return graph<{ id: string }>(`${act}/adsets`, { ...base, targeting: JSON.stringify({ ...targeting, publisher_platforms: ["facebook"] }) }, "POST"); });
+    const creativo = await graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, ...(p.igId ? { instagram_user_id: p.igId } : {}), access_token: tk }, "POST")
+      .catch(() => graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, access_token: tk }, "POST"));
+    const ad = await graph<{ id: string }>(`${act}/ads`, { name: nombre, adset_id: adset.id, creative: JSON.stringify({ creative_id: creativo.id }), status: "ACTIVE", access_token: tk }, "POST");
+    await graph(camp.id, { status: "ACTIVE", access_token: tk }, "POST");
+    return { campaign_id: camp.id, adset_id: adset.id, creative_id: creativo.id, ad_id: ad.id, moneda: c.moneda, inicio: inicio.toISOString(), fin: fin.toISOString() };
+  } catch (e) {
+    // La campaña se creó en pausa: se borra (con su conjunto y anuncio) para no dejar nada a medias.
+    for (const id of creados) await fetch(`${GRAPH}/${id}?access_token=${encodeURIComponent(tk)}`, { method: "DELETE" }).catch(() => {});
+    throw e;
+  }
+}
+
+/** Pausar o reanudar una promoción (la campaña completa). */
+export async function cambiarEstado(campaign: string, activa: boolean) {
+  await graph(campaign, { status: activa ? "ACTIVE" : "PAUSED", access_token: token() }, "POST");
+}
+
+/** Cómo va: gasto, alcance, impresiones, interacciones y clics desde que empezó. */
+export async function resultados(campaign: string) {
+  const r = await graph<{ data: { spend?: string; reach?: string; impressions?: string; clicks?: string; actions?: { action_type: string; value: string }[] }[] }>(
+    `${campaign}/insights`, { fields: "spend,reach,impressions,clicks,actions", date_preset: "maximum", access_token: token() });
+  const d = r.data[0] ?? {};
+  const accion = (t: string) => Number(d.actions?.find((a) => a.action_type === t)?.value ?? 0);
+  return { gasto: Number(d.spend ?? 0), alcance: Number(d.reach ?? 0), impresiones: Number(d.impressions ?? 0), clics: Number(d.clicks ?? 0), interacciones: accion("post_engagement") || accion("page_engagement") };
+}
