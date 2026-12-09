@@ -49,7 +49,8 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           export NEXT_PUBLIC_SITE_URL=http://localhost:3000
-          npm ci
+          # Prezcio no tiene package-lock.json: sin él, npm ci falla.
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
           npm run build
           npm start > /tmp/demo.log 2>&1 &
           for i in $(seq 1 60); do
