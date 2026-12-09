@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
-import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual } from "@/lib/imagen-marca";
+import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       ? "Show the commercial problem described by the headline, not its solution. Neutral or mildly concerned expressions, no staged smiles. Do not introduce equipment that contradicts the problem."
       : marca?.escena ?? (PREZCIO.test(contexto) ? LECTOR : FACTPOS.test(contexto) ? CAJA : "");
   const identidad = marca?.nombre ?? (FACTPOS.test(contexto) ? "FactPOS" : PREZCIO.test(contexto) ? "Prezcio" : "");
-  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Strictly depict only the selected product domain: ${marca?.nombre ?? "Onetech"}. Never mix products. ${variante % 4 === 1 ? "Place main subject on the right, leave left quiet." : variante % 4 === 2 ? "Place main subject in lower half." : "Place main subject in upper half, leave lower space."} The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions.`;
+  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Strictly depict only the selected product domain: ${marca?.nombre ?? "Onetech"}. Never mix products. Frame the people centered with generous margin on every side: every face and head fully inside the frame, never cut by the edges. The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions.`;
   try {
     // Fecha especial: Valeria vestida para el día felicita con la marca.
     if (p.festivo) {
@@ -77,14 +77,16 @@ export async function POST(req: Request) {
     };
     if (historia) {
       // Historia: foto vertical de fondo y la frase escrita encima con la marca (sin foto solo si MK_IMAGEN_IA=0).
+      const z = zonaFoto(variante, false);
       const fondo = IMAGEN_IA
-        ? await foto({ aspectRatio: "9:16" }, `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`)
+        ? await foto({ aspectRatio: z.proporcion }, `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. ${z.proporcion} photo. No text, no letters, no logos.`)
         : undefined;
       return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.tema, fondo, variante), "image/png");
     }
     if (IMAGEN_IA) {
       // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
-      const r = await foto({ size: "1024x1024" }, `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Square social media photo. No text, no letters, no logos, no watermarks.`);
+      const z = zonaFoto(variante, true);
+      const r = await foto({ aspectRatio: z.proporcion }, `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. ${z.proporcion} photo. No text, no letters, no logos, no watermarks.`);
       return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, r, variante, true), "image/png");
     }
     // IA desactivada a propósito (MK_IMAGEN_IA=0): imagen de marca gratis con el titular.

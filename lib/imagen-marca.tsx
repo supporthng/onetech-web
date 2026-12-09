@@ -21,6 +21,27 @@ const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
 /** Satori (next/og) falla con «reading 'trim'» si un estilo trae undefined: se quitan esas claves. */
 const css = (o: Record<string, string | number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as React.CSSProperties;
 
+/**
+ * Espacio de la foto en cada estilo y la proporción con la que la IA debe generarla, para que encaje
+ * sin recortar cabezas. 0 «arriba», 1 «lado» (feed) o «tarjeta» (historia), 2 «abajo», 3 «marco» (claro).
+ */
+export function zonaFoto(variante: number, cuadrada: boolean) {
+  const d = ((variante % 4) + 4) % 4;
+  type Z = { estilo: "arriba" | "abajo" | "lado" | "tarjeta" | "marco"; x: number; y: number; w: number; h: number; radio: number; proporcion: `${number}:${number}` };
+  const z: Z[] = cuadrada ? [
+    { estilo: "arriba", x: 0, y: 0, w: 1080, h: 560, radio: 0, proporcion: "16:9" },
+    { estilo: "lado", x: 500, y: 0, w: 580, h: 1080, radio: 0, proporcion: "9:16" },
+    { estilo: "abajo", x: 0, y: 520, w: 1080, h: 560, radio: 0, proporcion: "16:9" },
+    { estilo: "marco", x: 55, y: 250, w: 970, h: 500, radio: 34, proporcion: "16:9" },
+  ] : [
+    { estilo: "arriba", x: 0, y: 0, w: 1080, h: 1000, radio: 0, proporcion: "1:1" },
+    { estilo: "tarjeta", x: 55, y: 560, w: 970, h: 728, radio: 40, proporcion: "4:3" },
+    { estilo: "abajo", x: 0, y: 900, w: 1080, h: 1020, radio: 0, proporcion: "1:1" },
+    { estilo: "marco", x: 55, y: 560, w: 970, h: 728, radio: 40, proporcion: "4:3" },
+  ];
+  return z[d];
+}
+
 export function titularVisual(valor: string, alternativo = "Tecnología para tu negocio"): string {
   const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
   const t = limpiar(valor || "");
@@ -99,20 +120,66 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const papel = claro ? "#F4F8FC" : fondoMarca;
   const normal = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const beneficios = orden.filter(v => !normal(f).includes(normal(v))).slice(0, enfoque === "aspiracional" ? 1 : 3);
-  if (p && oferta && foto && diseno !== 0) {
-    const resultado = new ImageResponse(
-      <div style={{width:1080,height:alto,display:"flex",position:"relative",background:papel,color:tinta,fontFamily:"Plex",overflow:"hidden"}}>
-        <img src={foto} width={1080} height={alto} style={{position:"absolute",top:0,left:0,width:1080,height:alto,objectFit:"cover"}}/>
-        <div style={css({position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined})}/>
-        <div style={css({position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"})}/>
-        <div style={css({position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined})}>
-          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:68}}>{p.logo&&<img src={svg(p.logo)} width={76} height={76}/>} {p.nombre}</div>
-          <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?46:cuadrada?53:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f}</div>
-          {beneficios.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:30}}><span style={{display:"flex",width:18,height:18,borderRadius:9,background:acento}}/>{v}</div>)}
-          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:"14px 22px",fontFamily:"Sora",fontSize:27}}>{cta}</div>
-          <div style={{display:"flex",alignSelf:"flex-start",background:claro?"#0E1B26":"transparent",padding:claro?8:0,borderRadius:10}}><img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain"}}/></div>
-          <div style={{display:"flex",fontSize:23}}>809-723-0340 · onetechrd.com</div>
+  if (foto) {
+    // La foto tiene su propio espacio: ningún panel ni texto pasa por encima de las personas.
+    const z = zonaFoto(variante, cuadrada);
+    const marca = p?.nombre ?? "Onetech";
+    const lista = beneficios.slice(0, cuadrada ? 2 : (z.estilo === "tarjeta" || z.estilo === "marco") ? 2 : 3);
+    const t = { producto: cuadrada ? 52 : 64, titulo: cuadrada ? (f.length > 34 ? 46 : 53) : (f.length > 34 ? 60 : 68), punto: cuadrada ? 26 : 30, cta: cuadrada ? 24 : 27, logo: cuadrada ? 46 : 56, tel: cuadrada ? 21 : 24 };
+    const claro2 = z.estilo === "marco";
+    const fondo2 = claro2 ? "#F4F8FC" : fondoMarca;
+    const tinta2 = claro2 ? "#142337" : "#FFFFFF";
+    const titulo2 = claro2 ? "#142337" : acento;
+    const Producto = () => <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:t.producto}}>{p?.logo ? <img src={svg(p.logo)} width={t.producto+8} height={t.producto+8} style={{borderRadius:14}}/> : null}<span style={{display:"flex"}}>{marca}</span></div>;
+    const Titulo = () => <div style={{display:"flex",flexWrap:"wrap",columnGap:t.titulo*0.26,fontFamily:"Sora",fontSize:t.titulo,lineHeight:1.06,color:titulo2}}>{f.split(" ").map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap"}}>{w}</span>)}</div>;
+    const Puntos = () => <div style={{display:"flex",flexDirection:"column",gap:8}}>{lista.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:t.punto}}><span style={{display:"flex",width:16,height:16,borderRadius:8,background:acento}}/>{v}</div>)}</div>;
+    const Cierre = () => <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:20}}>
+      <div style={{display:"flex",background:acento,color:"#0E1B26",borderRadius:14,padding:cuadrada?"12px 20px":"14px 24px",fontFamily:"Sora",fontSize:t.cta}}>{cta}</div>
+      <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
+        <div style={{display:"flex",background:claro2?"#0E1B26":"transparent",padding:claro2?"6px 10px":0,borderRadius:10}}><img src={svg(LOGO)} height={t.logo} style={{height:t.logo,maxWidth:260,objectFit:"contain"}}/></div>
+        <div style={{display:"flex",fontSize:t.tel,color:claro2?"#3A4A5E":"#C9D2E3"}}>809-723-0340 · onetechrd.com</div>
+      </div>
+    </div>;
+    const Foto = () => <div style={{position:"absolute",display:"flex",left:z.x,top:z.y,width:z.w,height:z.h,borderRadius:z.radio,overflow:"hidden"}}>
+      <img src={foto} width={z.w} height={z.h} style={{width:z.w,height:z.h,objectFit:"cover",objectPosition:"center 40%"}}/>
+    </div>;
+    // Borde diagonal: una franja que entra como máximo ~65 px en el borde de la foto, nunca sobre el centro.
+    const Corte = ({arriba}:{arriba:boolean}) => <div style={{position:"absolute",display:"flex",left:-60,width:1200,height:120,background:fondo2,
+      top:arriba ? z.y+z.h-40 : z.y-80, transform:"rotate(-2.4deg)", ...(arriba?{borderTop:`12px solid ${acento}`}:{borderBottom:`12px solid ${acento}`})}}/>;
+    const pie = cuadrada ? 44 : 250;   // historias: los botones de Instagram tapan la parte de abajo
+    const cabeza = cuadrada ? 44 : 220;
+    let cuerpo: React.ReactNode;
+    if (z.estilo === "arriba") cuerpo = <>
+      <Foto/><Corte arriba/>
+      <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:cuadrada?10:40,left:55,width:970,top:z.y+z.h+(cuadrada?8:24),bottom:pie,justifyContent:cuadrada?"space-between":"flex-start"}}>
+        <div style={{display:"flex",flexDirection:"column",gap:cuadrada?8:14}}><Producto/><Titulo/><Puntos/></div><Cierre/>
+      </div></>;
+    else if (z.estilo === "abajo") cuerpo = <>
+      <Foto/><Corte arriba={false}/>
+      <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:cuadrada?10:40,left:55,width:970,top:cabeza,bottom:alto-z.y+(cuadrada?16:40),justifyContent:cuadrada?"space-between":"flex-start"}}>
+        <div style={{display:"flex",flexDirection:"column",gap:cuadrada?8:14}}><Producto/><Titulo/><Puntos/></div><Cierre/>
+      </div></>;
+    else if (z.estilo === "lado") cuerpo = <>
+      <Foto/>
+      <div style={{position:"absolute",display:"flex",top:-40,bottom:-40,left:z.x-70,width:110,background:fondo2,transform:"rotate(4deg)",borderRight:`12px solid ${acento}`}}/>
+      <div style={{position:"absolute",display:"flex",flexDirection:"column",left:48,width:z.x-90,top:48,bottom:44,justifyContent:"space-between"}}>
+        <div style={{display:"flex",flexDirection:"column",gap:10}}><Producto/><div style={{display:"flex",flexWrap:"wrap",columnGap:12,fontFamily:"Sora",fontSize:f.length>30?42:48,lineHeight:1.06,color:acento}}>{f.split(" ").map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap"}}>{w}</span>)}</div><Puntos/></div>
+        <div style={{display:"flex",flexDirection:"column",gap:14}}>
+          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:"12px 20px",fontFamily:"Sora",fontSize:t.cta}}>{cta}</div>
+          <img src={svg(LOGO)} height={t.logo} style={{height:t.logo,maxWidth:240,objectFit:"contain"}}/>
+          <div style={{display:"flex",fontSize:t.tel,color:"#C9D2E3"}}>809-723-0340 · onetechrd.com</div>
         </div>
+      </div></>;
+    else cuerpo = <>
+      {/* «tarjeta» (oscuro) y «marco» (claro): la foto enmarcada con esquinas redondas entre el titular y el cierre. */}
+      <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:cuadrada?8:14,left:55,width:970,top:cabeza,height:z.y-cabeza-(cuadrada?14:28),justifyContent:"flex-end"}}><Producto/><Titulo/></div>
+      <Foto/>
+      <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:cuadrada?10:40,left:55,width:970,top:z.y+z.h+(cuadrada?14:36),bottom:pie,justifyContent:cuadrada?"space-between":"flex-start"}}><Puntos/><Cierre/></div></>;
+    const resultado = new ImageResponse(
+      <div style={{width:1080,height:alto,display:"flex",position:"relative",background:fondo2,color:tinta2,fontFamily:"Plex",overflow:"hidden"}}>
+        {/* Franja de acento en una esquina libre: nunca sobre el teléfono ni sobre la foto. */}
+        {(z.estilo==="abajo"||z.estilo==="marco"||!cuadrada) && z.estilo!=="lado" && <div style={{position:"absolute",display:"flex",width:220,height:34,background:acento,...(z.estilo==="abajo"||z.estilo==="marco"?{top:28}:{bottom:28}),right:-40,transform:"rotate(-35deg)"}}/>}
+        {cuerpo}
       </div>,{width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]});
     return new Uint8Array(await resultado.arrayBuffer());
   }
