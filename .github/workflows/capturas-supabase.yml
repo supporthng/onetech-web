@@ -68,9 +68,9 @@ jobs:
         run: |
           npx --yes playwright@1.56.1 install --with-deps chromium
           mkdir -p capturas
-          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-time=3000 http://localhost:3000/ capturas/inicio.png
+          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-timeout=3000 http://localhost:3000/ capturas/inicio.png
           if [ "${{ matrix.producto }}" = fumio ]; then ruta=tecnico; else ruta=equipo; fi
-          npx --yes playwright@1.56.1 screenshot --viewport-size="430,932" --wait-for-time=3000 "http://localhost:3000/$ruta" capturas/movil.png
+          npx --yes playwright@1.56.1 screenshot --viewport-size="430,932" --wait-for-timeout=3000 "http://localhost:3000/$ruta" capturas/movil.png
           git rev-parse HEAD > capturas/revision.txt
       - uses: actions/upload-artifact@v4
         with:
