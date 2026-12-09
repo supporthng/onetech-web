@@ -4,7 +4,7 @@ import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { conRespaldo } from "@/lib/marketing";
-import { conocimiento } from "@/lib/agente";
+import { conocimiento, productosEn } from "@/lib/agente";
 import { CONTACTO } from "@/lib/datos";
 
 export type MensajeEquipo = { rol: "usuario" | "agente"; texto: string };
@@ -178,7 +178,7 @@ Cuando el equipo pregunte por estrategia, horarios, presupuesto de anuncios o qu
 - Contacto de Onetech para mensajes: WhatsApp 809-723-0340, ${CONTACTO.correo ?? "ventas@onetechrd.com"}.
 
 LO QUE SABES DE ONETECH Y SUS SISTEMAS:
-${conocimiento()}`;
+${conocimiento(productosEn(mensajes.slice(-6).map((m) => m.texto).join(" ")))}`;
 
   const pedir = () => conRespaldo((model) => generateText({
     model,

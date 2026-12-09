@@ -7,8 +7,26 @@ import { publico, rd } from "@/lib/tienda";
 const dinero = (v: number | null | undefined) => (v == null ? "se cotiza" : rd(v));
 const nivel = (n: Nivel) => `   - ${n.nombre}: ${dinero(n.precios.mensual)}/mes, ${dinero(n.precios.anual)}/año${n.precios.unico ? `, pago único ${dinero(n.precios.unico)}` : ""}. ${n.incluye}`;
 
-export function conocimiento() {
+/** Qué sistemas se mencionan (por nombre o por tipo de negocio), para darle a Valeria solo la información que hace falta. */
+const SEÑALES: Record<string, RegExp> = {
+  factpos: /fact\s*pos|colmado|supermercado|super\b|minimarket|licorer|abarrot|ferreter|farmacia|bar\b|drink|discoteca|restaurante|cafeter|comida|caja|punto de venta|pos\b|autolavado|car ?wash|detailing|tienda/i,
+  facthome: /fact\s*home|muebler|mueble|electrodom|departamento|cr[eé]dito|cuotas?|financiamiento|cobranza/i,
+  fumipos: /fumi\s*pos|fumig|plaga|t[eé]cnico|limpieza|mantenimiento|instalaci[oó]n|taller|servicio a domicilio|rutas?\b|agenda/i,
+  prezcio: /prezcio|presio|verificador|consulta(r)? (de )?precios?|escane|lector de precios/i,
+};
+export function productosEn(texto: string): string[] {
+  return Object.entries(SEÑALES).filter(([, re]) => re.test(texto)).map(([slug]) => slug);
+}
+
+/** Toda la información de Onetech. Con «foco», solo los sistemas de los que se habla van completos (funciones, planes,
+ *  preguntas frecuentes); los demás van resumidos en dos líneas, para gastar menos y responder más rápido. */
+export function conocimiento(foco?: string[] | null) {
   const productos = PRODUCTOS.map((p) => {
+    if (foco && !foco.includes(p.slug)) {
+      const precios = [...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => typeof x === "number" && x > 0);
+      return [`## ${p.nombre} — ${p.titulo}`, p.para, `${precios.length ? `Desde ${dinero(Math.min(...precios))}/mes. ` : ""}Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`,
+        "(Resumen. Si preguntan por este sistema, usa solo lo de arriba y pregunta por su negocio; no inventes funciones, planes ni precios.)"].join("\n");
+    }
     const l = [`## ${p.nombre} — ${p.titulo}`, p.para, `Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`, "Funciones:", ...p.funciones.map((f) => `- ${f}`)];
     if (p.ramas?.items.length) l.push(`${p.ramas.titulo}: ${p.ramas.nota}`, ...p.ramas.items.map((r) => `- ${r.nombre}: ${r.texto}`));
     if (p.incluyeTodos?.length) l.push(`Todos los planes incluyen: ${p.incluyeTodos.join("; ")}.`);
