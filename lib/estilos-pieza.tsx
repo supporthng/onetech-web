@@ -5,12 +5,13 @@ import { SORA_800, PLEX_500, LOGO } from "@/lib/marca-og";
  * Los cuatro estilos de pieza publicitaria de Valeria. «Otra imagen» los recorre en orden.
  * Regla común: ningún texto ni forma pasa por encima de las personas de la foto.
  */
-export const ESTILOS = 4;
+export const ESTILOS = 5;
 
-type Estilo = "premium" | "editorial" | "dinamico" | "minimalista";
+type Estilo = "premium" | "editorial" | "dinamico" | "minimalista" | "pantalla";
 export type Zona = { estilo: Estilo; x: number; y: number; w: number; h: number; proporcion?: `${number}:${number}`; encuadre?: string };
 
-/** Espacio de la foto de cada estilo, la proporción en que la IA debe generarla y cómo encuadrarla. Sin proporción: el estilo no lleva foto. */
+/** Espacio de la foto de cada estilo, la proporción en que la IA debe generarla y cómo encuadrarla. Sin proporción: el estilo no usa foto de IA
+ * («pantalla» usa una captura real del producto; si no hay, se dibuja como «editorial»). */
 export function zonaFoto(variante: number, cuadrada: boolean): Zona {
   const d = ((variante % ESTILOS) + ESTILOS) % ESTILOS;
   const premium = "Main person on the right half of the frame, face and head in the upper half and fully inside the frame. Keep the lower-left quarter calm, dark and uncluttered (soft background, no people, no faces).";
@@ -20,11 +21,13 @@ export function zonaFoto(variante: number, cuadrada: boolean): Zona {
     { estilo: "editorial", x: 0, y: 0, w: 0, h: 0 },
     { estilo: "dinamico", x: 56, y: 0, w: 430, h: 860, proporcion: "9:16", encuadre: pildora },
     { estilo: "minimalista", x: 0, y: 0, w: 0, h: 0 },
+    { estilo: "pantalla", x: 90, y: 380, w: 900, h: 562 },
   ] : [
     { estilo: "premium", x: 150, y: 0, w: 930, h: 1240, proporcion: "3:4", encuadre: premium },
     { estilo: "editorial", x: 0, y: 0, w: 0, h: 0 },
     { estilo: "dinamico", x: 56, y: 0, w: 470, h: 1080, proporcion: "9:16", encuadre: pildora },
     { estilo: "minimalista", x: 0, y: 0, w: 0, h: 0 },
+    { estilo: "pantalla", x: 56, y: 640, w: 968, h: 605 },
   ];
   return zonas[d];
 }
@@ -68,6 +71,7 @@ function Titular({ texto, tam, a, b, mayus = false, alto = 1.04 }: { texto: stri
 }
 
 export async function piezaEstilo(d: Datos): Promise<Uint8Array> {
+  if (d.estilo.estilo === "pantalla" && !d.foto) return piezaEstilo({ ...d, estilo: { ...d.estilo, estilo: "editorial" } });
   const { estilo: z, cuadrada: q, foto } = d;
   const alto = q ? 1080 : 1920;
   const tam = (n: number) => d.titular.length > 40 ? Math.round(n * 0.8) : d.titular.length > 26 ? Math.round(n * 0.9) : n;
@@ -170,6 +174,31 @@ export async function piezaEstilo(d: Datos): Promise<Uint8Array> {
           <Telefono t={30} color="#475569" />
         </div>
       </>}
+    </div>;
+  } else if (z.estilo === "pantalla") {
+    // Captura real del sistema dentro de una ventana, con el titular arriba y el cierre abajo.
+    const T = tam(q ? 64 : 84);
+    const items = d.beneficios.slice(0, q ? 0 : 3);
+    pieza = <div style={{ width: 1080, height: alto, display: "flex", position: "relative", background: d.fondo, color: "#fff", fontFamily: "Plex", overflow: "hidden",
+      backgroundImage: `radial-gradient(circle at 50% ${q ? 62 : 50}%, rgba(${rgb(d.acento)},0.32) 0%, rgba(${rgb(d.acento)},0) 55%), radial-gradient(circle at 100% 0%, rgba(${rgb(d.boton)},0.18) 0%, rgba(${rgb(d.boton)},0) 35%)` }}>
+      <div style={{ position: "absolute", display: "flex", flexDirection: "column", gap: q ? 14 : 22, left: 56, width: 968, top: q ? 44 : 220, height: z.y - 44 - (q ? 44 : 220) - (q ? 24 : 40), justifyContent: "flex-end" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}><Producto t={q ? 40 : 54} color="#fff" /><Logo h={q ? 38 : 50} /></div>
+        <Titular texto={d.titular} tam={T} a="#FFFFFF" b={d.boton} />
+      </div>
+      <div style={{ position: "absolute", display: "flex", flexDirection: "column", left: z.x - 8, top: z.y - 44, width: z.w + 16, height: z.h + 52, borderRadius: 26, background: "#E7ECF3", border: "2px solid rgba(255,255,255,0.6)", overflow: "hidden" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, height: 44, padding: "0 20px", background: "#DDE3EC" }}>
+          {["#FF5F57", "#FEBC2E", "#28C840"].map(c => <div key={c} style={{ display: "flex", width: 14, height: 14, borderRadius: 7, background: c }} />)}
+          <div style={{ display: "flex", marginLeft: 18, fontSize: 18, color: "#64748B" }}>{d.nombre} · pantalla real del sistema</div>
+        </div>
+        <img src={foto!} width={z.w} height={z.h} style={{ width: z.w, height: z.h, marginLeft: 8, objectFit: "cover", objectPosition: "left top" }} />
+      </div>
+      {items.length ? <div style={{ position: "absolute", display: "flex", flexDirection: "column", gap: 14, left: 56, width: 968, top: z.y + z.h + 50 }}>
+        {items.map(v => <div key={v} style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 34 }}><img src={check(d.acento)} width={38} height={38} />{v}</div>)}
+      </div> : null}
+      <div style={{ position: "absolute", display: "flex", flexDirection: q ? "row" : "column", alignItems: q ? "center" : "flex-start", gap: 24, justifyContent: "space-between", left: 56, width: 968, bottom: q ? 44 : 250 }}>
+        <div style={{ display: "flex", background: d.boton, color: "#0E1B26", borderRadius: 999, padding: q ? "14px 30px" : "20px 40px", fontFamily: "Sora", fontSize: q ? 27 : 36 }}>{d.cta}</div>
+        <Telefono t={q ? 23 : 30} color="#DCE3EF" />
+      </div>
     </div>;
   } else {
     // Sin foto: fondo claro con formas de vidrio, tarjeta con el titular y barra de acción.
