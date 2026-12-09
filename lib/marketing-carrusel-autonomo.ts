@@ -26,7 +26,16 @@ export async function crearCarruselAutonomo(negocio:string,grupo:string,producto
     if(error)throw error;
     return coleccion;
   } catch(e) {
-    if(rutas.length) await bucket.remove(rutas).catch(()=>null);
+    if(rutas.length) {
+      try {
+        const {error}=await bucket.remove(rutas);
+        if(error) throw error;
+      } catch {
+        // Do not delete paths that were not confirmed as uploaded by this attempt.
+        // A failed rollback requires reconciliation before another attempt.
+        throw new AggregateError([e], "Carrusel incompleto: limpieza no confirmada; requiere conciliación");
+      }
+    }
     throw e;
   }
 }
