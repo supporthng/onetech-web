@@ -1,32 +1,32 @@
 name: Demos Supabase locales
+# Levanta FumiPOS y Prezcio con un Supabase temporal y datos de demostración INVENTADOS (demos/*-semilla.sql),
+# entra con usuarios de prueba y captura las pantallas internas. Nunca toca bases de clientes.
+# Las capturas se publican en la rama valeria-capturas-<producto> para que el portal las tome.
 on:
   workflow_dispatch:
   push:
     branches: [valeria-capturas-reales]
-    paths: ['.github/workflows/capturas-supabase.yml']
+    paths: ['.github/workflows/capturas-supabase.yml', 'demos/**']
 permissions:
-  contents: read
+  contents: write
 jobs:
   demo:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         producto: [fumio, prezio]
     steps:
-      - name: Revisar acceso al repositorio (sin mostrar el token)
-        env:
-          TOKEN: ${{ secrets.DEMO_REPOS_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then echo "DEMO_REPOS_TOKEN: no está disponible para este flujo"; else echo "DEMO_REPOS_TOKEN: presente"; fi
-          codigo=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN:-${{ github.token }}}" https://api.github.com/repos/supporthng/${{ matrix.producto }})
-          echo "Acceso a supporthng/${{ matrix.producto }}: HTTP $codigo"
+      - uses: actions/checkout@v4
+        with:
+          path: onetech
       - uses: actions/checkout@v4
         with:
           repository: supporthng/${{ matrix.producto }}
           token: ${{ secrets.DEMO_REPOS_TOKEN || github.token }}
           persist-credentials: false
+          path: app
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -34,25 +34,46 @@ jobs:
         with:
           version: 2.79.0
       - name: Iniciar Supabase local
+        working-directory: app
         run: |
           test -f supabase/config.toml || supabase init
           supabase start
           supabase status -o env > /tmp/demo-env
           chmod 600 /tmp/demo-env
-      - name: Aplicar esquema original de FumiPOS
+          # Clave de los usuarios de prueba: aleatoria, enmascarada y solo de esta base temporal.
+          clave="Demo-$(openssl rand -hex 10)"
+          echo "::add-mask::$clave"
+          echo "DEMO_CLAVE=$clave" >> "$GITHUB_ENV"
+      - name: Aplicar el esquema de FumiPOS (todas las actualizaciones, en orden)
         if: matrix.producto == 'fumio'
+        working-directory: app
         run: |
-          set -a
-          source /tmp/demo-env
-          set +a
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/01_esquema.sql
+          set -a; source /tmp/demo-env; set +a
+          for f in $(ls supabase/*.sql | sort -V); do psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f "$f"; done
+      - name: Crear usuarios de prueba y cargar datos inventados
+        working-directory: app
+        run: |
+          set -a; source /tmp/demo-env; set +a
+          URL="${API_URL:-http://127.0.0.1:54321}"; SERVICIO="${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          usuario() {
+            codigo=$(curl -s -o /tmp/u.json -w '%{http_code}' -X POST "$URL/auth/v1/admin/users" \
+              -H "apikey: $SERVICIO" -H "Authorization: Bearer $SERVICIO" -H "Content-Type: application/json" \
+              -d "{\"email\":\"$1\",\"password\":\"$DEMO_CLAVE\",\"email_confirm\":true,\"user_metadata\":$2}")
+            echo "Usuario $1: HTTP $codigo"; [ "$codigo" -lt 300 ]
+          }
+          if [ "${{ matrix.producto }}" = fumio ]; then
+            usuario admin@demo.local '{"nombre":"Laura Méndez"}'
+            usuario tecnico1@demo.local '{"nombre":"Carlos Peña","rol":"tecnico"}'
+            usuario tecnico2@demo.local '{"nombre":"Miguel Rosario","rol":"tecnico"}'
+          else
+            usuario plataforma@demo.local '{}'
+            usuario dueno@demo.local '{"nombre":"Rosa Almonte"}'
+          fi
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f ../onetech/demos/${{ matrix.producto }}-semilla.sql
       - name: Compilar y ejecutar
+        working-directory: app
         run: |
-          set -a
-          source /tmp/demo-env
-          set +a
-          # La CLI nueva cambió los nombres de las variables de «supabase status»: se aceptan ambos.
-          echo "Variables disponibles: $(cut -d= -f1 /tmp/demo-env | tr '\n' ' ')"
+          set -a; source /tmp/demo-env; set +a
           URL="${API_URL:-${SUPABASE_URL:-http://127.0.0.1:54321}}"
           ANON="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
           SERVICIO="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
@@ -61,7 +82,7 @@ jobs:
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICIO"
           export NEXT_PUBLIC_SITE_URL=http://localhost:3000
           # Solo en esta copia temporal: Prezcio exige https en la URL de Supabase y la base local usa http.
-          if [ -f lib/supabase/config.ts ]; then sed -i 's#/^https:\\/\\/.+/#/^https?:\\/\\/.+/#' lib/supabase/config.ts; grep -n "https" lib/supabase/config.ts; fi
+          if [ -f lib/supabase/config.ts ]; then sed -i 's#/^https:\\/\\/.+/#/^https?:\\/\\/.+/#' lib/supabase/config.ts; fi
           # Prezcio no tiene package-lock.json: sin él, npm ci falla.
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
           npm run build
@@ -70,20 +91,31 @@ jobs:
             if curl -fsS http://localhost:3000/ >/dev/null; then exit 0; fi
             sleep 2
           done
-          exit 1
-      - name: Capturas iniciales
+          tail -40 /tmp/demo.log; exit 1
+      - name: Capturar pantallas internas
         run: |
-          npx --yes playwright@1.56.1 install --with-deps chromium
-          mkdir -p capturas
-          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-timeout=3000 http://localhost:3000/ capturas/inicio.png
-          if [ "${{ matrix.producto }}" = fumio ]; then ruta=tecnico; else ruta=equipo; fi
-          npx --yes playwright@1.56.1 screenshot --viewport-size="430,932" --wait-for-timeout=3000 "http://localhost:3000/$ruta" capturas/movil.png
-          git rev-parse HEAD > capturas/revision.txt
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.56.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cp "$GITHUB_WORKSPACE/onetech/demos/capturar.mjs" /tmp/pw/
+          node /tmp/pw/capturar.mjs ${{ matrix.producto }} "$GITHUB_WORKSPACE/capturas"
+          git -C "$GITHUB_WORKSPACE/app" rev-parse HEAD > "$GITHUB_WORKSPACE/capturas/revision.txt"
+          tail -30 /tmp/demo.log > "$GITHUB_WORKSPACE/capturas/servidor.txt" || true
+      - name: Publicar capturas en su rama
+        if: always()
+        run: |
+          [ -d capturas ] || exit 0
+          cd capturas
+          git init -q -b valeria-capturas-${{ matrix.producto }}
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Capturas de demostración de ${{ matrix.producto }} (datos inventados)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:valeria-capturas-${{ matrix.producto }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: capturas-${{ matrix.producto }}
           path: capturas/
           retention-days: 7
       - name: Eliminar entorno temporal
         if: always()
+        working-directory: app
         run: supabase stop --no-backup
