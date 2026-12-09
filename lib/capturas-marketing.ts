@@ -13,6 +13,12 @@ const CATALOGO: Captura[] = [
   { producto: "FactHome", archivo: "facthome-venta-financiada.jpg", palabras: ["financ", "credito", "cuota", "plazo", "inicial", "vende"] },
   { producto: "FactHome", archivo: "facthome-planes.jpg", palabras: ["plan", "interes", "simulador", "mora", "semana", "quincena", "mes"] },
   { producto: "FactHome", archivo: "facthome-catalogo.jpg", palabras: ["catalogo", "mueble", "inventario", "producto", "electro", "comedor", "sala", "colchon"] },
+  { producto: "FumiPOS", archivo: "fumipos-rutas.jpg", palabras: ["ruta", "tecnico", "servicio", "visita", "agenda", "programa", "dia"] },
+  { producto: "FumiPOS", archivo: "fumipos-clientes.jpg", palabras: ["cliente", "sucursal", "frecuencia", "contrato", "cartera"] },
+  { producto: "FumiPOS", archivo: "fumipos-inicio.jpg", palabras: ["control", "gestion", "todo", "sistema", "oficina", "factura", "inventario", "flotilla"] },
+  { producto: "FumiPOS", archivo: "fumipos-mapa.jpg", palabras: ["mapa", "ubicacion", "zona", "region", "recorrido", "gps"] },
+  { producto: "Prezcio", archivo: "prezcio-tablero.jpg", palabras: ["consulta", "reporte", "control", "sucursal", "estadistica", "lector"] },
+  { producto: "Prezcio", archivo: "prezcio-verificador.jpg", palabras: ["pantalla", "verificador", "oferta", "precio", "escane", "cliente", "consulta tu"] },
 ];
 
 const normalizar = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
