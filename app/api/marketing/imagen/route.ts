@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { generateImage } from "ai";
-import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
+import { IMAGEN_IA, MODELO_IMAGEN, adminDe, anotarFotoIa, cupoFotosIa } from "@/lib/marketing";
 import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto, ESTILOS } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 import { capturaMarketing } from "@/lib/capturas-marketing";
@@ -64,10 +64,13 @@ export async function POST(req: Request) {
     if (tipo === "tarjeta" && !historia) return await guardar(await imagenMarca(p.tema, identidad || p.texto, variante), "image/png");
     // Foto con IA: un reintento si falla; si vuelve a fallar se informa el error y se conserva la imagen anterior.
     const foto = async (opciones: { size?: `${number}x${number}`; aspectRatio?: `${number}:${number}` }, texto: string) => {
+      const cupo = await cupoFotosIa(sb, p.negocio_id as string);
+      if (cupo.quedan <= 0) throw new Error(`llegaste al límite de ${cupo.limite} fotos con IA de este mes. Súbelo en Marketing › Valeria › Freno, o usa «Otra imagen» con un estilo sin foto. Se conservó la imagen anterior.`);
       let ultimo: unknown;
       for (let intento = 1; intento <= 2; intento++) {
         try {
           const r = await generateImage({ model: MODELO_IMAGEN, prompt: texto, ...opciones });
+          await anotarFotoIa(sb, p.negocio_id as string, "publicacion").catch(() => {});
           return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch (e) {
           ultimo = e;

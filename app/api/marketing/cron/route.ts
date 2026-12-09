@@ -21,6 +21,14 @@ async function correr() {
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Revisar en el portal</a> y toca «Publicar ahora» cuando esté resuelto.</p>`).catch(() => {});
     }
   }
+  // Lo detenido por la pausa o por el tope del día: un correo al día por negocio.
+  const { data: retenidas } = await servidor().rpc("mk_retenidas", { p_secreto: SECRETO() });
+  for (const x of (retenidas ?? []) as { negocio: string; motivo: "pausa" | "tope"; cuantas: number }[]) {
+    await avisarVentas(x.motivo === "pausa" ? `⏸️ Valeria está en pausa · ${x.cuantas} publicaciones esperando` : `✋ Valeria llegó al tope del día · ${x.cuantas} publicaciones esperando`,
+      `<p>${x.negocio}: ${x.cuantas} publicaciones aprobadas ya pasaron su hora y no salieron porque ${x.motivo === "pausa" ? "la publicación automática está en pausa" : "se llegó al máximo de publicaciones por día"}.</p>
+      <p>Lo que tenga más de 2 días de atraso ya no sale solo. Puedes ${x.motivo === "pausa" ? "quitar la pausa" : "subir el máximo por día"} o tocar «Publicar ahora» en las que quieras.</p>
+      <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`).catch(() => {});
+  }
   return NextResponse.json({ publicadas: r.filter((x) => x.ok).length, errores: r.filter((x) => !x.ok).length });
 }
 export const POST = correr;
