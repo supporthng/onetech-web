@@ -1,0 +1,75 @@
+name: Demos Supabase locales
+on:
+  workflow_dispatch:
+  push:
+    branches: [valeria-capturas-reales]
+    paths: ['.github/workflows/capturas-supabase.yml']
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        producto: [fumio, prezio]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: supporthng/${{ matrix.producto }}
+          token: ${{ secrets.DEMO_REPOS_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.79.0
+      - name: Iniciar Supabase local
+        run: |
+          test -f supabase/config.toml || supabase init
+          supabase start
+          supabase status -o env > /tmp/demo-env
+          chmod 600 /tmp/demo-env
+      - name: Aplicar esquema original de FumiPOS
+        if: matrix.producto == 'fumio'
+        run: |
+          set -a
+          source /tmp/demo-env
+          set +a
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/01_esquema.sql
+      - name: Compilar y ejecutar
+        run: |
+          set -a
+          source /tmp/demo-env
+          set +a
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          npm ci
+          npm run build
+          npm start > /tmp/demo.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Capturas iniciales
+        run: |
+          npx --yes playwright@1.56.1 install --with-deps chromium
+          mkdir -p capturas
+          npx --yes playwright@1.56.1 screenshot --viewport-size="1440,1000" --wait-for-time=3000 http://localhost:3000/ capturas/inicio.png
+          if [ "${{ matrix.producto }}" = fumio ]; then ruta=tecnico; else ruta=equipo; fi
+          npx --yes playwright@1.56.1 screenshot --viewport-size="430,932" --wait-for-time=3000 "http://localhost:3000/$ruta" capturas/movil.png
+          git rev-parse HEAD > capturas/revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas-${{ matrix.producto }}
+          path: capturas/
+          retention-days: 7
+      - name: Eliminar entorno temporal
+        if: always()
+        run: supabase stop --no-backup
