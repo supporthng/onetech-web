@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
 import { WhatsApp } from "@/components/marketing/WhatsApp";
+import { ETAPAS, etapaDe, type Lanzamientos } from "@/lib/marketing-etapas";
 
-type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null; publicar_pausado?: boolean; tope_diario?: number; fotos_ia_mes?: number };
+type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null; publicar_pausado?: boolean; tope_diario?: number; fotos_ia_mes?: number; lanzamientos?: Lanzamientos | null };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
 type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; clics?: number; metricas?: Record<string, number> | null; estado: string; resultado: Record<string, string>; error: string | null };
 
@@ -462,7 +463,7 @@ function Ciclo({ n }: { n: Negocio }) {
 
 /** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
 function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
-  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "", publicar_pausado: !!n.publicar_pausado, tope_diario: n.tope_diario ?? 6, fotos_ia_mes: n.fotos_ia_mes ?? 60 });
+  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "", publicar_pausado: !!n.publicar_pausado, tope_diario: n.tope_diario ?? 6, fotos_ia_mes: n.fotos_ia_mes ?? 60, lanzamientos: (n.lanzamientos ?? {}) as Lanzamientos });
   const [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(false);
   const guardar = async (cambios: Partial<typeof f> = {}) => {
     const nuevo = { ...f, ...cambios }; setF(nuevo);
@@ -520,6 +521,7 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
           </select>
         </label>
       </div>
+      <Lanzamiento marcas={f.lanzamientos} cambiar={(v) => guardar({ lanzamientos: v })} />
       <label className="campo-form">Indicaciones fijas para el agente (opcional)
         <textarea rows={2} value={f.piloto_indicaciones} placeholder="Ej.: este mes empuja FactPOS para licorerías; menciona la oferta de instalación" onChange={(e) => setF({ ...f, piloto_indicaciones: e.target.value })} onBlur={() => guardar()} />
       </label>
@@ -531,6 +533,45 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
       <Freno f={f} setF={setF} guardar={guardar} negocio={n.id} />
       <Respuestas n={n} conectado={conectado} guardado={guardado} />
       <Campanas n={n} />
+    </div>
+  );
+}
+
+/** Lanzamiento escalonado por marca: cada marca nueva pasa por presentación → problema y solución → demostración → conversión
+ *  desde su propia fecha. Un producto que se agregue después entra con la fecha de hoy y arranca desde la presentación. */
+function Lanzamiento({ marcas, cambiar }: { marcas: Lanzamientos; cambiar: (v: Lanzamientos) => void }) {
+  const hoy = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  const [nueva, setNueva] = useState({ marca: "", fecha: hoy });
+  const lista = Object.entries(marcas).sort(([, a], [, b]) => a.localeCompare(b));
+  const quitar = (m: string) => { const c = { ...marcas }; delete c[m]; cambiar(c); };
+  const agregar = () => { const m = nueva.marca.trim(); if (!m || !nueva.fecha) return; cambiar({ ...marcas, [m]: nueva.fecha }); setNueva({ marca: "", fecha: hoy }); };
+  return (
+    <div className="tarjeta" style={{ padding: 16, gap: 10 }}>
+      <div>
+        <b>Lanzamiento de marcas nuevas</b>
+        <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>
+          Cada marca avanza cada dos semanas desde su fecha: {ETAPAS.map((x) => x.nombre.toLowerCase()).join(" → ")}.
+          Las que no estén en la lista se tratan como ya conocidas. Cuando salga un producto nuevo, agrégalo aquí.
+        </p>
+      </div>
+      {lista.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+        {lista.map(([m, fecha]) => { const e = etapaDe(fecha, hoy); return (
+          <li key={m} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <b style={{ minWidth: 110 }}>{m}</b>
+            <input type="date" aria-label={`Lanzamiento de ${m}`} value={fecha} onChange={(ev) => ev.target.value && cambiar({ ...marcas, [m]: ev.target.value })} />
+            <span className="suave" style={{ fontSize: 14, flex: 1 }}>{fecha > hoy ? "Empieza " + fecha : `Semana ${e.semana} · etapa ${e.numero} de ${ETAPAS.length}: ${e.nombre}`}</span>
+            <button type="button" className="btn" onClick={() => quitar(m)}>Ya es conocida</button>
+          </li>); })}
+      </ul>}
+      <div style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap" }}>
+        <label className="campo-form" style={{ flex: "1 1 180px" }}>Marca o producto nuevo
+          <input value={nueva.marca} placeholder="Ej.: FactHome" onChange={(e) => setNueva({ ...nueva, marca: e.target.value })} />
+        </label>
+        <label className="campo-form">Se lanza el
+          <input type="date" value={nueva.fecha} onChange={(e) => setNueva({ ...nueva, fecha: e.target.value })} />
+        </label>
+        <button type="button" className="btn btn-azul" disabled={!nueva.marca.trim()} onClick={agregar}>Agregar</button>
+      </div>
     </div>
   );
 }
