@@ -43,9 +43,16 @@ export async function plantillas(waba: string): Promise<Plantilla[]> {
 
 /** Números de una cuenta de WhatsApp Business, para elegir cuál agregar. */
 export async function numerosDeWaba(waba: string) {
-  const r = await wa<{ data: { id: string; display_phone_number: string; verified_name: string; quality_rating?: string }[] }>(
-    `${waba}/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating`);
-  return r.data.map((n) => ({ id: n.id, telefono: n.display_phone_number.replace(/\D/g, ""), nombre: n.verified_name, calidad: n.quality_rating ?? null }));
+  const r = await wa<{ data: { id: string; display_phone_number: string; verified_name: string; quality_rating?: string; status?: string; name_status?: string }[] }>(
+    `${waba}/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating,status,name_status`);
+  return r.data.map((n) => ({ id: n.id, telefono: n.display_phone_number.replace(/\D/g, ""), nombre: n.verified_name, calidad: n.quality_rating ?? null,
+    estado: n.status ?? null, nombreAprobado: n.name_status ?? null }));
+}
+
+/** Activa en la Cloud API un número recién agregado: lo registra con el PIN de verificación en dos pasos (6 dígitos). */
+export async function registrarNumero(phoneNumberId: string, pin: string) {
+  if (!/^\d{6}$/.test(pin)) throw new Error("El PIN debe tener 6 dígitos.");
+  await wa(`${phoneNumberId}/register`, { messaging_product: "whatsapp", pin });
 }
 
 /** Suscribe la app de Onetech a la cuenta de WhatsApp Business para recibir los avisos (mensajes y estados). */
