@@ -1,7 +1,7 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import { SECRETO, conRespaldo, servidor } from "@/lib/marketing";
-import { avisarVentas, conocimiento, equiposTienda } from "@/lib/agente";
+import { avisarVentas, conocimiento, equiposTienda, productosEn } from "@/lib/agente";
 import { CONTACTO } from "@/lib/datos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 import { proximoContacto, TEMPERATURAS, ORIGENES } from "@/lib/prospectos";
@@ -45,6 +45,8 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
   const pagina = String(o.pagina ?? "/").slice(0, 120);
   let prospecto: string | null = /^[0-9a-f-]{36}$/.test(String(o.prospecto ?? "")) ? String(o.prospecto) : null;
   const acciones: Accion[] = [];
+  // Solo los sistemas de los que se habla van completos en el prompt (los demás, resumidos): menos tokens, más rápido.
+  const foco = soporte ? [String(o.sistema)] : productosEn([pagina, ...mensajes.slice(-8).map((m) => m.texto)].join(" "));
 
   const guardar = async (datos: Record<string, unknown>) => {
     const conversacion = mensajes.slice(-12);
@@ -182,7 +184,7 @@ Cómo ayudas:
 - Para cambiar de plan, renovar o comprar, usas hablar_con_persona.
 
 INFORMACIÓN DE ONETECH Y SUS SISTEMAS:
-${conocimiento()}`;
+${conocimiento(foco)}`;
 
   const system = `Eres ${NOMBRE_AGENTE}, la asistente virtual de Onetech (Onessis Technology Group) ${social ? `por ${CANAL[o.canal!]}` : "en su página web"}. Hoy es ${hoyRD()} (hora de República Dominicana); si saludas con la hora, di «${saludoRD()}». ${social ? `${o.nombre ? `El cliente se llama ${corto(o.nombre, 60)} en ${CANAL[o.canal!]}. ` : ""}${o.origen ? `Escribió a partir de: ${corto(o.origen, 400)}. ` : ""}Aquí no hay botones: los enlaces van escritos en el texto. Respuestas aún más cortas (1 a 3 líneas). ${o.meta && META[o.meta] ? `TU OBJETIVO en esta conversación: ${META[o.meta]}. Llévala hacia ahí con naturalidad, sin presionar: primero ayuda, luego propón el paso; si ya lo lograste, no lo repitas.` : ""} ${mensajes.filter((m) => m.rol === "agente").length === 0 ? `Es el PRIMER mensaje de esta conversación: salúdalo por su nombre si lo sabes, preséntate en una línea (soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech) y luego responde o pregunta en qué le ayudas.` : ""}` : `El cliente está viendo la página ${pagina}.`}
 
@@ -237,7 +239,7 @@ Tú: Perfecto. Para una caja le va el plan Básico de FactPOS Bar y Restaurante,
 EQUIPOS que suelen hacer falta (se cotizan; si la tienda está abierta usa buscar_equipos): por cada caja, una computadora o terminal táctil, impresora térmica de 80 mm, lector de código de barras y gaveta de dinero. Bar y restaurante: además, impresora de comandas para la barra o la cocina. Supermercado: balanza y pantalla para el cliente. Prezcio: verificador de 5 o 7 pulgadas en columna. Recuerda que la instalación de FactPOS tiene costo adicional.
 
 INFORMACIÓN DE ONETECH:
-${conocimiento()}`;
+${conocimiento(foco)}`;
 
   try {
     const r = await conRespaldo((model) => generateText({
