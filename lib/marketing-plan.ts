@@ -2,6 +2,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { modeloTexto } from "@/lib/marketing";
 import { festivosEntre } from "@/lib/festivos";
+import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
 
 export const Plan = z.object({
   publicaciones: z.array(z.object({
@@ -43,7 +44,9 @@ export const DIAS_ESTRATEGIA = [
 ];
 const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
-export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string };
+export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string;
+  /** Fecha de lanzamiento de cada marca nueva (marca → AAAA-MM-DD); las que no están se tratan como conocidas. */
+  lanzamientos?: Lanzamientos | null };
 export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null };
 export type Testimonio = { id: string; nombre: string; negocio: string | null; sistema: string | null; estrellas: number; texto: string };
 
@@ -86,6 +89,7 @@ ${o.noticias ? `NOTICIA DE ACTUALIDAD (con su fuente): ${o.noticias}\nHaz UNA pu
 ${o.testimonio ? `TESTIMONIO REAL DE UN CLIENTE (con permiso para publicarlo): «${o.testimonio.texto}» — ${o.testimonio.nombre}${o.testimonio.negocio ? `, ${o.testimonio.negocio}` : ""}${o.testimonio.sistema ? ` (usa ${o.testimonio.sistema})` : ""}, ${o.testimonio.estrellas} de 5 estrellas.\nHaz UNA publicación del feed con este testimonio: cita sus palabras TAL CUAL entre comillas, con su nombre y negocio, y pon testimonio = true en esa publicación (en todas las demás, false). El tema (gancho de la imagen) puede ser una frase corta tomada de sus palabras.` : "No hay testimonio esta semana: testimonio = false en todas."}
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
+${guiaLanzamiento(p.lanzamientos, desde)}
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
