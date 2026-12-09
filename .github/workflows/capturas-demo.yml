@@ -1,6 +1,9 @@
 name: Capturas de demostración
 on:
   workflow_dispatch:
+  push:
+    branches: [valeria-capturas-reales]
+    paths: ['.github/workflows/capturas-demo.yml']
 permissions:
   contents: read
 jobs:
