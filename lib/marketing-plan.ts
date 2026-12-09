@@ -15,6 +15,9 @@ export const Plan = z.object({
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
     prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen"),
     gancho: z.enum(["pregunta", "dato", "error_comun", "historia", "lista", "reto", "beneficio"]).describe("Estilo del gancho (prueba A/B): pregunta que pica, dato o número, error común, mini historia, lista de 3, reto o pregunta para comentar, beneficio directo"),
+    escena_problema: z.string().describe("SOLO reels (en lo demás, vacío): escena 2 del video, el problema del dueño de negocio en máximo 9 palabras, por ejemplo «Cuadres que no cuadran y mercancía que se pierde»"),
+    escena_solucion: z.string().describe("SOLO reels (en lo demás, vacío): escena 3, cómo lo resuelve el sistema nombrándolo, máximo 10 palabras, por ejemplo «FactPOS cuadra tu caja solo, en segundos»"),
+    escena_llamado: z.string().describe("SOLO reels (en lo demás, vacío): escena 4, el llamado en máximo 7 palabras, por ejemplo «Pide tu demo gratis por WhatsApp»"),
     testimonio: z.boolean().describe("true solo en la publicación hecha con el testimonio real que te dieron"),
   })),
 });
@@ -48,7 +51,8 @@ const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viern
 export type Perfil = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string;
   /** Fecha de lanzamiento de cada marca nueva (marca → AAAA-MM-DD); las que no están se tratan como conocidas. */
   lanzamientos?: Lanzamientos | null };
-export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null };
+export type Guion = { problema: string; solucion: string; llamado: string };
+export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null; guion?: Guion | null };
 export type Testimonio = { id: string; nombre: string; negocio: string | null; sistema: string | null; estrellas: number; texto: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
@@ -89,7 +93,7 @@ ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 ${GUIA_MARKETING}
 Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas del feed entre 8:00 y 20:30. Instagram siempre lleva imagen.
-REELS: siguen la estructura de 30 segundos de la guía; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
+REELS: video de 4 escenas con la estructura de 30 segundos de la guía (llena escena_problema, escena_solucion y escena_llamado; en feed e historias déjalas vacías); el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
 HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`;
   const lanzamiento = guiaLanzamiento(p.lanzamientos, desde);
   // El modelo a veces entrega menos de lo pedido: se le vuelve a pedir lo que falte (hasta 2 vueltas más), sin repetir temas ni horas.
@@ -119,7 +123,8 @@ ${cuerpo}`
   const filas = hechas.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + x.dia * 86400000 + (h * 60 + m) * 60000);
-    return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador", gancho: x.gancho ?? null, testimonio_id: x.testimonio && o.testimonio ? o.testimonio.id : null };
+    return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador", gancho: x.gancho ?? null, testimonio_id: x.testimonio && o.testimonio ? o.testimonio.id : null,
+      guion: x.formato === "reel" && x.escena_problema?.trim() ? { problema: x.escena_problema.trim(), solucion: x.escena_solucion.trim(), llamado: x.escena_llamado.trim() } : null };
   });
   return { filas, fin };
 }
