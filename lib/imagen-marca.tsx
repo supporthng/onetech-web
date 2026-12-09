@@ -4,7 +4,7 @@ import { piezaEstilo, zonaFoto } from "@/lib/estilos-pieza";
 
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
 const FACTHOME = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFjdEhvbWU8L3RpdGxlPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSIjMEYyNzQ0Ii8+PHBhdGggZD0iTTE1NiA0MDIgVjIwMiBMMjU2IDExOCBMMzU2IDIwMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjdGMEU2IiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTU2IDI5MiBIMjcyIiBmaWxsPSJub25lIiBzdHJva2U9IiNFOUEyM0IiIHN0cm9rZS13aWR0aD0iNDYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=";
-const PRODUCTOS = [
+export const PRODUCTOS = [
   { re: /facthome/i, nombre: "FactHome", logo: FACTHOME, color: "#E9A23B" },
   { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#2DD4BF" },
   { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
