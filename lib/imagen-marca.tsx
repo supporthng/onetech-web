@@ -67,7 +67,21 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
 export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0, cuadrada = false): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
-  const oferta = p ? BENEFICIOS[p.nombre] : undefined;
+  const base = p ? BENEFICIOS[p.nombre] : undefined;
+  const contexto = (frase + " " + texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const enfoque = /a mano|sin sistema|filas largas|errores|descontrol/.test(contexto) ? "problema"
+    : /como |aprende|conoce|guia|consejo/.test(contexto) ? "educativo"
+    : /demo|solicita|descubre|contrata/.test(contexto) ? "conversion"
+    : /crece|crecer|futuro|nivel|tranquilidad/.test(contexto) ? "aspiracional"
+    : /inventario|factur|cobro|ruta|precio|entrega|tecnico/.test(contexto) ? "funcional"
+    : "beneficio";
+  const puntos = base?.puntos ?? [];
+  const palabras = contexto.split(/[^a-z]+/).filter(x => x.length > 3);
+  const relevancia = (v: string) => palabras.filter(x => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(x)).length;
+  const orden = [...puntos].sort((a,b) => relevancia(b)-relevancia(a));
+  const oferta = base ? { frase: enfoque === "aspiracional" ? "Crece con " + p!.nombre : enfoque === "educativo" ? "Conoce " + p!.nombre : enfoque === "funcional" ? p!.nombre + " para tu negocio" : base.frase,
+    puntos: enfoque === "problema" || enfoque === "conversion" ? orden : enfoque === "aspiracional" ? [] : orden.slice(0, enfoque === "funcional" ? 1 : 2) } : undefined;
+  const cta = enfoque === "educativo" ? "Conoce más" : enfoque === "aspiracional" ? "Hablemos de tu negocio" : enfoque === "funcional" ? "Descubre cómo funciona" : enfoque === "beneficio" ? "Conoce la solución" : "Solicita tu demo hoy";
   const f = /^(caja que cobra a mano)$/i.test(frase.trim()) ? "¿Todavía cobras a mano?" : titularVisual(frase).replace(/[.。]+$/, "");
   const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
@@ -95,7 +109,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
               <div style={{ fontSize: cuadrada ? 32 : 42, color: acento, fontFamily: "Sora", display: "flex" }}>{oferta.frase}</div>
               {oferta.puntos.map(punto => <div key={punto} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: cuadrada ? 26 : 34 }}><span style={{ width: 12, height: 12, borderRadius: 6, background: acento }} />{punto}</div>)}
             </div>}
-            <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>Solicita tu demo hoy</div>
+            <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>{cta}</div>
             <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
               <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
             </div>
