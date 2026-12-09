@@ -31,7 +31,59 @@ export const esPresentacion = (tema: string) => /^\s*(te presentamos|¿?\s*qu[e�
 export async function imagenPresentacion(tema: string, historia = false): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(tema));
   const alto = historia ? 1920 : 1350;
-  return p ? producto(p, alto) : onetech(tema, alto);
+  if (p) return producto(p, alto);
+  if (/hoy les presentamos/i.test(tema)) return adelanto(alto);
+  if (/hola,? somos/i.test(tema)) return saludo(alto);
+  return onetech(tema, alto);
+}
+
+const FONDO = { background: "#0B1430", backgroundImage: "radial-gradient(circle at 50% 30%, #3D7BFF66, transparent 50%), radial-gradient(circle at 50% 110%, #1559B566, transparent 55%)" };
+
+/** El adelanto de la mañana: genera curiosidad sin revelar los sistemas (eso es al mediodía). */
+async function adelanto(alto: number) {
+  const r = new ImageResponse(
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "150px 80px 170px", color: "#fff", fontFamily: "Plex", ...FONDO }}>
+      <div style={{ display: "flex", padding: "12px 26px", borderRadius: 999, border: "2px solid rgba(255,255,255,.2)", fontSize: 30, color: "#c9d2e3" }}>Hoy, jueves</div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+        <div style={{ fontFamily: "Sora", fontSize: 78, color: "#c9d2e3", letterSpacing: -2 }}>Hoy les presentamos</div>
+        <img src={svg(LOGO)} style={{ width: 860, marginTop: 70 }} />
+        <div style={{ width: 140, height: 10, borderRadius: 5, background: "#3D7BFF", marginTop: 80 }} />
+        <div style={{ fontSize: 46, lineHeight: 1.4, color: "#dbe4f5", marginTop: 60, textAlign: "center", display: "flex", maxWidth: 860 }}>Una empresa dominicana que crea sistemas para que tu negocio venda, cobre y se organice mejor.</div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}>
+        <div style={{ fontFamily: "Sora", fontSize: 54, display: "flex" }}>Al mediodía te contamos más</div>
+        <div style={{ display: "flex", padding: "22px 50px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 40 }}>Activa las notificaciones</div>
+      </div>
+    </div>,
+    { width: 1080, height: alto, fonts: fuentes() });
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+/** El cierre de la noche: saludo cercano y la invitación a seguir la cuenta y escribir. */
+async function saludo(alto: number) {
+  const r = new ImageResponse(
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "150px 80px 170px", color: "#fff", fontFamily: "Plex", ...FONDO }}>
+      <img src={svg(LOGO)} style={{ height: 60, alignSelf: "flex-start" }} />
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <div style={{ fontFamily: "Sora", fontSize: 170, lineHeight: 1, letterSpacing: -6 }}>Hola,</div>
+        <div style={{ fontFamily: "Sora", fontSize: 120, lineHeight: 1.05, letterSpacing: -4, color: "#8DB8FF", marginTop: 10 }}>somos Onetech</div>
+        <div style={{ fontSize: 46, lineHeight: 1.4, color: "#dbe4f5", marginTop: 50, display: "flex" }}>Desde 2016 hacemos tecnología para el comercio dominicano.</div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+        {[["Mañana", "te presentamos FactPOS"], ["Esta semana", "un sistema para cada negocio"], ["Siempre", "respondemos por WhatsApp"]].map(([a, b]) => (
+          <div key={a} style={{ display: "flex", alignItems: "center", gap: 24, padding: "28px 30px", borderRadius: 24, background: "rgba(255,255,255,.07)", border: "2px solid rgba(141,184,255,.3)" }}>
+            <div style={{ fontFamily: "Sora", fontSize: 36, color: "#8DB8FF", width: 250, display: "flex" }}>{a}</div>
+            <div style={{ fontSize: 38, display: "flex" }}>{b}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
+        <div style={{ display: "flex", padding: "22px 50px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 40 }}>Síguenos @onetechrd</div>
+        <div style={{ fontSize: 32, color: "#c9d2e3", display: "flex" }}>WhatsApp 809-723-0340</div>
+      </div>
+    </div>,
+    { width: 1080, height: alto, fonts: fuentes() });
+  return new Uint8Array(await r.arrayBuffer());
 }
 
 /** Onetech: la marca y sus cuatro sistemas. */
