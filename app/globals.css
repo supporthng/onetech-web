@@ -786,3 +786,24 @@ button.va-tarjeta { cursor: pointer; }
 .va .seg button { flex: 1; }
 .va .fila-admin { padding: 12px; }
 .va-tarjeta .btn { white-space: nowrap; flex-shrink: 0; }
+.ve-mic { flex-shrink: 0; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--borde); background: #0b0f17; color: #fff; font-size: 20px; cursor: pointer; }
+.ve-mic.activo { background: #dc2626; border-color: #dc2626; animation: ve-latido 1.2s ease-in-out infinite; }
+@keyframes ve-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .55); } 50% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); } }
+.ve-mini[aria-pressed="true"] { border-color: var(--azul); color: var(--azul-claro); }
+.va-form textarea { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
+/* Vista previa de una publicación en la app de Valeria */
+button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1px solid var(--linea); color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 8px 0 0; }
+.va-linea .va-mini-img { width: 48px; height: 60px; }
+.va-previa { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); background: rgba(3, 6, 15, .82); backdrop-filter: blur(6px); }
+.va-previa-caja { width: min(480px, 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; }
+.va-previa-cabeza { display: flex; align-items: center; gap: 10px; padding: 12px 12px 0 14px; }
+.va-previa-cabeza small { display: block; font-size: 12px; color: var(--texto-3); }
+.va-previa-medio { background: #000; display: grid; place-items: center; }
+.va-previa-medio img, .va-previa-medio video { width: 100%; height: auto; max-height: 70vh; object-fit: contain; display: block; }
+.va-previa-medio.vertical img, .va-previa-medio.vertical video { max-height: 72vh; width: auto; max-width: 100%; }
+.va-previa-texto { display: flex; flex-direction: column; gap: 6px; padding: 0 14px; }
+.va-previa-texto p { margin: 0; white-space: pre-wrap; font-size: 15px; color: var(--texto-2); line-height: 1.5; }
+.va-palabra { padding: 6px 12px; border-radius: 10px; background: #0b0f17; border: 1px solid var(--azul); color: var(--azul-claro); font-family: var(--mono); font-weight: 700; letter-spacing: .04em; }
+.va-apagada { opacity: .6; }
+.va-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-2); }
+.va-form input, .va-form select { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }

@@ -6,6 +6,7 @@ import { PuertaPortal } from "@/components/tienda/Admin";
 import Prospectos from "@/components/tienda/admin/Prospectos";
 import ValeriaEquipo from "@/components/tienda/admin/ValeriaEquipo";
 import { ABIERTOS, TEMPERATURAS } from "@/lib/prospectos";
+import { useDictado } from "./voz";
 
 type Pantalla = "inicio" | "publicaciones" | "prospectos" | "valeria";
 type Pub = { id: string; fecha: string; estado: string; formato: string; tema: string; texto: string; imagen: string | null; redes: string[]; error: string | null; clics: number | null;
@@ -83,6 +84,7 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
   const [neg, setNeg] = useState<Negocio | null>(null);
   const [embudo, setEmbudo] = useState<Embudo | null>(null);
   const [proximas, setProximas] = useState<Pub[]>([]);
+  const [previa, setPrevia] = useState<Pub | null>(null);
   const [pros, setPros] = useState<ProspectoCorto[] | null>(null);
   const [error, setError] = useState("");
 
@@ -150,10 +152,11 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
             </div>
             {proximas.length === 0 && <p className="suave" style={{ margin: 0 }}>No hay nada programado.</p>}
             {proximas.map((p) => (
-              <div key={p.id} className="va-linea">
+              <button type="button" key={p.id} className="va-linea" onClick={() => setPrevia(p)} aria-label={`Ver «${p.tema}»`}>
+                <Miniatura p={p} />
                 <span className="va-hora">{tituloDia(diaRD(p.fecha))}<br /><b>{hora(p.fecha)}</b></span>
                 <span style={{ flex: 1, minWidth: 0 }}><b className="va-corta">{p.tema}</b><small className="suave">{FORMATO[p.formato] ?? p.formato} · <span style={{ color: ESTADO[p.estado]?.[1] }}>{ESTADO[p.estado]?.[0] ?? p.estado}</span></small></span>
-              </div>
+              </button>
             ))}
           </section>
 
@@ -168,6 +171,8 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
           )}
         </>
       )}
+      {previa && <VistaPrevia p={previa} cerrar={() => setPrevia(null)} editar={() => { setPrevia(null); ir("publicaciones"); }} />}
+      {total && <Gastos />}
       <button type="button" className="va-tarjeta va-hoy" onClick={() => ir("valeria")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/api/valeria/avatar" alt="" width={44} height={44} style={{ borderRadius: "50%" }} />
@@ -178,19 +183,69 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
   );
 }
 
+const esVideo = (p: Pub) => /\.mp4(\?|$)/.test(p.imagen ?? "");
+
+/** La imagen chiquita de una publicación (o 🎬 si es un video). */
+function Miniatura({ p }: { p: Pub }) {
+  if (!p.imagen) return <span className="va-mini-img va-mini-video" aria-hidden>📝</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return esVideo(p) ? <span className="va-mini-img va-mini-video" aria-hidden>🎬</span> : <img className="va-mini-img" src={p.imagen} alt="" loading="lazy" />;
+}
+
+/** Cómo se verá en Facebook e Instagram: la imagen o el video completo y el texto, a pantalla completa. */
+function VistaPrevia({ p, cerrar, editar }: { p: Pub; cerrar: () => void; editar: () => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    window.addEventListener("keydown", esc); document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", esc); document.body.style.overflow = ""; };
+  }, [cerrar]);
+  const [estado, color] = ESTADO[p.estado] ?? [p.estado, "#9aa6bd"];
+  return (
+    <div className="va-previa" role="dialog" aria-modal="true" aria-label={`Vista previa: ${p.tema}`} onClick={cerrar}>
+      <div className="va-previa-caja" onClick={(e) => e.stopPropagation()}>
+        <div className="va-previa-cabeza">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/api/valeria/avatar" alt="" width={32} height={32} style={{ borderRadius: "50%" }} />
+          <span style={{ flex: 1, minWidth: 0 }}><b>onetechrd</b><small>{tituloDia(diaRD(p.fecha))} · {hora(p.fecha)} · {FORMATO[p.formato] ?? p.formato} · <span style={{ color }}>{estado}</span></small></span>
+          <button type="button" className="ve-mini" onClick={cerrar} aria-label="Cerrar">×</button>
+        </div>
+        <div className={"va-previa-medio" + (p.formato === "feed" ? "" : " vertical")}>
+          {p.imagen && (esVideo(p)
+            ? <video src={p.imagen} controls playsInline autoPlay muted preload="metadata" />
+            // eslint-disable-next-line @next/next/no-img-element
+            : <img src={p.imagen} alt="" />)}
+          {!p.imagen && <p className="suave" style={{ padding: 24 }}>Sin imagen todavía.</p>}
+        </div>
+        <div className="va-previa-texto">
+          <b>{p.tema}</b>
+          {p.formato !== "historia" && <p>{p.texto}</p>}
+          <small className="suave">Sale en {p.redes.map((r) => (r === "facebook" ? "Facebook" : r === "instagram" ? "Instagram" : r)).join(" e ")}.</small>
+        </div>
+        <div className="va-acciones" style={{ padding: "0 14px 14px" }}>
+          <button type="button" className="btn btn-borde" onClick={editar}>Aprobar o editar</button>
+          <button type="button" className="btn btn-azul" onClick={cerrar}>Listo</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Kpi({ n, t }: { n?: number; t: string }) {
   return <div className="va-kpi"><b>{n === undefined ? "…" : num(n)}</b><small>{t}</small></div>;
 }
 
 /* ---------------- Publicaciones: aprobar, corregir o quitar desde el celular ---------------- */
 function Publicaciones() {
-  const [vista, setVista] = useState<"proximas" | "publicadas">("proximas");
+  const [vista, setVista] = useState<"proximas" | "publicadas" | "campanas">("proximas");
   const [lista, setLista] = useState<Pub[] | null>(null);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [editando, setEditando] = useState<{ id: string; texto: string } | null>(null);
   const [error, setError] = useState("");
+  const [creando, setCreando] = useState(false);
+  const [promo, setPromo] = useState<Pub | null>(null);
 
   const cargar = useCallback(async () => {
+    if (vista === "campanas") return;
     setLista(null);
     const { data: n } = await sb().from("mk_negocios").select("id").order("creado").limit(1).maybeSingle();
     if (!n) { setLista([]); return; }
@@ -232,17 +287,21 @@ function Publicaciones() {
       <div className="seg" role="tablist" style={{ alignSelf: "stretch" }}>
         <button type="button" aria-pressed={vista === "proximas"} onClick={() => setVista("proximas")}>Próximas</button>
         <button type="button" aria-pressed={vista === "publicadas"} onClick={() => setVista("publicadas")}>Publicadas</button>
+        <button type="button" aria-pressed={vista === "campanas"} onClick={() => setVista("campanas")}>Campañas</button>
       </div>
+      {vista !== "campanas" && !creando && <button type="button" className="btn btn-azul" onClick={() => setCreando(true)}>✨ Crear con Valeria</button>}
+      {creando && <CrearPieza cerrar={() => setCreando(false)} creada={() => { setVista("proximas"); cargar(); }} />}
+      {vista === "campanas" && <Campanas />}
       {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
-      {porAprobar.length > 0 && (
+      {vista !== "campanas" && porAprobar.length > 0 && (
         <div className="va-tarjeta va-alerta" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <span><b>{porAprobar.length} por aprobar</b><small className="suave" style={{ display: "block" }}>No salen hasta que las apruebes.</small></span>
           <button type="button" className="btn btn-azul" onClick={aprobarTodas}>Aprobar todas</button>
         </div>
       )}
-      {!lista && <p className="suave">Cargando…</p>}
-      {lista && lista.length === 0 && <p className="suave">{vista === "proximas" ? "No hay publicaciones programadas." : "Todavía no se ha publicado nada."}</p>}
-      {[...dias].map(([dia, pubs]) => (
+      {vista !== "campanas" && !lista && <p className="suave">Cargando…</p>}
+      {vista !== "campanas" && lista && lista.length === 0 && <p className="suave">{vista === "proximas" ? "No hay publicaciones programadas." : "Todavía no se ha publicado nada."}</p>}
+      {vista !== "campanas" && [...dias].map(([dia, pubs]) => (
         <section key={dia} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <h2 className="va-dia">{tituloDia(dia)}</h2>
           {pubs.map((p) => {
@@ -281,6 +340,9 @@ function Publicaciones() {
                 ) : (
                   <p className={"va-texto" + (abiertaEsta ? " abierta" : "")} onClick={() => setAbierta(abiertaEsta ? null : p.id)}>{p.texto}</p>
                 )}
+                {vista === "publicadas" && (promo?.id === p.id
+                  ? <Promocionar p={p} cerrar={() => setPromo(null)} />
+                  : <div className="va-acciones"><button type="button" className="btn btn-borde" onClick={() => setPromo(p)}>📣 Promocionar</button></div>)}
                 {vista === "proximas" && editando?.id !== p.id && (
                   <div className="va-acciones">
                     {p.estado === "borrador" && <button type="button" className="btn btn-azul" onClick={() => cambiar(p, { estado: "aprobada" })}>Aprobar</button>}
@@ -295,5 +357,395 @@ function Publicaciones() {
         </section>
       ))}
     </div>
+  );
+}
+
+/* ---------------- Campañas: «Comenta …» en redes y envíos por WhatsApp ---------------- */
+type Comenta = { id: string; palabra: string; sistema: string | null; meta: string; nota: string | null; activa: boolean; usos: number; creado: string };
+type CampanaWa = { id: string; nombre: string | null; plantilla: string; estado: string; etiqueta: string | null; creado: string };
+type Envio = { campana_id: string; estado: string; respondio: boolean | null };
+const SISTEMA: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" };
+const META: Record<string, string> = { whatsapp: "conseguir su WhatsApp", demo: "agendar una demo", propuesta: "enviar una propuesta" };
+const ESTADO_WA: Record<string, [string, string]> = { enviando: ["Enviando", "#8DB8FF"], terminada: ["Terminada", "#A3E635"], detenida: ["Detenida", "#FBBF24"] };
+
+function Campanas() {
+  const [comenta, setComenta] = useState<Comenta[] | null>(null);
+  const [wa, setWa] = useState<CampanaWa[]>([]);
+  const [envios, setEnvios] = useState<Envio[]>([]);
+  const [prospectos, setProspectos] = useState<Record<string, number>>({});
+  const [error, setError] = useState("");
+  const [nueva, setNueva] = useState<{ palabra: string; sistema: string; meta: string; nota: string } | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    const [k, w, e, p] = await Promise.all([
+      sb().from("mk_campanas").select("id,palabra,sistema,meta,nota,activa,usos,creado").order("creado", { ascending: false }),
+      sb().from("mk_wa_campanas").select("id,nombre,plantilla,estado,etiqueta,creado").order("creado", { ascending: false }).limit(20),
+      sb().from("mk_wa_envios").select("campana_id,estado,respondio").limit(5000),
+      sb().from("prospectos").select("campana").not("campana", "is", null).limit(2000),
+    ]);
+    const err = k.error ?? w.error ?? e.error ?? p.error;
+    if (err) setError(err.message);
+    setComenta((k.data ?? []) as Comenta[]);
+    setWa((w.data ?? []) as CampanaWa[]);
+    setEnvios((e.data ?? []) as Envio[]);
+    const cuenta: Record<string, number> = {};
+    for (const x of (p.data ?? []) as { campana: string }[]) cuenta[x.campana.toUpperCase()] = (cuenta[x.campana.toUpperCase()] ?? 0) + 1;
+    setProspectos(cuenta);
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const alternar = async (k: Comenta) => {
+    setComenta((l) => l?.map((x) => (x.id === k.id ? { ...x, activa: !x.activa } : x)) ?? l);
+    const { error } = await sb().from("mk_campanas").update({ activa: !k.activa }).eq("id", k.id);
+    if (error) { setError(error.message); cargar(); }
+  };
+
+  // La misma regla que en el portal: mayúsculas, sin tildes ni espacios, mínimo 3 letras.
+  const limpia = (t: string) => t.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9Ñ]/g, "");
+  const crear = async () => {
+    if (!nueva) return;
+    const palabra = limpia(nueva.palabra);
+    if (palabra.length < 3) { setError("La palabra debe tener al menos 3 letras."); return; }
+    if (comenta?.some((k) => k.palabra === palabra)) { setError(`Ya existe la campaña ${palabra}.`); return; }
+    setGuardando(true); setError("");
+    const { data: n } = await sb().from("mk_negocios").select("id").order("creado").limit(1).maybeSingle();
+    const { error } = n ? await sb().from("mk_campanas").insert({ negocio_id: n.id, palabra, sistema: nueva.sistema || null, meta: nueva.meta, nota: nueva.nota.trim() || null })
+      : { error: { message: "No hay negocio de marketing configurado." } };
+    setGuardando(false);
+    if (error) { setError(error.message); return; }
+    setNueva(null); cargar();
+  };
+
+  if (!comenta) return <p className="suave">Cargando…</p>;
+  return (
+    <>
+      {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
+      <h2 className="va-dia">«Comenta y te lo envío»</h2>
+      <small className="suave" style={{ marginTop: -8 }}>Quien comenta la palabra en una publicación (o la escribe por mensaje) recibe el material por privado y entra como prospecto.</small>
+      {!nueva && <button type="button" className="btn btn-azul" onClick={() => { setError(""); setNueva({ palabra: "", sistema: "factpos", meta: "demo", nota: "" }); }}>+ Nueva campaña</button>}
+      {nueva && (
+        <form className="va-tarjeta va-form" onSubmit={(e) => { e.preventDefault(); crear(); }}>
+          <h2>Nueva campaña «Comenta»</h2>
+          <label>Palabra que van a comentar
+            <input value={nueva.palabra} autoFocus maxLength={20} placeholder="Ej.: FUMIPOS" autoCapitalize="characters"
+              onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} />
+            {nueva.palabra && <small className="suave">Quedará como <b>{limpia(nueva.palabra) || "…"}</b></small>}
+          </label>
+          <label>Sistema
+            <select value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}>
+              {Object.entries(SISTEMA).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+              <option value="">Onetech (general)</option>
+            </select>
+          </label>
+          <label>Qué busca Valeria después de enviar el material
+            <select value={nueva.meta} onChange={(e) => setNueva({ ...nueva, meta: e.target.value })}>
+              <option value="demo">Agendar una demostración</option>
+              <option value="whatsapp">Conseguir su WhatsApp</option>
+              <option value="propuesta">Enviar una propuesta</option>
+            </select>
+          </label>
+          <label>Nota (opcional)
+            <input value={nueva.nota} maxLength={120} placeholder="Ej.: para fumigadoras, campaña de enero" onChange={(e) => setNueva({ ...nueva, nota: e.target.value })} />
+          </label>
+          <small className="suave">Queda activa al guardar. Para usarla, termina una publicación con «Comenta {limpia(nueva.palabra) || "LA PALABRA"} y te lo envío por mensaje 📩».{!nueva.sistema ? " Sin sistema, Valeria conversa sin enviar material." : ""}</small>
+          <div className="va-acciones">
+            <button type="submit" className="btn btn-azul" disabled={guardando || limpia(nueva.palabra).length < 3}>{guardando ? "Guardando…" : "Crear campaña"}</button>
+            <button type="button" className="btn btn-borde" onClick={() => setNueva(null)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+      {comenta.length === 0 && !nueva && <p className="suave">Todavía no hay campañas.</p>}
+      {comenta.map((k) => (
+        <article key={k.id} className={"va-tarjeta" + (k.activa ? "" : " va-apagada")}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span className="va-palabra">{k.palabra}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <b>{k.sistema ? SISTEMA[k.sistema] ?? k.sistema : "Onetech"}</b>
+              <small className="suave" style={{ display: "block" }}>Valeria busca {META[k.meta] ?? k.meta}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={k.activa} className={"interruptor" + (k.activa ? " on" : "")} onClick={() => alternar(k)} aria-label={`${k.activa ? "Apagar" : "Encender"} ${k.palabra}`}><span className="perilla" /></button>
+          </div>
+          <div className="va-kpis" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            <div className="va-kpi"><b>{num(k.usos)}</b><small>Pidieron el material</small></div>
+            <div className="va-kpi"><b>{num(prospectos[k.palabra.toUpperCase()] ?? 0)}</b><small>Prospectos</small></div>
+          </div>
+          {k.nota && <small className="suave">{k.nota}</small>}
+        </article>
+      ))}
+
+      <Promociones />
+
+      <h2 className="va-dia">WhatsApp</h2>
+      {wa.length === 0 && <p className="suave" style={{ margin: 0 }}>Todavía no hay campañas por WhatsApp. Cuando el número esté activo en la API, se envían desde el portal (Marketing › WhatsApp) y aquí ves cómo van.</p>}
+      {wa.map((c) => {
+        const de = envios.filter((x) => x.campana_id === c.id);
+        const cuenta = (...e: string[]) => de.filter((x) => e.includes(x.estado)).length;
+        const [estado, color] = ESTADO_WA[c.estado] ?? [c.estado, "#9aa6bd"];
+        return (
+          <article key={c.id} className="va-tarjeta">
+            <span><b>{c.nombre || c.plantilla}</b>
+              <small className="suave" style={{ display: "block" }}>{new Intl.DateTimeFormat("es-DO", { timeZone: TZ, day: "numeric", month: "long" }).format(new Date(c.creado))} · plantilla {c.plantilla}{c.etiqueta ? ` · grupo ${c.etiqueta}` : ""} · <span style={{ color }}>{estado}</span></small></span>
+            <div className="va-kpis">
+              <div className="va-kpi"><b>{num(cuenta("enviado", "entregado", "leido"))}</b><small>Enviados</small></div>
+              <div className="va-kpi"><b>{num(cuenta("leido"))}</b><small>Leídos</small></div>
+              <div className="va-kpi"><b>{num(de.filter((x) => x.respondio).length)}</b><small>Respondieron</small></div>
+            </div>
+            {cuenta("fallido") > 0 && <small style={{ color: "#FF8A80" }}>{cuenta("fallido")} no se pudieron enviar.</small>}
+          </article>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------------- Crear con Valeria: una idea (escrita o dictada) → pieza lista en el calendario ---------------- */
+const api = async <T,>(ruta: string, cuerpo: unknown): Promise<T> => {
+  const { data } = await sb().auth.getSession();
+  const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify(cuerpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error ?? "No se pudo completar.");
+  return d as T;
+};
+const IDEAS = ["Presenta FumiPOS a las fumigadoras", "Un consejo para cuadrar la caja sin errores", "Por qué un colmado necesita facturación e-CF", "Historia: ¿todavía cobras a mano?"];
+const manana = () => `${new Date(Date.now() - 4 * 3600_000 + 86400_000).toISOString().slice(0, 10)}T12:30`;
+
+function CrearPieza({ cerrar, creada }: { cerrar: () => void; creada: () => void }) {
+  const [idea, setIdea] = useState("");
+  const [formato, setFormato] = useState<"feed" | "historia" | "reel">("feed");
+  const [fecha, setFecha] = useState(manana());
+  const [ocupado, setOcupado] = useState("");
+  const [error, setError] = useState("");
+  const [pieza, setPieza] = useState<Pub | null>(null);
+  const [cambio, setCambio] = useState("");
+  const dictado = useDictado((t) => setIdea(t));
+
+  const crear = async () => {
+    setOcupado("Valeria está escribiendo…"); setError("");
+    try {
+      const r = await api<{ publicacion: Pub }>("/api/marketing/crear", { idea, formato, fecha: new Date(`${fecha}:00-04:00`).toISOString() });
+      setPieza(r.publicacion); creada();
+    } catch (e) { setError((e as Error).message); }
+    setOcupado("");
+  };
+  const rehacer = async () => {
+    if (!pieza) return;
+    setOcupado("Reescribiendo…"); setError("");
+    try { const r = await api<{ texto: string }>("/api/marketing/redactar", { id: pieza.id, indicacion: cambio }); setPieza({ ...pieza, texto: r.texto }); setCambio(""); }
+    catch (e) { setError((e as Error).message); }
+    setOcupado("");
+  };
+  const foto = async () => {
+    if (!pieza) return;
+    if (!confirm("¿Generar una foto con IA? Cuesta y cuenta para el tope de fotos del mes.")) return;
+    setOcupado("Creando la foto… (hasta un minuto)"); setError("");
+    try { const r = await api<{ imagen: string }>("/api/marketing/imagen", { id: pieza.id, tipo: "foto" }); setPieza({ ...pieza, imagen: r.imagen }); creada(); }
+    catch (e) { setError((e as Error).message); }
+    setOcupado("");
+  };
+  const estado = async (nuevo: "aprobada" | "borrador") => {
+    if (!pieza) return;
+    const { error } = await sb().from("mk_publicaciones").update({ estado: nuevo, actualizado: new Date().toISOString() }).eq("id", pieza.id);
+    if (error) { setError(error.message); return; }
+    setPieza({ ...pieza, estado: nuevo }); creada();
+  };
+  const descartar = async () => {
+    if (!pieza || !confirm("¿Descartar esta pieza?")) return;
+    await sb().from("mk_publicaciones").delete().eq("id", pieza.id);
+    creada(); cerrar();
+  };
+
+  return (
+    <section className="va-tarjeta va-form">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+        <h2>✨ Crear con Valeria</h2>
+        <button type="button" className="ve-mini" onClick={cerrar} aria-label="Cerrar">×</button>
+      </div>
+      {!pieza && (
+        <>
+          <label>¿Qué quieres publicar?
+            <span style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+              <textarea rows={3} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder={dictado.escuchando ? "Te escucho…" : "Ej.: presenta Prezcio a los supermercados, que el cliente vea el precio solo"} style={{ flex: 1 }} />
+              {dictado.disponible && <button type="button" className={"ve-mic" + (dictado.escuchando ? " activo" : "")} onClick={dictado.escuchando ? dictado.parar : dictado.empezar} aria-label={dictado.escuchando ? "Dejar de escuchar" : "Dictar la idea"}>{dictado.escuchando ? "■" : "🎤"}</button>}
+            </span>
+          </label>
+          {dictado.error && <small style={{ color: "#FF8A80" }}>{dictado.error}</small>}
+          {!idea && <div className="chips">{IDEAS.map((x) => <button key={x} type="button" onClick={() => setIdea(x)}>{x}</button>)}</div>}
+          <div className="seg" role="group" aria-label="Formato">
+            {([["feed", "Publicación"], ["historia", "Historia"], ["reel", "Reel"]] as const).map(([v, n]) => <button key={v} type="button" aria-pressed={formato === v} onClick={() => setFormato(v)}>{n}</button>)}
+          </div>
+          <label>Cuándo sale
+            <input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          </label>
+          <button type="button" className="btn btn-azul" disabled={!!ocupado || idea.trim().length < 4} onClick={crear}>{ocupado || "Crear"}</button>
+          <small className="suave">Valeria escribe el texto con tu guía de marca y le pone la imagen de la marca (gratis). Queda por aprobar.</small>
+        </>
+      )}
+      {pieza && (
+        <>
+          <div className={"va-previa-medio" + (pieza.formato === "feed" ? "" : " vertical")} style={{ borderRadius: 12, overflow: "hidden" }}>
+            {pieza.imagen && (/\.mp4(\?|$)/.test(pieza.imagen)
+              ? <video src={pieza.imagen} controls playsInline preload="metadata" />
+              // eslint-disable-next-line @next/next/no-img-element
+              : <img src={pieza.imagen} alt="" />)}
+          </div>
+          <b>{pieza.tema}</b>
+          <p className="va-texto abierta" style={{ cursor: "default" }}>{pieza.texto}</p>
+          <small className="suave">{tituloDia(diaRD(pieza.fecha))} · {hora(pieza.fecha)} · <span style={{ color: ESTADO[pieza.estado]?.[1] }}>{ESTADO[pieza.estado]?.[0] ?? pieza.estado}</span></small>
+          <label>¿Algo que cambiar?
+            <input value={cambio} onChange={(e) => setCambio(e.target.value)} placeholder="Ej.: más corto, menciona el precio, tono más cercano" />
+          </label>
+          {ocupado && <p role="status" className="suave" style={{ margin: 0 }}>{ocupado}</p>}
+          <div className="va-acciones">
+            <button type="button" className="btn btn-borde" disabled={!!ocupado} onClick={rehacer}>{cambio ? "Aplicar cambio" : "Otra versión"}</button>
+            {pieza.formato !== "reel" && <button type="button" className="btn btn-borde" disabled={!!ocupado} onClick={foto}>Foto con IA</button>}
+            {pieza.estado === "borrador"
+              ? <button type="button" className="btn btn-azul" disabled={!!ocupado} onClick={() => estado("aprobada")}>Aprobar</button>
+              : <button type="button" className="btn btn-borde" disabled={!!ocupado} onClick={() => estado("borrador")}>Detener</button>}
+            <button type="button" className="btn btn-borde" style={{ color: "#FF8A80" }} disabled={!!ocupado} onClick={descartar}>Descartar</button>
+          </div>
+          <button type="button" className="btn btn-borde" onClick={() => { setPieza(null); setIdea(""); }}>Crear otra</button>
+        </>
+      )}
+      {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
+    </section>
+  );
+}
+
+/* ---------------- Promocionar: anuncios de Meta con una publicación que ya salió ---------------- */
+type CuentaAds = { moneda: string; activa: boolean; tope: number; pago: string | null; aviso: string | null; nombre: string; pagos: string };
+type Promocion = { id: string; tema: string; objetivo: string; zona: string; presupuesto_diario: number; moneda: string; dias: number; inicio: string; fin: string; estado: string;
+  gasto: number; alcance: number; impresiones: number; interacciones: number; clics: number; error: string | null };
+const dinero = (n: number, m: string) => `${m === "DOP" ? "RD$" : m === "USD" ? "US$" : `${m} `}${n.toLocaleString("es-DO", { maximumFractionDigits: 2 })}`;
+
+function Promocionar({ p, cerrar }: { p: Pub; cerrar: () => void }) {
+  const [info, setInfo] = useState<{ cuenta: CuentaAds; zonas: Record<string, string>; objetivos: Record<string, string> } | null>(null);
+  const [objetivo, setObjetivo] = useState("interaccion");
+  const [zona, setZona] = useState("rd");
+  const [diario, setDiario] = useState("");
+  const [dias, setDias] = useState(5);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const [listo, setListo] = useState(false);
+  useEffect(() => {
+    api<{ cuenta: CuentaAds; zonas: Record<string, string>; objetivos: Record<string, string> }>("/api/marketing/promocion", { accion: "cuenta" })
+      .then((r) => { setInfo(r); setDiario(r.cuenta.moneda === "USD" ? "5" : "300"); }).catch((e) => setError((e as Error).message));
+  }, []);
+  const monto = Number(diario) || 0, total = monto * dias;
+  const enviar = async () => {
+    if (!info) return;
+    if (!confirm(`¿Promocionar «${p.tema}» por ${dinero(monto, info.cuenta.moneda)} al día durante ${dias} días? Total máximo: ${dinero(total, info.cuenta.moneda)}. Se cobra a tu cuenta publicitaria.`)) return;
+    setOcupado(true); setError("");
+    try { await api("/api/marketing/promocion", { accion: "crear", publicacion: p.id, objetivo, zona, diario: monto, dias }); setListo(true); }
+    catch (e) { setError((e as Error).message); }
+    setOcupado(false);
+  };
+  if (listo) return (
+    <div className="va-tarjeta" style={{ borderColor: "#A3E635" }}>
+      <b>📣 Promoción creada</b>
+      <small className="suave">Meta la revisa (normalmente minutos) y empieza a mostrarla. Ves cómo va en Publicaciones › Campañas › Promociones.</small>
+      <button type="button" className="btn btn-borde" onClick={cerrar}>Listo</button>
+    </div>
+  );
+  return (
+    <div className="va-tarjeta va-form" style={{ background: "#0b0f17" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b>📣 Promocionar</b><button type="button" className="ve-mini" onClick={cerrar} aria-label="Cerrar">×</button></div>
+      {!info && !error && <small className="suave">Revisando tu cuenta publicitaria…</small>}
+      {info?.cuenta.aviso && <p style={{ color: "#FBBF24", margin: 0 }}>{info.cuenta.aviso}</p>}
+      {info && (!info.cuenta.pago || !info.cuenta.activa) && (
+        <a className="btn btn-azul" href={info.cuenta.pagos} target="_blank" rel="noopener">💳 Agregar método de pago en Meta</a>
+      )}
+      {info && info.cuenta.activa && (
+        <>
+          <label>Objetivo
+            <select value={objetivo} onChange={(e) => setObjetivo(e.target.value)}>{Object.entries(info.objetivos).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+          </label>
+          <label>Dónde
+            <select value={zona} onChange={(e) => setZona(e.target.value)}>{Object.entries(info.zonas).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+          </label>
+          <label>Presupuesto por día ({info.cuenta.moneda})
+            <input type="number" inputMode="decimal" min={1} max={info.cuenta.tope} value={diario} onChange={(e) => setDiario(e.target.value)} />
+          </label>
+          <div className="chips" role="group" aria-label="Días">{[3, 5, 7, 14].map((d) => <button key={d} type="button" aria-pressed={dias === d} onClick={() => setDias(d)}>{d} días</button>)}</div>
+          <small className="suave">Personas de 25 años en adelante; Meta busca a quienes más probablemente respondan. Total máximo: <b style={{ color: "var(--texto)" }}>{dinero(total, info.cuenta.moneda)}</b>{info.cuenta.pago ? ` · se cobra a ${info.cuenta.pago}` : ""}. <a href={info.cuenta.pagos} target="_blank" rel="noopener" style={{ color: "var(--azul-claro)" }}>Pagos en Meta</a></small>
+          <button type="button" className="btn btn-azul" disabled={ocupado || monto <= 0 || monto > info.cuenta.tope} onClick={enviar}>{ocupado ? "Creando…" : `Promocionar por ${dinero(total, info.cuenta.moneda)}`}</button>
+        </>
+      )}
+      {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
+      {error && <a className="btn btn-borde" href={info?.cuenta.pagos ?? "https://business.facebook.com/billing_hub/payment_settings/?asset_id=4083388711887386"} target="_blank" rel="noopener">Abrir pagos en Meta</a>}
+    </div>
+  );
+}
+
+function Promociones() {
+  const [lista, setLista] = useState<Promocion[] | null>(null);
+  const [error, setError] = useState("");
+  const cargar = useCallback(() => {
+    api<{ promociones: Promocion[] }>("/api/marketing/promocion", { accion: "lista" }).then((r) => setLista(r.promociones)).catch((e) => { setError((e as Error).message); setLista([]); });
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+  const cambiar = async (x: Promocion, accion: "pausar" | "reanudar") => {
+    if (accion === "pausar" && !confirm("¿Pausar esta promoción? Deja de gastar al momento.")) return;
+    try { await api("/api/marketing/promocion", { accion, id: x.id }); cargar(); } catch (e) { setError((e as Error).message); }
+  };
+  const EST: Record<string, [string, string]> = { activa: ["Activa", "#A3E635"], pausada: ["Pausada", "#FBBF24"], terminada: ["Terminada", "#9aa6bd"], error: ["Error", "#FF8A80"] };
+  return (
+    <>
+      <h2 className="va-dia">Promociones (anuncios)</h2>
+      {!lista && <p className="suave" style={{ margin: 0 }}>Cargando…</p>}
+      {lista && lista.length === 0 && <p className="suave" style={{ margin: 0 }}>Todavía no hay promociones. En Publicaciones › Publicadas, toca «📣 Promocionar» en la que quieras impulsar.</p>}
+      {error && <small style={{ color: "#FF8A80" }}>{error}</small>}
+      {lista?.map((x) => {
+        const [e, c] = EST[x.estado] ?? [x.estado, "#9aa6bd"];
+        return (
+          <article key={x.id} className="va-tarjeta">
+            <span><b>{x.tema}</b><small className="suave" style={{ display: "block" }}>{dinero(x.presupuesto_diario, x.moneda)}/día · {x.dias} días · hasta {new Intl.DateTimeFormat("es-DO", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(x.fin))} · <span style={{ color: c }}>{e}</span></small></span>
+            <div className="va-kpis">
+              <div className="va-kpi"><b>{dinero(x.gasto, x.moneda)}</b><small>Gastado</small></div>
+              <div className="va-kpi"><b>{num(x.alcance)}</b><small>Personas</small></div>
+              <div className="va-kpi"><b>{num(x.interacciones || x.clics)}</b><small>Interacciones</small></div>
+            </div>
+            {x.estado === "activa" && <div className="va-acciones"><button type="button" className="btn btn-borde" onClick={() => cambiar(x, "pausar")}>Pausar</button></div>}
+            {x.estado === "pausada" && new Date(x.fin) > new Date() && <div className="va-acciones"><button type="button" className="btn btn-azul" onClick={() => cambiar(x, "reanudar")}>Reanudar</button></div>}
+          </article>
+        );
+      })}
+    </>
+  );
+}
+
+/* ---------------- Gastos del mes: qué cuesta y qué no ---------------- */
+type Gasto = { ia: { saldo: number; usado: number } | { error: string }; fotos: { limite: number; usadas: number } | null;
+  whatsapp: { limite: number; usados: number; costo_usd: number; precio_usd: number } | null; promociones: Record<string, { gastado: number; comprometido: number }> };
+function Gastos() {
+  const [g, setG] = useState<Gasto | null>(null);
+  const [error, setError] = useState("");
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => { api<Gasto>("/api/marketing/gastos", {}).then(setG).catch((e) => setError((e as Error).message)); }, []);
+  const usd = (n: number) => `US$${n.toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const promos = Object.entries(g?.promociones ?? {});
+  return (
+    <section className="va-tarjeta">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+        <h2>💳 Gastos del mes</h2>
+        <button type="button" className="ve-mini" onClick={() => setAbierto(!abierto)}>{abierto ? "Ocultar" : "Qué es gratis"}</button>
+      </div>
+      {error && <small style={{ color: "#FF8A80" }}>{error}</small>}
+      {!g && !error && <small className="suave">Cargando…</small>}
+      {g && (
+        <div className="va-kpis" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+          <div className="va-kpi">{"error" in g.ia ? <><b>—</b><small>Crédito de IA: no se pudo leer</small></> : <><b>{usd(g.ia.saldo)}</b><small>Saldo de IA en Vercel · usado {usd(g.ia.usado)}</small></>}</div>
+          <div className="va-kpi"><b>{g.fotos ? `${g.fotos.usadas} / ${g.fotos.limite}` : "—"}</b><small>Fotos con IA este mes</small></div>
+          <div className="va-kpi"><b>{g.whatsapp ? usd(g.whatsapp.costo_usd) : "—"}</b><small>WhatsApp: {g.whatsapp ? `${g.whatsapp.usados} de ${g.whatsapp.limite} mensajes` : "sin número activo"}</small></div>
+          <div className="va-kpi"><b>{promos.length ? promos.map(([m, x]) => dinero(x.gastado, m)).join(" + ") : dinero(0, "DOP")}</b><small>Promociones (gastado){promos.some(([, x]) => x.comprometido > x.gastado) ? ` · hasta ${promos.map(([m, x]) => dinero(x.comprometido, m)).join(" + ")}` : ""}</small></div>
+        </div>
+      )}
+      {abierto && (
+        <small className="suave" style={{ lineHeight: 1.5 }}>
+          <b style={{ color: "var(--texto)" }}>Gratis:</b> publicar en Facebook e Instagram, responder mensajes y comentarios, responder por WhatsApp a quien te escribe (24 horas), las imágenes con diseño de marca, la voz de Valeria y Groq en su plan gratis.<br />
+          <b style={{ color: "var(--texto)" }}>Cuesta:</b> fotos con IA y textos con Claude (del saldo de IA de Vercel), cada mensaje de campaña por WhatsApp (~US$0.085) y las promociones (lo que tú elijas).
+        </small>
+      )}
+    </section>
   );
 }
