@@ -41,9 +41,17 @@ export async function POST(req: Request) {
     { re: /\bfactpos\b/i, nombre: "FactPOS", paleta: "#0E1B26, #2DD4BF, #60A5FA, #A3E635, #FBBF24", escena: CAJA },
   ];
   const marca = marcas.find(m => m.re.test(p.tema)) ?? marcas.find(m => m.re.test(descripcion)) ?? marcas.find(m => m.re.test(p.texto));
-  const extra = marca?.escena ?? (PREZCIO.test(contexto) ? LECTOR : FACTPOS.test(contexto) ? CAJA : "");
-  const identidad = marca?.nombre ?? "";
-  const visual = `Use this palette in clothing, environment and accents: ${marca?.paleta ?? "#3D7BFF, white, dark blue"}. Realistic Dominican commercial photography, joyful natural people, warm sunlight, vibrant colors. Leave calm lower space for separately rendered Spanish headline. No invented logos or advertising text.`;
+  const normalizar = (v: string) => v.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const mensaje = normalizar(p.tema || "");
+  const manual = /(?:cobra[rs]?|cobros?|factura[rs]?|facturacion|ventas?|caja|inventario|registro).{0,35}(?:a mano|manual(?:mente)?|sin sistema)|(?:a mano|manual(?:mente)?).{0,25}(?:cobro|caja|factura|venta)/.test(mensaje);
+  const problema = manual || /filas largas|largas filas|clientes esperando|perdida de tiempo|descontrol|errores de caja/.test(mensaje);
+  const extra = manual
+    ? "BEFORE automation: ordinary Dominican shop, clerk recording a cash sale with paper ledger and basic calculator. No computer, POS terminal, tablet, touchscreen, scanner or digital register anywhere. One or two waiting customers with neutral or mildly impatient expressions, never smiling at the delay."
+    : problema
+      ? "Show the commercial problem described by the headline, not its solution. Neutral or mildly concerned expressions, no staged smiles. Do not introduce equipment that contradicts the problem."
+      : marca?.escena ?? (PREZCIO.test(contexto) ? LECTOR : FACTPOS.test(contexto) ? CAJA : "");
+  const identidad = marca?.nombre ?? (FACTPOS.test(contexto) ? "FactPOS" : PREZCIO.test(contexto) ? "Prezcio" : "");
+  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Leave quiet lower space for graphic overlay. The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions.`;
   try {
     // Fecha especial: Valeria vestida para el día felicita con la marca.
     if (p.festivo) {
@@ -57,7 +65,7 @@ export async function POST(req: Request) {
       let fondo: { datos: Uint8Array; tipo: string } | undefined;
       if (IMAGEN_IA) {
         try {
-          const r = await generateImage({ model: MODELO_IMAGEN, prompt: `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style: ${estilo}. ${visual}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`, aspectRatio: "9:16" });
+          const r = await generateImage({ model: MODELO_IMAGEN, prompt: `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`, aspectRatio: "9:16" });
           fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch { /* sin crédito: solo con los colores de la marca */ }
       }
@@ -68,7 +76,7 @@ export async function POST(req: Request) {
         const r = await generateImage({
           model: MODELO_IMAGEN,
           // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
-          prompt: `${extra} ${descripcion}. Style: ${estilo}. ${visual}. Vibrant, colorful and full of life: bright saturated colors, warm golden sunlight, real Dominican people smiling and in motion, lively busy atmosphere, shallow depth of field, dynamic camera angle, crisp high-contrast commercial photography. Square social media photo. No text, no letters, no logos, no watermarks.`,
+          prompt: `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Square social media photo. No text, no letters, no logos, no watermarks.`,
           size: "1024x1024",
         });
         return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, Math.floor(Date.now() / 1000), true), "image/png");
