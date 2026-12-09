@@ -31,6 +31,7 @@ begin
   from t left join public.mk_conexiones c on c.negocio_id = t.negocio_id left join privado.mk_llaves k on k.negocio_id = t.negocio_id;
 end $function$;
 grant execute on function public.mk_tomar(text, uuid) to anon, authenticated, service_role;
+revoke execute on function public.mk_tomar(text, uuid) from public;  -- como estaba antes: solo los roles de Supabase
 
 create or replace function public.mk_resultado(p_secreto text, p_id uuid, p_ok boolean, p_resultado jsonb, p_error text)
 returns void language plpgsql security definer set search_path to '' as $function$
