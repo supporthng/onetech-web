@@ -18,6 +18,8 @@ const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
 const COLORES = ["#3D7BFF", "#2DD4BF", "#8DB8FF", "#A3E635"];
 const buf = (b: string) => Buffer.from(b, "base64");
 const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
+/** Satori (next/og) falla con «reading 'trim'» si un estilo trae undefined: se quitan esas claves. */
+const css = (o: Record<string, string | number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as React.CSSProperties;
 
 export function titularVisual(valor: string, alternativo = "Tecnología para tu negocio"): string {
   const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
@@ -101,9 +103,9 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
     const resultado = new ImageResponse(
       <div style={{width:1080,height:alto,display:"flex",position:"relative",background:papel,color:tinta,fontFamily:"Plex",overflow:"hidden"}}>
         <img src={foto} width={1080} height={alto} style={{position:"absolute",top:0,left:0,width:1080,height:alto,objectFit:"cover"}}/>
-        <div style={{position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined}}/>
-        <div style={{position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"}}/>
-        <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined}}>
+        <div style={css({position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined})}/>
+        <div style={css({position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"})}/>
+        <div style={css({position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined})}>
           <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:68}}>{p.logo&&<img src={svg(p.logo)} width={76} height={76}/>} {p.nombre}</div>
           <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?46:cuadrada?53:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f}</div>
           {beneficios.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:30}}><span style={{display:"flex",width:18,height:18,borderRadius:9,background:acento}}/>{v}</div>)}

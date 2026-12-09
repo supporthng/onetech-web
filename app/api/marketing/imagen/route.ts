@@ -61,31 +61,36 @@ export async function POST(req: Request) {
     }
     // «Tarjeta con texto»: el gancho (tema) en grande con la marca, ideal para tips y mensajes.
     if (tipo === "tarjeta" && !historia) return await guardar(await imagenMarca(p.tema, identidad || p.texto, variante), "image/png");
-    if (historia) {
-      // Historia: foto vertical de fondo (si hay crédito de IA) y la frase escrita encima con la marca.
-      let fondo: { datos: Uint8Array; tipo: string } | undefined;
-      if (IMAGEN_IA) {
+    // Foto con IA: un reintento si falla; si vuelve a fallar se informa el error y se conserva la imagen anterior.
+    const foto = async (opciones: { size?: `${number}x${number}`; aspectRatio?: `${number}:${number}` }, texto: string) => {
+      let ultimo: unknown;
+      for (let intento = 1; intento <= 2; intento++) {
         try {
-          const r = await generateImage({ model: MODELO_IMAGEN, prompt: `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`, aspectRatio: "9:16" });
-          fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
-        } catch { /* sin crédito: solo con los colores de la marca */ }
+          const r = await generateImage({ model: MODELO_IMAGEN, prompt: texto, ...opciones });
+          return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
+        } catch (e) {
+          ultimo = e;
+          console.error(`[marketing/imagen] generación fallida (intento ${intento}/2, modelo ${MODELO_IMAGEN}, publicación ${p.id}):`, e);
+        }
       }
+      throw new Error(`la foto con IA no se pudo generar (${(ultimo as Error)?.message ?? "error desconocido"}). Se conservó la imagen anterior.`);
+    };
+    if (historia) {
+      // Historia: foto vertical de fondo y la frase escrita encima con la marca (sin foto solo si MK_IMAGEN_IA=0).
+      const fondo = IMAGEN_IA
+        ? await foto({ aspectRatio: "9:16" }, `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Vertical 9:16 phone story photo, subject in the upper-middle, calm lower third. No text, no letters, no logos.`)
+        : undefined;
       return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.tema, fondo, variante), "image/png");
     }
     if (IMAGEN_IA) {
-      try {
-        const r = await generateImage({
-          model: MODELO_IMAGEN,
-          // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
-          prompt: `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Square social media photo. No text, no letters, no logos, no watermarks.`,
-          size: "1024x1024",
-        });
-        return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, variante, true), "image/png");
-      } catch { /* sin crédito o sin acceso: imagen de marca */ }
+      // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
+      const r = await foto({ size: "1024x1024" }, `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Square social media photo. No text, no letters, no logos, no watermarks.`);
+      return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, r, variante, true), "image/png");
     }
-    // Imagen de marca gratis: el titular sobre los colores de Onetech; «Otra imagen» cambia el color.
+    // IA desactivada a propósito (MK_IMAGEN_IA=0): imagen de marca gratis con el titular.
     return await guardar(await imagenMarca(p.tema, identidad || p.texto, variante), "image/png");
   } catch (e) {
+    console.error(`[marketing/imagen] no se pudo crear la imagen de la publicación ${p.id}:`, e);
     return NextResponse.json({ error: `No se pudo crear la imagen: ${(e as Error).message}` }, { status: 502 });
   }
 }
