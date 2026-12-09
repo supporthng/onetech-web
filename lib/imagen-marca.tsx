@@ -4,13 +4,13 @@ import { SORA_800, PLEX_500, LOGO, FACTPOS, FUMIPOS, PREZCIO } from "@/lib/marca
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
 const PRODUCTOS = [
   { re: /facthome/i, nombre: "FactHome", logo: null, color: "#E9A23B" },
-  { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#60A5FA" },
+  { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#2DD4BF" },
   { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
 const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
-  FactPOS: { frase: "Agiliza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
-  FactHome: { frase: "Gestiona tu negocio con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
+  FactPOS: { frase: "Moderniza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
+  FactHome: { frase: "Impulsa tu mueblería con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
   FumiPOS: { frase: "Organiza tus servicios con FumiPOS", puntos: ["Órdenes de servicio", "Gestión de técnicos", "Planificación de rutas"] },
   Prezcio: { frase: "Facilita la consulta con Prezcio", puntos: ["Consulta de precios", "Lectura de códigos de barras", "Gestión por sucursales"] },
 };
@@ -86,14 +86,15 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
+  const fondoMarca = p?.nombre === "FactHome" ? "#231B16" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   // Alternativa editorial: panel comercial independiente de la fotografía.
   if (p && oferta && foto && (enfoque === "funcional" || enfoque === "beneficio" || enfoque === "conversion")) {
     const lateral = cuadrada;
     const panel = lateral ? 460 : 1080;
     const resultado = new ImageResponse(
-      <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:"#0E1B26",color:"#fff",fontFamily:"Plex" }}>
-        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"48px 70px 30px",borderRight:lateral?`5px solid ${acento}`:undefined,borderBottom:lateral?undefined:`5px solid ${acento}`}}>
+      <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:fondoMarca,color:"#fff",fontFamily:"Plex" }}>
+        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"90px 70px 30px",backgroundImage:`linear-gradient(145deg, ${fondoMarca}, ${acento}33)`}}>
           <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?48:62}}>
             {p.logo && <img src={svg(p.logo)} width={76} height={76}/>}{p.nombre}
           </div>
@@ -120,16 +121,17 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
         {foto
           ? <img src={foto} width={1080} height={alto} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, objectFit: "cover" }} />
           : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.94) 60%, rgba(8,12,20,.95) 100%)" }} />
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "24px 70px 70px" : "48px 80px 280px" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#0D121B", borderRadius: 24, padding: "22px 26px", borderBottom: `5px solid ${acento}`, gap: 20 }}>
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.88) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.94) 60%, rgba(8,12,20,.95) 100%)" }} />
+        <div style={{ position:"absolute", right:-160, bottom:-190, width:560, height:340, borderRadius:280, background:acento, opacity:0.65, transform:"rotate(-24deg)", display:"flex" }}/>
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "24px 70px 70px" : "90px 80px 280px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
             <img src={svg(LOGO)} height={78} style={{ height: 78, maxWidth: 330, objectFit: "contain" }} />
             {p && <div style={{ display: "flex", alignItems: "center", gap: 16, fontFamily: "Sora", fontSize: 52, color: "#fff" }}>
               {p.logo && <img src={svg(p.logo)} width={86} height={86} style={{ borderRadius: 18 }} />}{p.nombre}
             </div>}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 12 : 20, alignItems: centrado ? "center" : "flex-start" }}>
-            <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
+            <div style={{ width: 130, height: 8, borderRadius: 7, background: acento }} />
             <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex", textAlign: centrado ? "center" : "left" }}>{f}</div>
             {oferta && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ fontSize: cuadrada ? 32 : 42, color: acento, fontFamily: "Sora", display: "flex" }}>{oferta.frase}</div>
