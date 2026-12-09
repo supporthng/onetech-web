@@ -1,0 +1,9 @@
+
+> fumio@0.1.0 start
+> next start
+
+▲ Next.js 16.4.6
+- Local:         http://localhost:3000
+- Network:       http://10.0.132.116:3000
+✓ Ready in 81ms
+✓ Running next.config.ts took 35ms
