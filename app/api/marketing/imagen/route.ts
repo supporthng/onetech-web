@@ -3,6 +3,7 @@ import { generateImage } from "ai";
 import { IMAGEN_IA, MODELO_IMAGEN, adminDe } from "@/lib/marketing";
 import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto, ESTILOS } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
+import { capturaMarketing } from "@/lib/capturas-marketing";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
 
@@ -79,7 +80,8 @@ export async function POST(req: Request) {
       // Historia: foto vertical de fondo y la frase escrita encima con la marca (sin foto solo si MK_IMAGEN_IA=0).
       // Los estilos sin foto no gastan crédito de imágenes.
       const z = zonaFoto(variante, false);
-      const fondo = IMAGEN_IA && z.proporcion
+      const fondo = z.estilo === "pantalla" ? await capturaMarketing(req.url, identidad, p.tema, variante)
+        : IMAGEN_IA && z.proporcion
         ? await foto({ aspectRatio: z.proporcion }, `${extra.trim() ? extra.trim() + " " : ""}${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${z.encuadre ?? ""} ${extra}. ${z.proporcion} photo. No text, no letters, no logos.`)
         : undefined;
       return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.tema, fondo, variante), "image/png");
@@ -87,7 +89,8 @@ export async function POST(req: Request) {
     if (IMAGEN_IA) {
       // Lo del producto va primero: el modelo le da más peso a lo que lee al principio.
       const z = zonaFoto(variante, true);
-      const r = z.proporcion ? await foto({ aspectRatio: z.proporcion }, `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${z.encuadre ?? ""} ${extra}. ${z.proporcion} photo. No text, no letters, no logos, no watermarks.`) : undefined;
+      // «Pantalla real»: captura del sistema en lugar de foto de IA (sin captura del producto se dibuja como «editorial»).
+      const r = z.estilo === "pantalla" ? await capturaMarketing(req.url, identidad, p.tema, variante) : z.proporcion ? await foto({ aspectRatio: z.proporcion }, `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${z.encuadre ?? ""} ${extra}. ${z.proporcion} photo. No text, no letters, no logos, no watermarks.`) : undefined;
       return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, r, variante, true), "image/png");
     }
     // IA desactivada a propósito (MK_IMAGEN_IA=0): imagen de marca gratis con el titular.
