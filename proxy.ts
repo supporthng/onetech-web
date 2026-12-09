@@ -12,11 +12,17 @@ export function proxy(req: NextRequest) {
     const u = new URL(`https://${PORTAL}/`); u.search = req.nextUrl.search; u.searchParams.set("pestana", "marketing");
     return NextResponse.redirect(u, 308);
   }
+  // La app de Valeria vive en el portal (ahí está la sesión): desde el sitio se manda allá.
+  if (host === "onetechrd.com" && req.nextUrl.pathname === "/valeria") {
+    const u = new URL(`https://${PORTAL}/valeria`); u.search = req.nextUrl.search;
+    return NextResponse.redirect(u, 308);
+  }
   if (host !== PORTAL) return NextResponse.next();
+  if (req.nextUrl.pathname === "/valeria") { const r = NextResponse.next(); r.headers.set("x-robots-tag", "noindex, nofollow"); return r; }
   const res = req.nextUrl.pathname === "/" ? NextResponse.rewrite(new URL("/admin", req.url)) : NextResponse.redirect(new URL("/", req.url), 308);
   res.headers.set("x-robots-tag", "noindex, nofollow");
   return res;
 }
 
 // Solo la portada y /admin: el resto (API, imágenes, estilos) se sirve igual en los dos dominios.
-export const config = { matcher: ["/", "/admin", "/marketing"] };
+export const config = { matcher: ["/", "/admin", "/marketing", "/valeria"] };
