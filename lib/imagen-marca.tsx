@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { capturaMarketing } from "@/lib/capturas-marketing";
 import { SORA_800, PLEX_500, LOGO, FACTPOS, FUMIPOS, PREZCIO } from "@/lib/marca-og";
 
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
@@ -89,8 +90,10 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
   const fondoMarca = p?.nombre === "FactHome" ? "#231B16" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
+  const captura = p && (enfoque === "funcional" || enfoque === "educativo" || enfoque === "conversion") ? await capturaMarketing(p.nombre, frase) : undefined;
+  const pantalla = captura ? `data:image/png;base64,${Buffer.from(captura.datos).toString("base64")}` : null;
   // Alternativa editorial: panel comercial independiente de la fotografía.
-  if (p && oferta && foto && (enfoque === "funcional" || enfoque === "beneficio" || enfoque === "conversion")) {
+  if (p && oferta && (foto || pantalla) && (pantalla || enfoque === "funcional" || enfoque === "beneficio" || enfoque === "conversion")) {
     const lateral = cuadrada;
     const claro = p.nombre === 'FactHome' || p.nombre === 'Prezcio';
     const papel = p.nombre === 'FactHome' ? '#F7F0E6' : '#F4F8FC';
@@ -114,7 +117,10 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
             <div style={{display:"flex",flexDirection:lateral?"column":"row",gap:8,fontSize:24}}><span>809-723-0340</span><span>onetechrd.com</span></div>
           </div>
         </div>
-        <img src={foto} width={lateral?620:1080} height={lateral?alto:alto-820} style={{objectFit:"cover",width:lateral?620:1080,height:lateral?alto:alto-820}}/>
+        <div style={{display:"flex",position:"relative",width:lateral?620:1080,height:lateral?alto:alto-820,alignItems:"center",justifyContent:"center",background:fondoMarca}}>
+          {foto && <img src={foto} width={lateral?620:1080} height={lateral?alto:alto-820} style={{position:"absolute",top:0,left:0,objectFit:"cover",width:lateral?620:1080,height:lateral?alto:alto-820}}/>}
+          {pantalla && <div style={{display:"flex",flexDirection:"column",padding:16,borderRadius:20,background:"#101827",color:"#fff",gap:12,width:lateral?580:960}}><img src={pantalla} width={lateral?548:928} height={lateral?460:720} style={{objectFit:"contain",background:"#101827"}}/><span style={{fontSize:22}}>Interfaz real · Datos de demostración</span></div>}
+        </div>
       </div>,
       {width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]}
     );
