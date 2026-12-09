@@ -1,7 +1,7 @@
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { modeloTexto } from "@/lib/marketing";
+import { conRespaldo } from "@/lib/marketing";
 import { conocimiento } from "@/lib/agente";
 import { CONTACTO } from "@/lib/datos";
 
@@ -21,7 +21,7 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
       description: "Busca prospectos (personas interesadas que dejaron sus datos en la web, redes, WhatsApp o el registro para descargar). Sin texto trae los más recientes.",
       inputSchema: z.object({ texto: z.string().optional().describe("Nombre, negocio, teléfono o producto"), dias: z.number().int().min(1).max(365).optional().describe("Solo los de los últimos N días") }),
       execute: async ({ texto, dias }) => {
-        let q = sb.from("prospectos").select("creado,nombre,negocio,telefono,correo,producto,interes,demo_fecha,estado,tipo,sistema,nota").order("creado", { ascending: false }).limit(25);
+        let q = sb.from("prospectos").select("creado,nombre,negocio,telefono,correo,producto,interes,demo_fecha,estado,tipo,sistema,nota,origen,temperatura,proximo_contacto,campana").order("creado", { ascending: false }).limit(25);
         const t = limpio(texto);
         if (t) q = q.or(`nombre.ilike.%${t}%,negocio.ilike.%${t}%,telefono.ilike.%${t}%,producto.ilike.%${t}%,interes.ilike.%${t}%`);
         if (dias) q = q.gte("creado", new Date(Date.now() - dias * 86400_000).toISOString());
@@ -157,14 +157,14 @@ Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: ca
 LO QUE SABES DE ONETECH Y SUS SISTEMAS:
 ${conocimiento()}`;
 
-  const pedir = () => generateText({
-    model: modeloTexto(),
+  const pedir = () => conRespaldo((model) => generateText({
+    model,
     system,
     messages: mensajes.slice(-16).map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto.slice(0, 3000) })),
     tools,
     stopWhen: stepCountIs(8),
     providerOptions: { groq: { reasoningEffort: "low" } },
-  });
+  }));
   // El modelo a veces arma mal una llamada a herramienta: un segundo intento casi siempre sale bien.
   const r = await pedir().catch((e) => { console.error("valeria-equipo intento 1", (e as Error).message); return pedir(); });
   const texto = r.text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|\s)\*(\S[^*]*?)\*(?=\s|[.,;:!?]|$)/g, "$1$2").replace(/^#+\s*/gm, "").trim();

@@ -1,3 +1,4 @@
+import { proximoContacto } from "@/lib/prospectos";
 import { NextResponse } from "next/server";
 import { after } from "next/server";
 import { SECRETO, servidor } from "@/lib/marketing";
@@ -38,7 +39,9 @@ export async function POST(req: Request) {
   const negocio = documento ? `${empresa} · ${tipoDoc} ${documento}` : empresa;
   const { error } = await servidor().rpc("agente_prospecto", {
     p_secreto: SECRETO(), p_id: null,
-    p_datos: { nombre: contacto, negocio, telefono, correo: correo || undefined, producto: p.nombre, interes, pagina: `/${p.slug} · registro`, conversacion: [] },
+    // Quien descarga para probar ya tiene el negocio y está probando: tibio, y se le llama al siguiente día hábil.
+    p_datos: { nombre: contacto, negocio, telefono, correo: correo || undefined, producto: p.nombre, interes, pagina: `/${p.slug} · registro`, conversacion: [],
+      origen: "registro", temperatura: "tibio", proximo_contacto: proximoContacto("tibio").toISOString() },
   });
   if (error) return NextResponse.json({ error: "No pudimos guardar el registro. Intenta de nuevo." }, { status: 500 });
 

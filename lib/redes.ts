@@ -1,10 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { SECRETO, graph, modeloTexto, servidor } from "@/lib/marketing";
+import { SECRETO, conRespaldo, graph, servidor } from "@/lib/marketing";
 import { conversar, type Mensaje } from "@/lib/valeria";
 import { avisarVentas } from "@/lib/agente";
 import { SISTEMAS } from "@/lib/propuestas";
+import { proximoContacto } from "@/lib/prospectos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 
 /** Clave que se pega en Meta para verificar el webhook (sale de la clave secreta; no hay que guardar otra). */
@@ -77,6 +78,18 @@ const PREGUNTA: Record<Meta, string> = {
   propuesta: "¿Me dices el nombre de tu negocio y tu WhatsApp? Te preparo una propuesta a tu medida 📄",
 };
 /** El mensaje de una campaña: saludo, video, presentación y el paso siguiente según su meta. */
+/** Quien pide el material de una campaña («Comenta FACTPOS») ya es un prospecto tibio de ese sistema. */
+async function prospectoDeCampana(k: Campana, d: { origen: string; usuario?: string | null; nombre?: string | null; publicacion?: string; texto: string; prospecto?: string | null }) {
+  const SIS: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" };
+  const { data } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: d.prospecto ?? null, p_datos: {
+    nombre: d.nombre ?? "", producto: k.sistema ? SIS[k.sistema] : undefined, interes: `Pidió el material de la campaña ${k.palabra}: «${d.texto.slice(0, 200)}»`,
+    origen: d.origen, canal_usuario: d.usuario ?? undefined, publicacion_red: d.publicacion, campana: k.palabra, temperatura: "tibio",
+    ...(d.origen === "whatsapp" && d.usuario ? { telefono: d.usuario } : {}),
+    proximo_contacto: proximoContacto("tibio").toISOString(), pagina: `Campaña ${k.palabra}`,
+  } }).then((r) => r, () => ({ data: null }));
+  return (data as string | null) ?? null;
+}
+
 function textoCampana(k: Campana, nombre?: string | null) {
   const s = SISTEMAS.find((x) => x.id === k.sistema);
   const hola = `¡Hola${nombre ? `, ${nombre.split(" ")[0]}` : ""}! Soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech 😊`;
@@ -139,11 +152,12 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
     const t = textoCampana(k, nombre);
     await enviar(c, { id: usuario }, t);
     await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
-    await guardar(c, canal, usuario, { nombre, meta: k.meta, campana: k.id, mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: t }].slice(-30) });
+    const pr = await prospectoDeCampana(k, { origen: canal, usuario, nombre, texto: m.text, prospecto: previa?.prospecto });
+    await guardar(c, canal, usuario, { nombre, meta: k.meta, campana: k.id, prospecto: pr ?? previa?.prospecto ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: t }].slice(-30) });
     return;
   }
   const meta = k?.meta ?? previa?.meta ?? "demo";
-  const r = await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal, nombre: nombre ?? undefined, pagina: ig ? "Instagram (DM)" : "Messenger", meta });
+  const r = await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal, nombre: nombre ?? undefined, pagina: ig ? "Instagram (DM)" : "Messenger", meta, usuario });
   await enviar(c, { id: usuario }, r.texto);
   await guardar(c, canal, usuario, { nombre, meta, campana: k?.id ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: r.texto }].slice(-30), prospecto: r.prospecto ?? "" });
 }
@@ -171,20 +185,21 @@ async function comentario(c: Cuenta, ig: boolean, v: { id: string; texto: string
     const publicas = [`¡Listo${nombre1 ? `, ${nombre1}` : ""}! Te lo envié por mensaje 📩`, `¡Enviado${nombre1 ? `, ${nombre1}` : ""}! Revisa tus mensajes 📲`, `¡Hecho! Te escribí por privado${nombre1 ? `, ${nombre1}` : ""} 🙌`];
     await responderPublico(publicas[Math.floor(Math.random() * publicas.length)]);
     await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: camp.id });
+    const pr = await prospectoDeCampana(camp, { origen: canal, usuario: v.deId, nombre: v.deNombre, publicacion: v.publicacion, texto: v.texto });
     const hist: Mensaje[] = [{ rol: "usuario", texto: `(Comentó «${v.texto.slice(0, 300)}» en una publicación)` }, { rol: "agente", texto: t }];
-    await guardar(c, canal, v.id, { mensajes: hist, meta: camp.meta, campana: camp.id });
-    if (quien) await guardar(c, canalDm, quien, { nombre: v.deNombre ?? null, mensajes: hist, meta: camp.meta, campana: camp.id });
+    await guardar(c, canal, v.id, { mensajes: hist, meta: camp.meta, campana: camp.id, prospecto: pr ?? "" });
+    if (quien) await guardar(c, canalDm, quien, { nombre: v.deNombre ?? null, mensajes: hist, meta: camp.meta, campana: camp.id, prospecto: pr ?? "" });
     return;
   }
-  const { output: k } = await generateText({
-    model: modeloTexto(), output: Output.object({ schema: Clase }), providerOptions: { groq: { structuredOutputs: true } },
+  const { output: k } = await conRespaldo((model) => generateText({
+    model, output: Output.object({ schema: Clase }), providerOptions: { groq: { structuredOutputs: true } },
     system: `Eres ${NOMBRE_AGENTE}, de ${c.nombre}. Clasificas comentarios de Facebook e Instagram y escribes la respuesta pública. Nunca das precios en público.`,
     prompt: `Comentario de ${v.deNombre ?? "un usuario"}: «${v.texto.slice(0, 800)}»`,
-  });
+  }));
   if (k.tipo === "interes" || k.tipo === "pregunta" || camp) {
     const meta = camp?.meta ?? "demo";
     const mensajes: Mensaje[] = [{ rol: "usuario", texto: v.texto.slice(0, 1500) }];
-    const r = await conversar({ mensajes, canal: canal as "comentario-facebook", nombre: v.deNombre, origen: `un comentario en la publicación ${v.publicacion ?? ""}`.trim(), pagina: ig ? "Instagram (comentario)" : "Facebook (comentario)", meta });
+    const r = await conversar({ mensajes, canal: canal as "comentario-facebook", nombre: v.deNombre, origen: `un comentario en la publicación ${v.publicacion ?? ""}`.trim(), pagina: ig ? "Instagram (comentario)" : "Facebook (comentario)", meta, usuario: v.deId, publicacion: v.publicacion });
     const quien = await enviar(c, { comment_id: v.id }, r.texto).catch(() => null);
     await responderPublico(k.publica);
     if (camp) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: camp.id });
@@ -291,10 +306,12 @@ export async function procesarWhatsApp(v: WaValor) {
     const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
     const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;
     const meta = k?.meta ?? previa?.meta ?? "demo";
-    const respuesta = k?.sistema ? textoCampana(k, nombre) : (await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta })).texto;
+    const r = k?.sistema ? null : await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta, usuario: m.from });
+    const respuesta = r ? r.texto : textoCampana(k!, nombre);
     await waEnviar(v.metadata.phone_number_id, m.from, respuesta);
     if (k) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
-    await guardar(c, "whatsapp", m.from, { nombre, meta, campana: k?.id ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: respuesta }].slice(-30) });
+    const pr = r ? r.prospecto : await prospectoDeCampana(k!, { origen: "whatsapp", usuario: m.from, nombre, texto, prospecto: previa?.prospecto });
+    await guardar(c, "whatsapp", m.from, { nombre, meta, campana: k?.id ?? "", prospecto: pr ?? previa?.prospecto ?? "", mensajes: [...(nueva ? previa?.mensajes ?? [] : []), ...mensajes, { rol: "agente", texto: respuesta }].slice(-30) });
   }
 }
 
