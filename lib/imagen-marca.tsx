@@ -93,7 +93,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
     const panel = lateral ? 460 : 1080;
     const resultado = new ImageResponse(
       <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:"#0E1B26",color:"#fff",fontFamily:"Plex" }}>
-        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"150px 70px 30px",borderRight:lateral?`5px solid ${acento}`:undefined,borderBottom:lateral?undefined:`5px solid ${acento}`}}>
+        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"48px 70px 30px",borderRight:lateral?`5px solid ${acento}`:undefined,borderBottom:lateral?undefined:`5px solid ${acento}`}}>
           <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?48:62}}>
             {p.logo && <img src={svg(p.logo)} width={76} height={76}/>}{p.nombre}
           </div>
@@ -121,7 +121,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
           ? <img src={foto} width={1080} height={alto} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, objectFit: "cover" }} />
           : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.94) 60%, rgba(8,12,20,.95) 100%)" }} />
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "32px 70px 70px" : "150px 80px 280px" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "24px 70px 70px" : "48px 80px 280px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "#0D121B", borderRadius: 24, padding: "22px 26px", borderBottom: `5px solid ${acento}`, gap: 20 }}>
             <img src={svg(LOGO)} height={78} style={{ height: 78, maxWidth: 330, objectFit: "contain" }} />
             {p && <div style={{ display: "flex", alignItems: "center", gap: 16, fontFamily: "Sora", fontSize: 52, color: "#fff" }}>
