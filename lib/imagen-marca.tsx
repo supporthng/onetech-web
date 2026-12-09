@@ -87,6 +87,33 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const alto = cuadrada ? 1080 : 1920;
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
+  // Alternativa editorial: panel comercial independiente de la fotografía.
+  if (p && oferta && foto && (enfoque === "funcional" || enfoque === "beneficio" || enfoque === "conversion")) {
+    const lateral = cuadrada;
+    const panel = lateral ? 460 : 1080;
+    const resultado = new ImageResponse(
+      <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:"#0E1B26",color:"#fff",fontFamily:"Plex" }}>
+        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"150px 70px 30px",borderRight:lateral?`5px solid ${acento}`:undefined,borderBottom:lateral?undefined:`5px solid ${acento}`}}>
+          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?48:62}}>
+            {p.logo && <img src={svg(p.logo)} width={76} height={76}/>}{p.nombre}
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:18}}>
+            <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?44:60,lineHeight:1.08,color:acento}}>{f}</div>
+            <div style={{display:"flex",fontSize:lateral?27:34}}>{oferta.frase}</div>
+            {oferta.puntos.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:10,fontSize:lateral?25:30}}><span style={{color:acento}}>✓</span>{v}</div>)}
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:16}}>
+            <div style={{display:"flex",background:acento,color:"#0E1B26",borderRadius:12,padding:"16px 18px",fontFamily:"Sora",fontSize:lateral?25:32}}>{cta}</div>
+            <img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain",alignSelf:"flex-start"}}/>
+            <div style={{display:"flex",flexDirection:lateral?"column":"row",gap:8,fontSize:24}}><span>809-723-0340</span><span>onetechrd.com</span></div>
+          </div>
+        </div>
+        <img src={foto} width={lateral?620:1080} height={lateral?alto:alto-820} style={{objectFit:"cover",width:lateral?620:1080,height:lateral?alto:alto-820}}/>
+      </div>,
+      {width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]}
+    );
+    return new Uint8Array(await resultado.arrayBuffer());
+  }
   const r = new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0d121b", fontFamily: "Plex", color: "#fff" }}>
