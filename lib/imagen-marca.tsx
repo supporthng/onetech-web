@@ -10,6 +10,8 @@ const PRODUCTOS = [
   { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
+/** El producto del que habla un texto (FactHome, FactPOS, FumiPOS o Prezcio), o undefined si es de Onetech en general. */
+export const productoDe = (texto: string) => PRODUCTOS.find((x) => x.re.test(texto))?.nombre;
 const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
   FactPOS: { frase: "Moderniza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
   FactHome: { frase: "Impulsa tu mueblería con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
