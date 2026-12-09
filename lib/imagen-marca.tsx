@@ -8,6 +8,12 @@ const PRODUCTOS = [
   { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
+const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
+  FactPOS: { frase: "Agiliza tu negocio con FactPOS", puntos: ["Ventas y cobros", "Control de inventario", "Facturación electrónica e-CF"] },
+  FactHome: { frase: "Gestiona tu negocio con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
+  FumiPOS: { frase: "Organiza tus servicios con FumiPOS", puntos: ["Órdenes de servicio", "Gestión de técnicos", "Planificación de rutas"] },
+  Prezcio: { frase: "Facilita la consulta con Prezcio", puntos: ["Consulta de precios", "Lectura de códigos de barras", "Gestión por sucursales"] },
+};
 const COLORES = ["#3D7BFF", "#2DD4BF", "#8DB8FF", "#A3E635"];
 const buf = (b: string) => Buffer.from(b, "base64");
 const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
@@ -61,8 +67,23 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
 export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0, cuadrada = false): Promise<Uint8Array> {
   const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
   const acento = p?.color ?? COLORES[variante % COLORES.length];
-  const f = titularVisual(frase).replace(/[.。]+$/, "");
-  const tam = cuadrada ? (f.length > 40 ? 56 : 72) : f.length > 40 ? 76 : 96;
+  const base = p ? BENEFICIOS[p.nombre] : undefined;
+  const contexto = (frase + " " + texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const enfoque = /a mano|sin sistema|filas largas|errores|descontrol/.test(contexto) ? "problema"
+    : /como |aprende|conoce|guia|consejo/.test(contexto) ? "educativo"
+    : /demo|solicita|descubre|contrata/.test(contexto) ? "conversion"
+    : /crece|crecer|futuro|nivel|tranquilidad/.test(contexto) ? "aspiracional"
+    : /inventario|factur|cobro|ruta|precio|entrega|tecnico/.test(contexto) ? "funcional"
+    : "beneficio";
+  const puntos = base?.puntos ?? [];
+  const palabras = contexto.split(/[^a-z]+/).filter(x => x.length > 3);
+  const relevancia = (v: string) => palabras.filter(x => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(x)).length;
+  const orden = [...puntos].sort((a,b) => relevancia(b)-relevancia(a));
+  const oferta = base ? { frase: enfoque === "aspiracional" ? "Crece con " + p!.nombre : enfoque === "educativo" ? "Conoce " + p!.nombre : enfoque === "funcional" ? p!.nombre + " para tu negocio" : base.frase,
+    puntos: enfoque === "problema" || enfoque === "conversion" ? orden : enfoque === "aspiracional" ? [] : orden.slice(0, enfoque === "funcional" ? 1 : 2) } : undefined;
+  const cta = enfoque === "educativo" ? "Conoce más" : enfoque === "aspiracional" ? "Hablemos de tu negocio" : enfoque === "funcional" ? "Descubre cómo funciona" : enfoque === "beneficio" ? "Conoce la solución" : "Solicita tu demo hoy";
+  const f = /^(caja que cobra a mano)$/i.test(frase.trim()) ? "¿Todavía cobras a mano?" : titularVisual(frase).replace(/[.。]+$/, "");
+  const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const r = new ImageResponse(
@@ -71,7 +92,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
         {foto
           ? <img src={foto} width={1080} height={alto} style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, objectFit: "cover" }} />
           : <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: `radial-gradient(circle at 20% 15%, ${acento}66, transparent 55%), radial-gradient(circle at 85% 90%, #3D7BFF44, transparent 50%)` }} />}
-        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.88) 72%, rgba(8,12,20,.95) 100%)" }} />
+        <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(8,12,20,.55) 0%, rgba(8,12,20,0) 22%, rgba(8,12,20,0) 40%, rgba(8,12,20,.94) 60%, rgba(8,12,20,.95) 100%)" }} />
         <div style={{ position: "absolute", top: 0, left: 0, width: 1080, height: alto, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: cuadrada ? "64px 70px 70px" : "230px 80px 280px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <img src={svg(LOGO)} height={56} style={{ height: 56 }} />
@@ -81,9 +102,14 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
               </div>
             )}
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 20 : 40 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: cuadrada ? 12 : 20 }}>
             <div style={{ width: 130, height: 14, borderRadius: 7, background: acento }} />
             <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex" }}>{f}</div>
+            {oferta && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ fontSize: cuadrada ? 32 : 42, color: acento, fontFamily: "Sora", display: "flex" }}>{oferta.frase}</div>
+              {oferta.puntos.map(punto => <div key={punto} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: cuadrada ? 26 : 34 }}><span style={{ width: 12, height: 12, borderRadius: 6, background: acento }} />{punto}</div>)}
+            </div>}
+            <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>{cta}</div>
             <div style={{ display: "flex", alignSelf: "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
               <span style={{ width: 20, height: 20, borderRadius: 10, background: "#062b16" }} />809-723-0340 · onetechrd.com
             </div>
