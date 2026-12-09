@@ -63,13 +63,7 @@ export async function planear(p: Perfil, o: { desde: string; cantidad: number; h
   const calendario = enfoque === "estrategia"
     ? `CALENDARIO (el tema de cada día manda; dia = días después del inicio):\n${Array.from({ length: dias }, (_, i) => `dia ${i} (${NOMBRE_DIA[(inicio + i) % 7]}): ${DIAS_ESTRATEGIA[(inicio + i) % 7]}`).join("\n")}`
     : "";
-  const r = await generateText({
-      model: modeloTexto(),
-      output: Output.object({ schema: Plan }),
-      providerOptions: { groq: { structuredOutputs: true } },
-      system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
-      prompt: `Crea ${n} publicaciones del feed (formato "feed"), ${nh} historias (formato "historia") y ${nr} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}.
-
+  const cuerpo = `
 NEGOCIO: ${p.nombre}
 QUÉ HACE: ${p.descripcion}
 PÚBLICO: ${p.publico}
@@ -89,15 +83,35 @@ ${o.noticias ? `NOTICIA DE ACTUALIDAD (con su fuente): ${o.noticias}\nHaz UNA pu
 ${o.testimonio ? `TESTIMONIO REAL DE UN CLIENTE (con permiso para publicarlo): «${o.testimonio.texto}» — ${o.testimonio.nombre}${o.testimonio.negocio ? `, ${o.testimonio.negocio}` : ""}${o.testimonio.sistema ? ` (usa ${o.testimonio.sistema})` : ""}, ${o.testimonio.estrellas} de 5 estrellas.\nHaz UNA publicación del feed con este testimonio: cita sus palabras TAL CUAL entre comillas, con su nombre y negocio, y pon testimonio = true en esa publicación (en todas las demás, false). El tema (gancho de la imagen) puede ser una frase corta tomada de sus palabras.` : "No hay testimonio esta semana: testimonio = false en todas."}
 ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se crea aparte; ese día no publiques venta dura, mejor algo alusivo o cercano): ${fiestas.map((f) => `${f.nombre} (${f.fecha})`).join(", ")}` : ""}
 
-${guiaLanzamiento(p.lanzamientos, desde)}
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
 REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
-HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`
-  });
+HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`;
+  const lanzamiento = guiaLanzamiento(p.lanzamientos, desde);
+  // El modelo a veces entrega menos de lo pedido: se le vuelve a pedir lo que falte (hasta 2 vueltas más), sin repetir temas ni horas.
+  const hechas: z.infer<typeof Plan>["publicaciones"] = [];
+  const cuantas = (fmt: string) => hechas.filter((x) => x.formato === fmt).length;
+  for (let vuelta = 0; vuelta < 3; vuelta++) {
+    const faltan = { feed: n - cuantas("feed"), historia: nh - cuantas("historia"), reel: nr - cuantas("reel") };
+    if (faltan.feed <= 0 && faltan.historia <= 0 && faltan.reel <= 0) break;
+    const r = await generateText({
+      model: modeloTexto(),
+      output: Output.object({ schema: Plan }),
+      providerOptions: { groq: { structuredOutputs: true } },
+      system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
+      prompt: `${lanzamiento ? `${lanzamiento}\n\n` : ""}Crea exactamente ${Math.max(0, faltan.feed)} publicaciones del feed (formato "feed"), ${Math.max(0, faltan.historia)} historias (formato "historia") y ${Math.max(0, faltan.reel)} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}. La lista debe traer esa cantidad exacta de cada formato.
+${hechas.length ? `YA ESTÁN HECHAS (no repitas sus temas ni sus horas): ${hechas.map((x) => `${x.formato} día ${x.dia} ${x.hora}: ${x.tema}`).join("; ")}\n` : ""}
+${cuerpo}`
+    }).catch((e) => { if (vuelta === 0) throw e; return null; });
+    if (!r) break;
+    for (const x of r.output.publicaciones) {
+      const f = x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed";
+      if (faltan[f] > 0) { hechas.push(x); faltan[f]--; }
+    }
+  }
   const base = new Date(`${desde}T00:00:00-04:00`);
-  const filas = r.output.publicaciones.map((x): Fila => {
+  const filas = hechas.map((x): Fila => {
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + x.dia * 86400000 + (h * 60 + m) * 60000);
     return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador", gancho: x.gancho ?? null, testimonio_id: x.testimonio && o.testimonio ? o.testimonio.id : null };
