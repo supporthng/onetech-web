@@ -67,7 +67,8 @@ export function WhatsApp({ negocio, limiteInicial }: { negocio: string; limiteIn
 }
 
 function Numeros({ negocio, numeros, listo, aviso }: { negocio: string; numeros: Numero[]; listo: () => void; aviso: (t: string) => void }) {
-  const [waba, setWaba] = useState(""), [opciones, setOpciones] = useState<{ id: string; telefono: string; nombre: string; calidad: string | null }[] | null>(null);
+  type Opcion = { id: string; telefono: string; nombre: string; calidad: string | null; estado: string | null; nombreAprobado: string | null };
+  const [waba, setWaba] = useState(""), [opciones, setOpciones] = useState<Opcion[] | null>(null), [pin, setPin] = useState("");
   const agregar = async (o: { id: string; telefono: string; nombre: string }) => {
     const { error } = await sb().from("mk_wa_numeros").insert({ negocio_id: negocio, nombre: o.nombre, telefono: o.telefono, phone_number_id: o.id, waba_id: waba.trim(), predeterminado: numeros.length === 0 });
     if (error) { aviso(error.message); return; }
@@ -93,13 +94,20 @@ function Numeros({ negocio, numeros, listo, aviso }: { negocio: string; numeros:
       <div className="fila-edit">
         <input aria-label="WABA ID" placeholder="WABA ID (identificador de la cuenta de WhatsApp Business)" value={waba} onChange={(e) => setWaba(e.target.value.replace(/\D/g, ""))} />
         <button className="btn btn-azul" disabled={waba.length < 8} onClick={async () => {
-          try { setOpciones((await api<{ numeros: { id: string; telefono: string; nombre: string; calidad: string | null }[] }>({ accion: "numeros", waba })).numeros); }
+          try { setOpciones((await api<{ numeros: Opcion[] }>({ accion: "numeros", waba })).numeros); }
           catch (e) { aviso((e as Error).message); }
         }}>Buscar números</button>
       </div>
       {opciones && (opciones.length ? opciones.map((o) => (
         <div key={o.id} className="fila-edit" style={{ alignItems: "center" }}>
-          <span style={{ flex: 1 }}>{bonito(o.telefono)} · {o.nombre}{o.calidad ? ` · calidad ${o.calidad}` : ""}</span>
+          <span style={{ flex: "1 1 220px" }}>{bonito(o.telefono)} · {o.nombre}{o.calidad ? ` · calidad ${o.calidad}` : ""}{o.estado ? ` · ${o.estado === "CONNECTED" ? "activo en la API" : `estado ${o.estado}`}` : ""}{o.nombreAprobado && o.nombreAprobado !== "APPROVED" ? ` · nombre ${o.nombreAprobado}` : ""}</span>
+          {o.estado && o.estado !== "CONNECTED" && <>
+            <input aria-label="PIN" inputMode="numeric" maxLength={6} placeholder="PIN de 6 dígitos" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} style={{ width: 150 }} />
+            <button className="btn" disabled={pin.length !== 6} onClick={async () => {
+              try { await api({ accion: "registrar", numero: o.id, pin }); aviso(`Número ${bonito(o.telefono)} activado en la API. Guarda ese PIN: Meta lo pide si lo vuelves a registrar.`); setPin(""); setOpciones((await api<{ numeros: Opcion[] }>({ accion: "numeros", waba })).numeros); }
+              catch (e) { aviso((e as Error).message); }
+            }}>Activar en la API</button>
+          </>}
           {numeros.some((n) => n.phone_number_id === o.id) ? <span className="suave">Ya agregado</span> : <button className="btn btn-azul" onClick={() => agregar(o)}>Agregar</button>}
         </div>
       )) : <p className="suave" style={{ margin: 0 }}>Esa cuenta no tiene números registrados en la API.</p>)}
