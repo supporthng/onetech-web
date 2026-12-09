@@ -100,8 +100,14 @@ export async function correrAgente(forzar?: string) {
             f.formato = "carrusel";
             f.carrusel = coleccion.imagenes;
             f.imagen = coleccion.imagenes[0];
-          } catch {
-            incidencias.push(`No se pudo generar el carrusel «${f.tema}»; se conserva como publicación individual.`);
+          } catch (error) {
+            // An uncertain rollback must never become an automatically approved feed.
+            if (error instanceof AggregateError) {
+              f.estado = "borrador";
+              incidencias.push(`Carrusel «${f.tema}» (${f.id}): requiere conciliación; publicación individual retenida en borrador.`);
+            } else {
+              incidencias.push(`No se pudo generar el carrusel «${f.tema}»; se conserva como publicación individual.`);
+            }
           }
         }
       }
