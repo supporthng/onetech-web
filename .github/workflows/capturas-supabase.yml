@@ -53,6 +53,8 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON" NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON"
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICIO"
           export NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          # Solo en esta copia temporal: Prezcio exige https en la URL de Supabase y la base local usa http.
+          if [ -f lib/supabase/config.ts ]; then sed -i 's#/^https:\\/\\/.+/#/^https?:\\/\\/.+/#' lib/supabase/config.ts; grep -n "https" lib/supabase/config.ts; fi
           # Prezcio no tiene package-lock.json: sin él, npm ci falla.
           if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
           npm run build
