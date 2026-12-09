@@ -800,3 +800,5 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .va-previa-texto p { margin: 0; white-space: pre-wrap; font-size: 15px; color: var(--texto-2); line-height: 1.5; }
 .va-palabra { padding: 6px 12px; border-radius: 10px; background: #0b0f17; border: 1px solid var(--azul); color: var(--azul-claro); font-family: var(--mono); font-weight: 700; letter-spacing: .04em; }
 .va-apagada { opacity: .6; }
+.va-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-2); }
+.va-form input, .va-form select { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }

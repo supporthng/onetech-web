@@ -365,6 +365,8 @@ function Campanas() {
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [prospectos, setProspectos] = useState<Record<string, number>>({});
   const [error, setError] = useState("");
+  const [nueva, setNueva] = useState<{ palabra: string; sistema: string; meta: string; nota: string } | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   const cargar = useCallback(async () => {
     const [k, w, e, p] = await Promise.all([
@@ -390,13 +392,61 @@ function Campanas() {
     if (error) { setError(error.message); cargar(); }
   };
 
+  // La misma regla que en el portal: mayúsculas, sin tildes ni espacios, mínimo 3 letras.
+  const limpia = (t: string) => t.trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Z0-9Ñ]/g, "");
+  const crear = async () => {
+    if (!nueva) return;
+    const palabra = limpia(nueva.palabra);
+    if (palabra.length < 3) { setError("La palabra debe tener al menos 3 letras."); return; }
+    if (comenta?.some((k) => k.palabra === palabra)) { setError(`Ya existe la campaña ${palabra}.`); return; }
+    setGuardando(true); setError("");
+    const { data: n } = await sb().from("mk_negocios").select("id").order("creado").limit(1).maybeSingle();
+    const { error } = n ? await sb().from("mk_campanas").insert({ negocio_id: n.id, palabra, sistema: nueva.sistema || null, meta: nueva.meta, nota: nueva.nota.trim() || null })
+      : { error: { message: "No hay negocio de marketing configurado." } };
+    setGuardando(false);
+    if (error) { setError(error.message); return; }
+    setNueva(null); cargar();
+  };
+
   if (!comenta) return <p className="suave">Cargando…</p>;
   return (
     <>
       {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
       <h2 className="va-dia">«Comenta y te lo envío»</h2>
       <small className="suave" style={{ marginTop: -8 }}>Quien comenta la palabra en una publicación (o la escribe por mensaje) recibe el material por privado y entra como prospecto.</small>
-      {comenta.length === 0 && <p className="suave">No hay campañas. Créalas en el portal, en Marketing › Campañas.</p>}
+      {!nueva && <button type="button" className="btn btn-azul" onClick={() => { setError(""); setNueva({ palabra: "", sistema: "factpos", meta: "demo", nota: "" }); }}>+ Nueva campaña</button>}
+      {nueva && (
+        <form className="va-tarjeta va-form" onSubmit={(e) => { e.preventDefault(); crear(); }}>
+          <h2>Nueva campaña «Comenta»</h2>
+          <label>Palabra que van a comentar
+            <input value={nueva.palabra} autoFocus maxLength={20} placeholder="Ej.: FUMIPOS" autoCapitalize="characters"
+              onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} />
+            {nueva.palabra && <small className="suave">Quedará como <b>{limpia(nueva.palabra) || "…"}</b></small>}
+          </label>
+          <label>Sistema
+            <select value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}>
+              {Object.entries(SISTEMA).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+              <option value="">Onetech (general)</option>
+            </select>
+          </label>
+          <label>Qué busca Valeria después de enviar el material
+            <select value={nueva.meta} onChange={(e) => setNueva({ ...nueva, meta: e.target.value })}>
+              <option value="demo">Agendar una demostración</option>
+              <option value="whatsapp">Conseguir su WhatsApp</option>
+              <option value="propuesta">Enviar una propuesta</option>
+            </select>
+          </label>
+          <label>Nota (opcional)
+            <input value={nueva.nota} maxLength={120} placeholder="Ej.: para fumigadoras, campaña de enero" onChange={(e) => setNueva({ ...nueva, nota: e.target.value })} />
+          </label>
+          <small className="suave">Queda activa al guardar. Para usarla, termina una publicación con «Comenta {limpia(nueva.palabra) || "LA PALABRA"} y te lo envío por mensaje 📩».{!nueva.sistema ? " Sin sistema, Valeria conversa sin enviar material." : ""}</small>
+          <div className="va-acciones">
+            <button type="submit" className="btn btn-azul" disabled={guardando || limpia(nueva.palabra).length < 3}>{guardando ? "Guardando…" : "Crear campaña"}</button>
+            <button type="button" className="btn btn-borde" onClick={() => setNueva(null)}>Cancelar</button>
+          </div>
+        </form>
+      )}
+      {comenta.length === 0 && !nueva && <p className="suave">Todavía no hay campañas.</p>}
       {comenta.map((k) => (
         <article key={k.id} className={"va-tarjeta" + (k.activa ? "" : " va-apagada")}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
