@@ -35,3 +35,6 @@ select generar_visitas((date_trunc('month', current_date) + interval '2 month - 
 -- Algunas visitas pasadas ya realizadas, para que las pantallas tengan historial.
 select marcar_realizada(v.id, 'Servicio completo') from visitas v where v.fecha < current_date and v.estado = 'programada' and random() < 0.8;
 reset role;
+-- Ruta de hoy para cada técnico (para la oficina y la app del técnico).
+update visitas set fecha = current_date
+where id in (select id from visitas where estado = 'programada' and fecha > current_date order by fecha limit 8);
