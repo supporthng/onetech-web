@@ -1,6 +1,6 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { modeloTexto } from "@/lib/marketing";
+import { modeloTexto, MODELO_TEXTO } from "@/lib/marketing";
 import { festivosEntre } from "@/lib/festivos";
 import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
 
@@ -95,15 +95,17 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
   for (let vuelta = 0; vuelta < 3; vuelta++) {
     const faltan = { feed: n - cuantas("feed"), historia: nh - cuantas("historia"), reel: nr - cuantas("reel") };
     if (faltan.feed <= 0 && faltan.historia <= 0 && faltan.reel <= 0) break;
-    const r = await generateText({
-      model: modeloTexto(),
+    const pedir = (model: Parameters<typeof generateText>[0]["model"]) => generateText({
+      model,
       output: Output.object({ schema: Plan }),
       providerOptions: { groq: { structuredOutputs: true } },
       system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
       prompt: `${lanzamiento ? `${lanzamiento}\n\n` : ""}Crea exactamente ${Math.max(0, faltan.feed)} publicaciones del feed (formato "feed"), ${Math.max(0, faltan.historia)} historias (formato "historia") y ${Math.max(0, faltan.reel)} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}. La lista debe traer esa cantidad exacta de cada formato.
 ${hechas.length ? `YA ESTÁN HECHAS (no repitas sus temas ni sus horas): ${hechas.map((x) => `${x.formato} día ${x.dia} ${x.hora}: ${x.tema}`).join("; ")}\n` : ""}
 ${cuerpo}`
-    }).catch((e) => { if (vuelta === 0) throw e; return null; });
+    });
+    // Si Groq falla (por ejemplo, el límite de 8,000 tokens por minuto del plan gratis), se usa el modelo principal.
+    const r = await pedir(modeloTexto()).catch(() => pedir(MODELO_TEXTO)).catch((e) => { if (vuelta === 0) throw e; return null; });
     if (!r) break;
     for (const x of r.output.publicaciones) {
       const f = x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed";
