@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { SORA_800, PLEX_500, LOGO, FACTPOS, FUMIPOS, PREZCIO } from "@/lib/marca-og";
+import { piezaEstilo, zonaFoto } from "@/lib/estilos-pieza";
 
 /** Imagen de marca 1080×1080 para una publicación: el titular sobre los colores de Onetech (gratis, sin IA). */
 const FACTHOME = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48dGl0bGU+RmFjdEhvbWU8L3RpdGxlPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iMTE2IiBmaWxsPSIjMEYyNzQ0Ii8+PHBhdGggZD0iTTE1NiA0MDIgVjIwMiBMMjU2IDExOCBMMzU2IDIwMiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRjdGMEU2IiBzdHJva2Utd2lkdGg9IjQ2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTU2IDI5MiBIMjcyIiBmaWxsPSJub25lIiBzdHJva2U9IiNFOUEyM0IiIHN0cm9rZS13aWR0aD0iNDYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPgo=";
@@ -20,6 +21,8 @@ const buf = (b: string) => Buffer.from(b, "base64");
 const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
 /** Satori (next/og) falla con «reading 'trim'» si un estilo trae undefined: se quitan esas claves. */
 const css = (o: Record<string, string | number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as React.CSSProperties;
+
+export { ESTILOS, zonaFoto } from "@/lib/estilos-pieza";
 
 export function titularVisual(valor: string, alternativo = "Tecnología para tu negocio"): string {
   const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
@@ -91,30 +94,14 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
   const fondoMarca = p?.nombre === "FactHome" ? "#0F2744" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
-  const diseno = ((variante % 4) + 4) % 4;
-  const lateral = cuadrada && diseno === 1;
-  const superior = diseno === 2;
-  const claro = diseno === 3 && !!p;
-  const tinta = claro ? "#142337" : "#FFFFFF";
-  const papel = claro ? "#F4F8FC" : fondoMarca;
   const normal = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const beneficios = orden.filter(v => !normal(f).includes(normal(v))).slice(0, enfoque === "aspiracional" ? 1 : 3);
-  if (p && oferta && foto && diseno !== 0) {
-    const resultado = new ImageResponse(
-      <div style={{width:1080,height:alto,display:"flex",position:"relative",background:papel,color:tinta,fontFamily:"Plex",overflow:"hidden"}}>
-        <img src={foto} width={1080} height={alto} style={{position:"absolute",top:0,left:0,width:1080,height:alto,objectFit:"cover"}}/>
-        <div style={css({position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined})}/>
-        <div style={css({position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"})}/>
-        <div style={css({position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined})}>
-          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:68}}>{p.logo&&<img src={svg(p.logo)} width={76} height={76}/>} {p.nombre}</div>
-          <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?46:cuadrada?53:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f}</div>
-          {beneficios.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:30}}><span style={{display:"flex",width:18,height:18,borderRadius:9,background:acento}}/>{v}</div>)}
-          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:"14px 22px",fontFamily:"Sora",fontSize:27}}>{cta}</div>
-          <div style={{display:"flex",alignSelf:"flex-start",background:claro?"#0E1B26":"transparent",padding:claro?8:0,borderRadius:10}}><img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain"}}/></div>
-          <div style={{display:"flex",fontSize:23}}>809-723-0340 · onetechrd.com</div>
-        </div>
-      </div>,{width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]});
-    return new Uint8Array(await resultado.arrayBuffer());
+  // Los cuatro estilos de pieza (ver lib/estilos-pieza.tsx). Sin producto o sin la foto que el estilo pide: diseño básico.
+  const zona = zonaFoto(variante, cuadrada);
+  if (p && (!zona.proporcion || foto)) {
+    const boton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FumiPOS: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string, string>)[p.nombre] ?? acento;
+    const fuerte = ({ FactPOS: "#0E7490", FactHome: "#B44D27", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string, string>)[p.nombre] ?? "#1D4ED8";
+    return piezaEstilo({ estilo: zona, cuadrada, foto, nombre: p.nombre, logo: p.logo, titular: f, frase: oferta?.frase, beneficios: orden.filter(v => !normal(f).includes(normal(v))), cta, fondo: fondoMarca, acento, boton, fuerte });
   }
   const r = new ImageResponse(
     (
