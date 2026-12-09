@@ -1,10 +1,15 @@
 import { publico } from "@/lib/tienda";
-import { imagenFestiva, imagenHistoria, imagenMarca } from "@/lib/imagen-marca";
+import { imagenFestiva, imagenHistoria, productoDe, titularVisual, zonaFoto } from "@/lib/imagen-marca";
+import { capturaMarketing } from "@/lib/capturas-marketing";
+
+/** Estilos que no gastan crédito de imágenes, en el orden en que rota el agente: pantalla real (dos veces), editorial y minimalista. */
+const GRATIS = [4, 1, 4, 3];
 
 export const runtime = "nodejs";
 
-/** Imagen de una publicación que armó el agente: se dibuja con la marca a partir del texto (gratis, sin IA de imagen). */
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+/** Imagen de una publicación que armó el agente: se dibuja con los estilos de la marca a partir del texto, sin IA de imagen
+ *  (pantalla real con captura auténtica del producto, editorial o minimalista). */
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const id = (await ctx.params).id.replace(/\.png$/, "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("No encontrada", { status: 404 });
   const { data } = await publico().rpc("mk_pub_imagen", { p_id: id });
@@ -13,6 +18,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const variante = parseInt(id.slice(0, 6), 16);
   const png = p.festivo
     ? await imagenFestiva(p.tema, new Date(new Date(p.fecha).getTime() - 4 * 3600000).toISOString().slice(0, 10), p.prompt_imagen.length < 90 ? p.prompt_imagen : "")
-    : p.formato === "historia" ? await imagenHistoria(p.texto || p.tema, p.tema, undefined, variante) : await imagenMarca(p.tema, p.texto, variante);
+    : await (async () => {
+        const estilo = GRATIS[variante % GRATIS.length];
+        const cuadrada = p.formato !== "historia";
+        const producto = productoDe(`${p.tema} ${p.texto}`);
+        const captura = producto && zonaFoto(estilo, cuadrada).estilo === "pantalla" ? await capturaMarketing(req.url, producto, p.tema, variante) : undefined;
+        return imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, captura, estilo, cuadrada);
+      })();
   return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
 }
