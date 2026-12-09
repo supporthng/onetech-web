@@ -613,7 +613,7 @@ function CrearPieza({ cerrar, creada }: { cerrar: () => void; creada: () => void
 }
 
 /* ---------------- Promocionar: anuncios de Meta con una publicación que ya salió ---------------- */
-type CuentaAds = { moneda: string; activa: boolean; tope: number; pago: string | null; aviso: string | null; nombre: string };
+type CuentaAds = { moneda: string; activa: boolean; tope: number; pago: string | null; aviso: string | null; nombre: string; pagos: string };
 type Promocion = { id: string; tema: string; objetivo: string; zona: string; presupuesto_diario: number; moneda: string; dias: number; inicio: string; fin: string; estado: string;
   gasto: number; alcance: number; impresiones: number; interacciones: number; clics: number; error: string | null };
 const dinero = (n: number, m: string) => `${m === "DOP" ? "RD$" : m === "USD" ? "US$" : `${m} `}${n.toLocaleString("es-DO", { maximumFractionDigits: 2 })}`;
@@ -652,6 +652,9 @@ function Promocionar({ p, cerrar }: { p: Pub; cerrar: () => void }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><b>📣 Promocionar</b><button type="button" className="ve-mini" onClick={cerrar} aria-label="Cerrar">×</button></div>
       {!info && !error && <small className="suave">Revisando tu cuenta publicitaria…</small>}
       {info?.cuenta.aviso && <p style={{ color: "#FBBF24", margin: 0 }}>{info.cuenta.aviso}</p>}
+      {info && (!info.cuenta.pago || !info.cuenta.activa) && (
+        <a className="btn btn-azul" href={info.cuenta.pagos} target="_blank" rel="noopener">💳 Agregar método de pago en Meta</a>
+      )}
       {info && info.cuenta.activa && (
         <>
           <label>Objetivo
@@ -664,11 +667,12 @@ function Promocionar({ p, cerrar }: { p: Pub; cerrar: () => void }) {
             <input type="number" inputMode="decimal" min={1} max={info.cuenta.tope} value={diario} onChange={(e) => setDiario(e.target.value)} />
           </label>
           <div className="chips" role="group" aria-label="Días">{[3, 5, 7, 14].map((d) => <button key={d} type="button" aria-pressed={dias === d} onClick={() => setDias(d)}>{d} días</button>)}</div>
-          <small className="suave">Personas de 25 años en adelante; Meta busca a quienes más probablemente respondan. Total máximo: <b style={{ color: "var(--texto)" }}>{dinero(total, info.cuenta.moneda)}</b>{info.cuenta.pago ? ` · se cobra a ${info.cuenta.pago}` : ""}.</small>
+          <small className="suave">Personas de 25 años en adelante; Meta busca a quienes más probablemente respondan. Total máximo: <b style={{ color: "var(--texto)" }}>{dinero(total, info.cuenta.moneda)}</b>{info.cuenta.pago ? ` · se cobra a ${info.cuenta.pago}` : ""}. <a href={info.cuenta.pagos} target="_blank" rel="noopener" style={{ color: "var(--azul-claro)" }}>Pagos en Meta</a></small>
           <button type="button" className="btn btn-azul" disabled={ocupado || monto <= 0 || monto > info.cuenta.tope} onClick={enviar}>{ocupado ? "Creando…" : `Promocionar por ${dinero(total, info.cuenta.moneda)}`}</button>
         </>
       )}
       {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
+      {error && <a className="btn btn-borde" href={info?.cuenta.pagos ?? "https://business.facebook.com/billing_hub/payment_settings/?asset_id=4083388711887386"} target="_blank" rel="noopener">Abrir pagos en Meta</a>}
     </div>
   );
 }

@@ -12,6 +12,9 @@ const token = () => {
 };
 export const cuentaId = () => `act_${(process.env.META_AD_ACCOUNT_ID || "4083388711887386").replace(/^act_/, "")}`;
 
+/** Página de pagos de la cuenta publicitaria en Meta (ahí se agrega la tarjeta; la API no lo permite). */
+export const enlacePagos = () => `https://business.facebook.com/billing_hub/payment_settings/?asset_id=${cuentaId().replace(/^act_/, "")}`;
+
 /** Tope de seguridad por promoción, en la moneda de la cuenta (además de lo que confirme el dueño). */
 const TOPE_DIARIO: Record<string, number> = { DOP: 5000, USD: 100 };
 
@@ -33,7 +36,7 @@ export async function cuenta() {
   const c = await graph<Cuenta>(cuentaId(), { fields: "id,name,currency,account_status,disable_reason,amount_spent,funding_source_details", access_token: token() });
   const activa = c.account_status === 1;
   return {
-    id: c.id, nombre: c.name, moneda: c.currency, activa, tope: TOPE_DIARIO[c.currency] ?? 100,
+    id: c.id, nombre: c.name, moneda: c.currency, activa, tope: TOPE_DIARIO[c.currency] ?? 100, pagos: enlacePagos(),
     pago: c.funding_source_details?.display_string ?? null,
     aviso: !activa ? "La cuenta publicitaria no está activa (revisa en el administrador de anuncios: puede estar en revisión o con un pago pendiente)." : !c.funding_source_details?.display_string ? "La cuenta no tiene método de pago: agrégalo en Meta Business › Cuentas publicitarias › Payment methods." : null,
   };

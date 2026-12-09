@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminDe } from "@/lib/marketing";
-import { OBJETIVOS, ZONAS, cambiarEstado, cuenta, promover, resultados } from "@/lib/meta-anuncios";
+import { OBJETIVOS, ZONAS, cambiarEstado, cuenta, enlacePagos, promover, resultados } from "@/lib/meta-anuncios";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: "Acción no válida" }, { status: 400 });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    // El enlace a los pagos de Meta va siempre: casi todos los rechazos de la cuenta se arreglan ahí.
+    return NextResponse.json({ error: (e as Error).message, pagos: enlacePagos() }, { status: 400 });
   }
 }
