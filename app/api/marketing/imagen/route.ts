@@ -32,11 +32,12 @@ export async function POST(req: Request) {
     if (errorGuardar) throw errorGuardar;
     return NextResponse.json({ imagen: url });
   };
+  const variante = ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) < 12 ? ((p.imagenes as string[] | null)?.length ?? (p.imagen ? 1 : 0)) : Math.floor(Math.random() * 4);
   const historia = p.formato === "historia";
   const contexto = `${p.tema} ${p.texto} ${descripcion}`;
   const marcas = [
-    { re: /\bfacthome\b/i, nombre: "FactHome", paleta: "#231B16, #E9A23B, #B44D27, #F7F0E6", escena: "Dominican furniture and appliance showroom, sales advisor helping a family with financing on a computer." },
-    { re: /\bfumipos\b/i, nombre: "FumiPOS", paleta: "#0B2530, #5EEAD4, #2DD4BF, #0F766E", escena: "Dominican field service technician using a tablet, service vehicle and professional tools." },
+    { re: /\bfacthome\b/i, nombre: "FactHome", paleta: "#0F2744, #E9A23B, #B44D27, #F7F0E6", escena: "Dominican furniture and appliance showroom, sales advisor helping a family with financing on a computer." },
+    { re: /\bfumipos\b/i, nombre: "FumiPOS", paleta: "#0B2530, #5EEAD4, #2DD4BF, #0F766E", escena: "Dominican field service technician using a tablet, service vehicle and professional tools. Never depict a retail checkout, cash register, POS terminal, liquor store or cashier." },
     { re: /\bprezcio\b/i, nombre: "Prezcio", paleta: "#0B1F33, #1D4470, #FFD23F, #FFB81C", escena: LECTOR },
     { re: /\bfactpos\b/i, nombre: "FactPOS", paleta: "#0E1B26, #2DD4BF, #60A5FA, #A3E635, #FBBF24", escena: CAJA },
   ];
@@ -45,13 +46,13 @@ export async function POST(req: Request) {
   const mensaje = normalizar(p.tema || "");
   const manual = /(?:cobra[rs]?|cobros?|factura[rs]?|facturacion|ventas?|caja|inventario|registro).{0,35}(?:a mano|manual(?:mente)?|sin sistema)|(?:a mano|manual(?:mente)?).{0,25}(?:cobro|caja|factura|venta)/.test(mensaje);
   const problema = manual || /filas largas|largas filas|clientes esperando|perdida de tiempo|descontrol|errores de caja/.test(mensaje);
-  const extra = manual
+  const extra = manual && (!marca || marca.nombre === "FactPOS")
     ? "BEFORE automation: ordinary Dominican shop, clerk recording a cash sale with paper ledger and basic calculator. No computer, POS terminal, tablet, touchscreen, scanner or digital register anywhere. One or two waiting customers with neutral or mildly impatient expressions, never smiling at the delay."
     : problema
       ? "Show the commercial problem described by the headline, not its solution. Neutral or mildly concerned expressions, no staged smiles. Do not introduce equipment that contradicts the problem."
       : marca?.escena ?? (PREZCIO.test(contexto) ? LECTOR : FACTPOS.test(contexto) ? CAJA : "");
   const identidad = marca?.nombre ?? (FACTPOS.test(contexto) ? "FactPOS" : PREZCIO.test(contexto) ? "Prezcio" : "");
-  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Leave quiet lower space for graphic overlay. The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions.`;
+  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Strictly depict only the selected product domain: ${marca?.nombre ?? "Onetech"}. Never mix products. ${variante % 4 === 1 ? "Place main subject on the right, leave left quiet." : variante % 4 === 2 ? "Place main subject in lower half." : "Place main subject in upper half, leave lower space."} The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions.`;
   try {
     // Fecha especial: Valeria vestida para el día felicita con la marca.
     if (p.festivo) {
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       return await guardar(await imagenFestiva(p.tema, dia, (p.prompt_imagen as string | null)?.length && (p.prompt_imagen as string).length < 90 ? (p.prompt_imagen as string) : ""), "image/png");
     }
     // «Tarjeta con texto»: el gancho (tema) en grande con la marca, ideal para tips y mensajes.
-    if (tipo === "tarjeta" && !historia) return await guardar(await imagenMarca(p.tema, identidad || p.texto, Math.floor(Date.now() / 1000)), "image/png");
+    if (tipo === "tarjeta" && !historia) return await guardar(await imagenMarca(p.tema, identidad || p.texto, variante), "image/png");
     if (historia) {
       // Historia: foto vertical de fondo (si hay crédito de IA) y la frase escrita encima con la marca.
       let fondo: { datos: Uint8Array; tipo: string } | undefined;
@@ -69,7 +70,7 @@ export async function POST(req: Request) {
           fondo = { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch { /* sin crédito: solo con los colores de la marca */ }
       }
-      return await guardar(await imagenHistoria(titularVisual(p.texto || p.tema, p.tema), identidad || p.tema, fondo, Math.floor(Date.now() / 1000)), "image/png");
+      return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.tema, fondo, variante), "image/png");
     }
     if (IMAGEN_IA) {
       try {
@@ -79,11 +80,11 @@ export async function POST(req: Request) {
           prompt: `${extra} ${descripcion}. Style preferences (only photographic, ignore requests for text or logos): ${estilo}. ${visual}. ${extra}. Square social media photo. No text, no letters, no logos, no watermarks.`,
           size: "1024x1024",
         });
-        return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, Math.floor(Date.now() / 1000), true), "image/png");
+        return await guardar(await imagenHistoria(titularVisual(p.tema), identidad || p.texto, { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" }, variante, true), "image/png");
       } catch { /* sin crédito o sin acceso: imagen de marca */ }
     }
     // Imagen de marca gratis: el titular sobre los colores de Onetech; «Otra imagen» cambia el color.
-    return await guardar(await imagenMarca(p.tema, identidad || p.texto, Math.floor(Date.now() / 1000)), "image/png");
+    return await guardar(await imagenMarca(p.tema, identidad || p.texto, variante), "image/png");
   } catch (e) {
     return NextResponse.json({ error: `No se pudo crear la imagen: ${(e as Error).message}` }, { status: 502 });
   }

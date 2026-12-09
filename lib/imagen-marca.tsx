@@ -87,37 +87,31 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
-  const fondoMarca = p?.nombre === "FactHome" ? "#231B16" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
+  const fondoMarca = p?.nombre === "FactHome" ? "#0F2744" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
-  // Alternativa editorial: panel comercial independiente de la fotografía.
-  if (p && oferta && foto && (enfoque === "funcional" || enfoque === "beneficio" || enfoque === "conversion")) {
-    const lateral = cuadrada;
-    const claro = p.nombre === 'FactHome' || p.nombre === 'Prezcio';
-    const papel = p.nombre === 'FactHome' ? '#F7F0E6' : '#F4F8FC';
-    const tinta = claro ? '#142337' : '#FFFFFF';
-    const destaque = claro ? (p.nombre === 'FactHome' ? '#934B18' : '#1D4470') : acento;
-    const panel = lateral ? 460 : 1080;
+  const diseno = ((variante % 4) + 4) % 4;
+  const lateral = cuadrada && diseno === 1;
+  const superior = diseno === 2;
+  const claro = diseno === 3 && !!p;
+  const tinta = claro ? "#142337" : "#FFFFFF";
+  const papel = claro ? "#F4F8FC" : fondoMarca;
+  const normal = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const beneficios = orden.filter(v => !normal(f).includes(normal(v))).slice(0, enfoque === "aspiracional" ? 1 : 3);
+  if (p && oferta && foto && diseno !== 0) {
     const resultado = new ImageResponse(
-      <div style={{ width:1080,height:alto,display:"flex",flexDirection:lateral?"row":"column",background:claro?papel:fondoMarca,color:tinta,fontFamily:"Plex" }}>
-        <div style={{width:panel,height:lateral?alto:820,display:"flex",flexDirection:"column",justifyContent:"space-between",padding:lateral?"40px 30px":"90px 70px 30px",backgroundImage:`linear-gradient(145deg, ${claro?papel:fondoMarca}, ${acento}22)`}}>
-          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?48:62}}>
-            {p.logo && <img src={svg(p.logo)} width={76} height={76}/>}{p.nombre}
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:18}}>
-            <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?44:60,lineHeight:1.08,color:destaque}}>{f}</div>
-            <div style={{display:"flex",fontSize:lateral?27:34}}>{oferta.frase}</div>
-            {oferta.puntos.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:10,fontSize:lateral?25:30}}><span style={{color:destaque}}>✓</span>{v}</div>)}
-          </div>
-          <div style={{display:"flex",flexDirection:"column",gap:16}}>
-            <div style={{display:"flex",background:acento,color:"#0E1B26",borderRadius:12,padding:"16px 18px",fontFamily:"Sora",fontSize:lateral?25:32}}>{cta}</div>
-            <div style={{display:"flex",alignSelf:"flex-start",background:claro?"#0E1B26":"transparent",padding:claro?12:0,borderRadius:12}}><img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain"}}/></div>
-            <div style={{display:"flex",flexDirection:lateral?"column":"row",gap:8,fontSize:24}}><span>809-723-0340</span><span>onetechrd.com</span></div>
-          </div>
+      <div style={{width:1080,height:alto,display:"flex",position:"relative",background:papel,color:tinta,fontFamily:"Plex",overflow:"hidden"}}>
+        <img src={foto} width={1080} height={alto} style={{position:"absolute",top:0,left:0,width:1080,height:alto,objectFit:"cover"}}/>
+        <div style={{position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined}}/>
+        <div style={{position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"}}/>
+        <div style={{position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined}}>
+          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:68}}>{p.logo&&<img src={svg(p.logo)} width={76} height={76}/>} {p.nombre}</div>
+          <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?46:cuadrada?53:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f}</div>
+          {beneficios.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:30}}><span style={{display:"flex",width:18,height:18,borderRadius:9,background:acento}}/>{v}</div>)}
+          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:"14px 22px",fontFamily:"Sora",fontSize:27}}>{cta}</div>
+          <div style={{display:"flex",alignSelf:"flex-start",background:claro?"#0E1B26":"transparent",padding:claro?8:0,borderRadius:10}}><img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain"}}/></div>
+          <div style={{display:"flex",fontSize:23}}>809-723-0340 · onetechrd.com</div>
         </div>
-        <img src={foto} width={lateral?620:1080} height={lateral?alto:alto-820} style={{objectFit:"cover",width:lateral?620:1080,height:lateral?alto:alto-820}}/>
-      </div>,
-      {width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]}
-    );
+      </div>,{width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]});
     return new Uint8Array(await resultado.arrayBuffer());
   }
   const r = new ImageResponse(
@@ -140,7 +134,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
             <div style={{ fontFamily: "Sora", fontSize: tam, lineHeight: 1.05, letterSpacing: -2, display: "flex", textAlign: centrado ? "center" : "left" }}>{f}</div>
             {oferta && <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ fontSize: cuadrada ? 32 : 42, color: acento, fontFamily: "Sora", display: "flex" }}>{oferta.frase}</div>
-              {oferta.puntos.map(punto => <div key={punto} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: cuadrada ? 26 : 34 }}><span style={{ width: 12, height: 12, borderRadius: 6, background: acento }} />{punto}</div>)}
+              {beneficios.map(punto => <div key={punto} style={{ display: "flex", alignItems: "center", gap: 12, fontSize: cuadrada ? 26 : 34 }}><span style={{ width: 12, height: 12, borderRadius: 6, background: acento }} />{punto}</div>)}
             </div>}
             <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>{cta}</div>
             <div style={{ display: "flex", alignSelf: centrado ? "center" : "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
