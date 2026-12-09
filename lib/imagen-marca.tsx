@@ -22,7 +22,7 @@ const svg = (b: string) => `data:image/svg+xml;base64,${b}`;
 const css = (o: Record<string, string | number | undefined>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as React.CSSProperties;
 
 export function titularVisual(valor: string, alternativo = "Tecnología para tu negocio"): string {
-  const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, "").replace(/\s+/g, " ").trim();
+  const limpiar = (v: string) => v.replace(/[*_`#~]/g, "").replace(/\p{Extended_Pictographic}|\p{Cf}|\uFE0F/gu, "").replace(/\s+/g, " ").trim();
   const t = limpiar(valor || "");
   const a = limpiar(alternativo);
   const elegido = t && t.length <= 64 && t.split(" ").length <= 10 ? t : a || "Tecnología para tu negocio";
@@ -103,15 +103,24 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
     const resultado = new ImageResponse(
       <div style={{width:1080,height:alto,display:"flex",position:"relative",background:papel,color:tinta,fontFamily:"Plex",overflow:"hidden"}}>
         <img src={foto} width={1080} height={alto} style={{position:"absolute",top:0,left:0,width:1080,height:alto,objectFit:"cover"}}/>
-        <div style={css({position:"absolute",display:"flex",background:papel,width:lateral?790:1320,height:lateral?alto+400:superior?alto*0.58:alto*0.62,left:lateral?-190:-120,top:lateral?-180:superior?-100:undefined,bottom:!lateral&&!superior?-110:undefined,borderRadius:lateral?90:180,transform:lateral?"rotate(13deg)":superior?"rotate(-5deg)":"rotate(-6deg)",borderRight:lateral?`18px solid ${acento}`:undefined,borderTop:!lateral&&!superior?`14px solid ${acento}`:undefined,borderBottom:superior?`14px solid ${acento}`:undefined})}/>
-        <div style={css({position:"absolute",display:"flex",width:240,height:38,background:acento,top:superior?30:undefined,bottom:superior?undefined:30,right:-35,transform:"rotate(-35deg)"})}/>
-        <div style={css({position:"absolute",display:"flex",flexDirection:"column",gap:14,left:55,width:lateral?475:970,top:lateral?65:superior?55:undefined,bottom:!lateral&&!superior?65:undefined})}>
-          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:68}}>{p.logo&&<img src={svg(p.logo)} width={76} height={76}/>} {p.nombre}</div>
-          <div style={{display:"flex",fontFamily:"Sora",fontSize:lateral?46:cuadrada?53:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f}</div>
-          {beneficios.map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:30}}><span style={{display:"flex",width:18,height:18,borderRadius:9,background:acento}}/>{v}</div>)}
-          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:"14px 22px",fontFamily:"Sora",fontSize:27}}>{cta}</div>
-          <div style={{display:"flex",alignSelf:"flex-start",background:claro?"#0E1B26":"transparent",padding:claro?8:0,borderRadius:10}}><img src={svg(LOGO)} height={58} style={{height:58,maxWidth:290,objectFit:"contain"}}/></div>
-          <div style={{display:"flex",fontSize:23}}>809-723-0340 · onetechrd.com</div>
+        <div style={{position:"absolute",display:"flex",width:240,height:38,background:acento,...(superior?{bottom:30}:{top:30}),right:-35,transform:"rotate(-35deg)"}}/>
+        {/* El panel crece con el contenido: el fondo inclinado va dentro del bloque, así el texto nunca se sale del borde. */}
+        <div style={css({position:"absolute",display:"flex",flexDirection:"column",gap:cuadrada?10:14,
+          ...(lateral?{left:55,top:65,width:475}:{left:0,width:1080,...(superior?{top:0}:{bottom:0}),
+            padding:superior?`${cuadrada?44:230}px 55px ${cuadrada?88:100}px`:`${cuadrada?104:110}px 55px ${cuadrada?44:250}px`})})}>
+          <div style={css({position:"absolute",display:"flex",background:papel,
+            ...(lateral?{width:790,height:alto+400,left:-245,top:-245,borderRadius:90,transform:"rotate(13deg)",borderRight:`18px solid ${acento}`}
+              :{left:-120,width:1320,borderRadius:180,...(superior?{top:-400,bottom:0,transform:"rotate(-5deg)",borderBottom:`14px solid ${acento}`}:{top:0,bottom:-400,transform:"rotate(-6deg)",borderTop:`14px solid ${acento}`})})})}/>
+          <div style={{display:"flex",alignItems:"center",gap:14,fontFamily:"Sora",fontSize:lateral?54:cuadrada?54:68}}>{p.logo&&<img src={svg(p.logo)} width={cuadrada?62:76} height={cuadrada?62:76}/>}<span style={{display:"flex"}}>{p.nombre}</span></div>
+          {/* Cada palabra es un bloque: «e-CF» no se parte en dos líneas. */}
+          <div style={{display:"flex",flexWrap:"wrap",columnGap:(lateral?46:cuadrada?48:68)*0.26,fontFamily:"Sora",fontSize:lateral?46:cuadrada?48:68,lineHeight:1.05,color:claro?"#142337":acento}}>{f.split(" ").map((w,i)=><span key={i} style={{display:"flex",whiteSpace:"nowrap"}}>{w}</span>)}</div>
+          {beneficios.slice(0,cuadrada&&!lateral?2:3).map(v=><div key={v} style={{display:"flex",alignItems:"center",gap:12,fontSize:lateral?25:cuadrada?26:30}}><span style={{display:"flex",width:16,height:16,borderRadius:8,background:acento}}/>{v}</div>)}
+          <div style={{display:"flex",alignSelf:"flex-start",background:acento,color:"#0E1B26",borderRadius:14,padding:cuadrada?"12px 20px":"14px 22px",fontFamily:"Sora",fontSize:cuadrada?24:27}}>{cta}</div>
+          <div style={{display:"flex",alignItems:"center",gap:20}}>
+            <div style={{display:"flex",background:claro?"#0E1B26":"transparent",padding:claro?8:0,borderRadius:10}}><img src={svg(LOGO)} height={cuadrada?48:58} style={{height:cuadrada?48:58,maxWidth:290,objectFit:"contain"}}/></div>
+            {!lateral&&<div style={{display:"flex",fontSize:cuadrada?22:24}}>809-723-0340 · onetechrd.com</div>}
+          </div>
+          {lateral&&<div style={{display:"flex",fontSize:23}}>809-723-0340 · onetechrd.com</div>}
         </div>
       </div>,{width:1080,height:alto,fonts:[{name:"Sora",data:buf(SORA_800),weight:800,style:"normal"},{name:"Plex",data:buf(PLEX_500),weight:500,style:"normal"}]});
     return new Uint8Array(await resultado.arrayBuffer());
