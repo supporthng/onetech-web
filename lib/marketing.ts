@@ -16,6 +16,22 @@ export function modeloTexto() {
 /** Imágenes con IA salvo MK_IMAGEN_IA=0. Si la IA falla se informa el error; la tarjeta de marca solo se usa con MK_IMAGEN_IA=0. */
 export const IMAGEN_IA = process.env.MK_IMAGEN_IA !== "0";
 
+/** Freno de gasto: cuántas fotos con IA quedan este mes para el negocio (límite fotos_ia_mes en mk_negocios). */
+export async function cupoFotosIa(sb: SupabaseClient, negocio: string) {
+  const inicio = new Date(); inicio.setUTCDate(1); inicio.setUTCHours(4, 0, 0, 0); // día 1 a la medianoche dominicana
+  if (Date.now() < inicio.getTime()) inicio.setUTCMonth(inicio.getUTCMonth() - 1);
+  const [{ data: n }, { count }] = await Promise.all([
+    sb.from("mk_negocios").select("fotos_ia_mes").eq("id", negocio).maybeSingle(),
+    sb.from("mk_gasto_ia").select("id", { count: "exact", head: true }).eq("negocio_id", negocio).gte("creado", inicio.toISOString()),
+  ]);
+  const limite = (n as { fotos_ia_mes?: number } | null)?.fotos_ia_mes ?? 60;
+  return { limite, usadas: count ?? 0, quedan: Math.max(0, limite - (count ?? 0)) };
+}
+/** Anota una foto con IA generada (cuenta para el límite del mes). */
+export async function anotarFotoIa(sb: SupabaseClient, negocio: string, tipo: string) {
+  await sb.from("mk_gasto_ia").insert({ negocio_id: negocio, tipo });
+}
+
 /** Cliente de Supabase que actúa como el administrador que llama (token en Authorization). Null si no es administrador total. */
 export async function adminDe(req: Request): Promise<SupabaseClient | null> {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");

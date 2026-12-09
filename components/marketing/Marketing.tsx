@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
 
-type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null };
+type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null; publicar_pausado?: boolean; tope_diario?: number; fotos_ia_mes?: number };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
 type Pub = { id: string; negocio_id: string; fecha: string; redes: string[]; tema: string; texto: string; prompt_imagen: string; imagen: string | null; imagenes?: string[]; formato?: string; festivo?: string | null; clics?: number; metricas?: Record<string, number> | null; estado: string; resultado: Record<string, string>; error: string | null };
 
@@ -459,7 +459,7 @@ function Ciclo({ n }: { n: Negocio }) {
 
 /** El agente de marketing autónomo: cada domingo planifica la semana, escribe, pone imagen, programa y avisa por correo. */
 function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; guardado: () => void }) {
-  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "" });
+  const [f, setF] = useState({ piloto: !!n.piloto, piloto_auto: !!n.piloto_auto, piloto_feed: n.piloto_feed ?? 5, piloto_historias: n.piloto_historias ?? 3, piloto_reels: n.piloto_reels ?? 2, piloto_enfoque: n.piloto_enfoque ?? "mezcla", piloto_indicaciones: n.piloto_indicaciones ?? "", publicar_pausado: !!n.publicar_pausado, tope_diario: n.tope_diario ?? 6, fotos_ia_mes: n.fotos_ia_mes ?? 60 });
   const [aviso, setAviso] = useState(""), [ocupado, setOcupado] = useState(false);
   const guardar = async (cambios: Partial<typeof f> = {}) => {
     const nuevo = { ...f, ...cambios }; setF(nuevo);
@@ -525,8 +525,45 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
         {n.piloto_ultimo && <span className="suave" style={{ fontSize: 14 }}>Última semana planificada: {n.piloto_ultimo}</span>}
       </div>
       {aviso && <p role="status" className="suave" style={{ margin: 0 }}>{aviso}</p>}
+      <Freno f={f} setF={setF} guardar={guardar} negocio={n.id} />
       <Respuestas n={n} conectado={conectado} guardado={guardado} />
       <Campanas n={n} />
+    </div>
+  );
+}
+
+type Frenos = { publicar_pausado: boolean; tope_diario: number; fotos_ia_mes: number };
+/** El freno general: detiene todo lo automático, limita cuánto sale por día y cuántas fotos con IA se generan al mes. */
+function Freno<T extends Frenos>({ f, setF, guardar, negocio }: { f: T; setF: (v: T) => void; guardar: (c?: Partial<T>) => Promise<void>; negocio: string }) {
+  const [usadas, setUsadas] = useState<number | null>(null);
+  useEffect(() => {
+    const inicio = new Date(); inicio.setUTCDate(1); inicio.setUTCHours(4, 0, 0, 0);
+    if (Date.now() < inicio.getTime()) inicio.setUTCMonth(inicio.getUTCMonth() - 1);
+    sb().from("mk_gasto_ia").select("id", { count: "exact", head: true }).eq("negocio_id", negocio).gte("creado", inicio.toISOString())
+      .then(({ count }) => setUsadas(count ?? 0));
+  }, [negocio]);
+  return (
+    <div className="tarjeta" style={{ padding: 16, gap: 12, background: f.publicar_pausado ? "#FFF4E5" : undefined }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+        <div>
+          <b>Freno</b>
+          <p className="suave" style={{ margin: "4px 0 0", fontSize: 14 }}>
+            {f.publicar_pausado ? "Nada sale solo: ni lo programado ni los reintentos. «Publicar ahora» sigue funcionando." : "Lo aprobado sale a su hora. Si algo se ve mal, pausa aquí y no sale nada más."}
+          </p>
+        </div>
+        <button type="button" role="switch" aria-checked={!f.publicar_pausado} className={"interruptor" + (f.publicar_pausado ? "" : " on")}
+          onClick={() => guardar({ publicar_pausado: !f.publicar_pausado } as Partial<T>)}><span className="perilla" />{f.publicar_pausado ? "Publicación en pausa" : "Publicando"}</button>
+      </div>
+      <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+        <label className="campo-form" style={{ flex: "1 1 200px" }}>Máximo de publicaciones por día
+          <input type="number" min={1} max={20} value={f.tope_diario} onChange={(e) => setF({ ...f, tope_diario: Math.max(1, Math.min(20, +e.target.value || 1)) })} onBlur={() => guardar()} />
+          <small className="suave">Cuenta feed, historias y Reels. Lo que pase del máximo espera y te aviso por correo.</small>
+        </label>
+        <label className="campo-form" style={{ flex: "1 1 200px" }}>Fotos con IA por mes
+          <input type="number" min={0} max={1000} value={f.fotos_ia_mes} onChange={(e) => setF({ ...f, fotos_ia_mes: Math.max(0, Math.min(1000, +e.target.value || 0)) })} onBlur={() => guardar()} />
+          <small className="suave">{usadas === null ? "Calculando…" : `Este mes van ${usadas} de ${f.fotos_ia_mes}.`} Los estilos sin foto (editorial, minimalista y pantalla real) no cuentan.</small>
+        </label>
+      </div>
     </div>
   );
 }
