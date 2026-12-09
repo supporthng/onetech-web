@@ -2,6 +2,7 @@ import { generateText, Output } from "ai";
 import { z } from "zod";
 import { modeloTexto, MODELO_TEXTO } from "@/lib/marketing";
 import { festivosEntre } from "@/lib/festivos";
+import { GUIA_MARKETING, HORAS_GUIA, TIPO_DIA } from "@/lib/marketing-guia";
 import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
 
 export const Plan = z.object({
@@ -29,7 +30,7 @@ export const ENFOQUE: Record<string, string> = {
   mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FactHome, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
   marca: `ENFOQUE: todas son CONTENIDO DE VALOR de Onetech; los sistemas solo de pasada, si acaso. ${VALOR}`,
   productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FactHome, FumiPOS y Prezcio, repartidos.",
-  estrategia: `ENFOQUE (estrategia de contenido): que no parezca un catálogo de ventas. Reparte el contenido así: 30 % educación y consejos, 25 % beneficios de los sistemas, 20 % problemas y soluciones, 15 % ventas y promociones, 10 % marca e innovación. Cada publicación vende la SOLUCIÓN a un problema concreto, no el software: en vez de «FactPOS tiene control de inventario», «¿Sabes cuánto dinero tienes parado en mercancía que no se vende?». ${VALOR}`,
+  estrategia: `ENFOQUE (estrategia de contenido): que no parezca un catálogo de ventas. Reparte el contenido como dice la GUÍA DE MARKETING: 40 % educativo, 25 % demostrativo, 20 % confianza y marca, 15 % comercial. Cada publicación vende la SOLUCIÓN a un problema concreto, no el software: en vez de «FactPOS tiene control de inventario», «¿Sabes cuánto dinero tienes parado en mercancía que no se vende?». ${VALOR}`,
 };
 
 /** Tema de cada día de la semana (0 = domingo) para el enfoque «estrategia». */
@@ -61,7 +62,7 @@ export async function planear(p: Perfil, o: { desde: string; cantidad: number; h
   const previas = o.previas.map((tema) => ({ tema }));
   const inicio = new Date(`${desde}T12:00:00Z`).getUTCDay();
   const calendario = enfoque === "estrategia"
-    ? `CALENDARIO (el tema de cada día manda; dia = días después del inicio):\n${Array.from({ length: dias }, (_, i) => `dia ${i} (${NOMBRE_DIA[(inicio + i) % 7]}): ${DIAS_ESTRATEGIA[(inicio + i) % 7]}`).join("\n")}`
+    ? `CALENDARIO (el tema de cada día manda; dia = días después del inicio):\n${Array.from({ length: dias }, (_, i) => `dia ${i} (${NOMBRE_DIA[(inicio + i) % 7]}): ${DIAS_ESTRATEGIA[(inicio + i) % 7]} · tipo sugerido: ${TIPO_DIA[(inicio + i) % 7].tipo}, a las ${TIPO_DIA[(inicio + i) % 7].hora}`).join("\n")}`
     : "";
   const cuerpo = `
 NEGOCIO: ${p.nombre}
@@ -76,6 +77,7 @@ ESTILO DE IMAGEN: ${p.estilo_imagen}
 TEMAS YA USADOS (no repetir): ${(previas ?? []).map((x) => x.tema).join("; ") || "ninguno"}
 INDICACIONES DE ESTA SEMANA: ${indicaciones || "ninguna"}
 ${o.campanas?.some((k) => k.sistema) ? `CAMPAÑAS «COMENTA»: en 2 o 3 publicaciones o reels de producto, termina el texto con un llamado a comentar una palabra para recibir el material por mensaje privado, por ejemplo «Comenta ${o.campanas.find((k) => k.sistema)!.palabra} y te envío el video y la presentación por mensaje 📩». Palabras disponibles: ${o.campanas.filter((k) => k.sistema).map((k) => `${k.palabra} (${k.sistema})`).join(", ")}. Usa la palabra del producto del que habla la publicación, en mayúsculas.` : ""}
+HORARIOS DE LA GUÍA (puntos de partida para probar; si abajo hay horas según los resultados, mandan esas): ${HORAS_GUIA}.
 ${o.horas ? `MEJORES HORAS SEGÚN LOS RESULTADOS: ${o.horas}. Programa la mayoría de las publicaciones en esas franjas.` : ""}
 ${o.aprendido ? `LO QUE APRENDIMOS DE LAS ÚLTIMAS SEMANAS (haz más de lo que funcionó, con temas nuevos; evita lo que no funcionó):\n${o.aprendido}` : ""}
 PRUEBA A/B DE GANCHOS: cada publicación lleva un estilo de gancho (campo gancho). ${o.ganchos ? `Resultados por estilo (mejor primero): ${o.ganchos}. Usa los 2 mejores en unas 2 de cada 3 publicaciones y prueba otros estilos en el resto.` : "Aún no hay resultados: reparte estilos distintos entre las publicaciones para empezar a medir."}
@@ -85,8 +87,9 @@ ${fiestas.length ? `FECHAS ESPECIALES EN ESTOS DÍAS (la felicitación ya se cre
 
 ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
-Mezcla contenido que educa, que muestra el producto o el servicio en uso y que invita a contactar. Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas entre 11:30 y 20:30. Instagram siempre lleva imagen.
-REELS: un tip de valor o un mensaje que engancha; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
+${GUIA_MARKETING}
+Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas del feed entre 8:00 y 20:30. Instagram siempre lleva imagen.
+REELS: siguen la estructura de 30 segundos de la guía; el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
 HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`;
   const lanzamiento = guiaLanzamiento(p.lanzamientos, desde);
   // El modelo a veces entrega menos de lo pedido: se le vuelve a pedir lo que falte (hasta 2 vueltas más), sin repetir temas ni horas.
