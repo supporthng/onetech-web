@@ -209,6 +209,7 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
       if (ch.field !== "messages") continue;
       const v = ch.value as unknown as WaValor;
       if (v.messages?.length) await anotar("whatsapp", "mensaje", process.env.WHATSAPP_TOKEN ? `número ${v.metadata?.phone_number_id}` : "falta WHATSAPP_TOKEN en Vercel");
+      await registrarCampanas(v).catch((x) => anotar("whatsapp", "error campañas", (x as Error).message));
       await procesarWhatsApp(v).catch((x) => anotar("whatsapp", "error", (x as Error).message));
     }
     return;
@@ -235,7 +236,27 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
 // ───────────── WhatsApp (API de WhatsApp Business de Meta) ─────────────
 // Se activa sola cuando existen WHATSAPP_TOKEN (token permanente de un usuario del sistema) en Vercel
 // y la app está suscrita a la cuenta de WhatsApp Business (campo «messages»).
-type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id: string; profile?: { name?: string } }[]; messages?: { from: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[] };
+type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id: string; profile?: { name?: string } }[]; messages?: { from: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[];
+  statuses?: { id: string; status: string; errors?: { title?: string; message?: string }[] }[] };
+
+/** «No recibir más» (botón de las plantillas) o palabras de baja: la persona deja de recibir campañas. */
+const esBaja = (t: string) => /^(no recibir m[aá]s|baja|stop|parar|cancelar suscripci[oó]n)[.!]?$/i.test(t.trim());
+const ESTADO_WA: Record<string, string> = { sent: "enviado", delivered: "entregado", read: "leido", failed: "fallido" };
+
+/** Campañas de WhatsApp: guarda el estado de cada mensaje enviado, marca quién respondió y procesa las bajas. */
+async function registrarCampanas(v: WaValor) {
+  for (const st of v.statuses ?? []) {
+    const estado = ESTADO_WA[st.status];
+    if (estado) await servidor().rpc("mk_wa_estado", { p_secreto: SECRETO(), p_wamid: st.id, p_estado: estado, p_error: st.errors?.[0]?.message ?? st.errors?.[0]?.title ?? null });
+  }
+  for (const m of v.messages ?? []) {
+    const texto = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? "";
+    const baja = esBaja(texto);
+    await servidor().rpc("mk_wa_mensaje", { p_secreto: SECRETO(), p_telefono: m.from, p_baja: baja });
+    if (baja && process.env.WHATSAPP_TOKEN && v.metadata?.phone_number_id)
+      await waEnviar(v.metadata.phone_number_id, m.from, "Listo ✅ No te enviaremos más promociones por aquí. Si necesitas algo, escríbenos cuando quieras.").catch(() => {});
+  }
+}
 
 async function waEnviar(telefonoId: string, para: string, texto: string) {
   const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
@@ -259,6 +280,7 @@ export async function procesarWhatsApp(v: WaValor) {
     // Marca como leído (las palomitas azules) aunque no sea texto.
     fetch(`https://graph.facebook.com/v23.0/${v.metadata.phone_number_id}/messages`, { method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.id }) }).catch(() => {});
     if (!texto) { await waEnviar(v.metadata.phone_number_id, m.from, "¡Gracias! Por ahora leo solo mensajes de texto: ¿me lo escribes, por favor? 😊").catch(() => {}); continue; }
+    if (esBaja(texto)) continue; // ya se confirmó la baja en registrarCampanas
     const nombre = v.contacts?.find((x) => x.wa_id === m.from)?.profile?.name ?? null;
     const previa = await leer("whatsapp", m.from);
     if (previa?.pausa_hasta && new Date(previa.pausa_hasta) > new Date()) {

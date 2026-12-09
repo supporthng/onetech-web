@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { sb, useSesion } from "@/lib/sesion";
+import { WhatsApp } from "@/components/marketing/WhatsApp";
 
 type Negocio = { id: string; nombre: string; descripcion: string; publico: string; tono: string; productos: string; llamado: string; hashtags: string; evitar: string; estilo_imagen: string; responder?: boolean; responder_comentarios?: boolean; piloto?: boolean; piloto_auto?: boolean; piloto_feed?: number; piloto_historias?: number; piloto_reels?: number; piloto_enfoque?: string; piloto_indicaciones?: string; piloto_ultimo?: string | null; publicar_pausado?: boolean; tope_diario?: number; fotos_ia_mes?: number };
 type Conexion = { negocio_id: string; page_id: string; page_nombre: string; ig_id: string | null; ig_usuario: string | null; conectado: string };
@@ -42,7 +43,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
   const [negocios, setNegocios] = useState<Negocio[]>([]);
   const [actual, setActual] = useState<string>("");
   const [conexion, setConexion] = useState<Conexion | null>(null);
-  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas" | "analiticas">("calendario");
+  const [vista, setVista] = useState<"agente" | "embudo" | "calendario" | "perfil" | "estudio" | "biblioteca" | "carrusel" | "campanas" | "analiticas" | "whatsapp">("calendario");
   const [aviso, setAviso] = useState("");
   const [manual, setManual] = useState(false);
   const [tokenManual, setTokenManual] = useState("");
@@ -127,6 +128,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
         <button type="button" aria-pressed={vista === "calendario"} onClick={() => setVista("calendario")}>Calendario</button>
         <button type="button" aria-pressed={vista === "estudio"} onClick={() => setVista("estudio")}>Estudio creativo</button>
         <button type="button" aria-pressed={vista === "campanas"} onClick={() => setVista("campanas")}>Campañas</button>
+        <button type="button" aria-pressed={vista === "whatsapp"} onClick={() => setVista("whatsapp")}>💬 WhatsApp</button>
         <button type="button" aria-pressed={vista === "carrusel"} onClick={() => setVista("carrusel")}>Carruseles</button>
         <button type="button" aria-pressed={vista === "biblioteca"} onClick={() => setVista("biblioteca")}>Biblioteca</button>
         <button type="button" aria-pressed={vista === "perfil"} onClick={() => setVista("perfil")}>Perfil de la marca</button>
@@ -146,6 +148,7 @@ export function Panel({ enPortal = false }: { enPortal?: boolean }) {
       {negocio && vista === "perfil" && <Perfil n={negocio} guardado={cargar} />}
       {negocio && vista === "analiticas" && <Analiticas key={negocio.id} negocio={negocio} />}
       {negocio && vista === "embudo" && <Embudo n={negocio} />}
+      {negocio && vista === "whatsapp" && <WhatsApp key={negocio.id} negocio={negocio.id} limiteInicial={(negocio as { wa_mensajes_mes?: number }).wa_mensajes_mes} />}
       {negocio && vista === "agente" && <Agente n={negocio} conectado={!!conexion} guardado={cargar} />}
     </div>
   );
