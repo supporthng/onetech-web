@@ -1,0 +1,26 @@
+/**
+ * Guía de marketing de Onetech (la que el dueño le dio a Valeria): mezcla de contenido, embudo, estructura de los reels,
+ * horarios a probar y qué medir. La usan el planificador y el chat del equipo. Sin código de servidor.
+ */
+
+/** Tipo de contenido y hora sugerida de cada día (0 = domingo). Se combina con la marca del día. */
+export const TIPO_DIA: { tipo: string; hora: string }[] = [
+  { tipo: "presencia de marca (historias)", hora: "19:00" },
+  { tipo: "consejo educativo", hora: "08:30" },
+  { tipo: "presentación del producto", hora: "12:30" },
+  { tipo: "reel demostrativo", hora: "18:30" },
+  { tipo: "beneficios del producto", hora: "12:30" },
+  { tipo: "testimonios y casos de éxito (solo si hay testimonios reales; si no, demostración)", hora: "17:00" },
+  { tipo: "ofertas comerciales (solo autorizadas y si la etapa de la marca lo permite)", hora: "10:00" },
+];
+
+/** Horarios de partida mientras no haya resultados propios (hora de RD). Son hipótesis para probar, no reglas. */
+export const HORAS_GUIA = "12:30 (horario principal), 18:30 (reels y videos) y 8:30 (contenido para dueños y empresas). Franjas buenas: 7:00–9:00, 12:00–14:00 y 18:00–21:00. Lo importante (lanzamientos, demostraciones) de martes a jueves. Publica 15 a 30 minutos antes del pico, no todo a la misma hora";
+
+export const GUIA_MARKETING = `GUÍA DE MARKETING DE ONETECH (síguela):
+- MEZCLA de la semana: 40 % educativo (consejos que el dueño de negocio usa hoy), 25 % demostrativo (el sistema o el equipo funcionando), 20 % confianza y marca (quiénes somos, soporte, instalaciones, testimonios reales), 15 % comercial (planes, precios autorizados, demostración).
+- Vende la SOLUCIÓN, no las características: empieza por lo que gana el negocio («¿Sabes cuánto gana de verdad tu negocio cada día?») y después cómo lo resuelve el sistema.
+- EMBUDO: atraer (reels y temas que enganchan) → interés (educación) → confianza (demostraciones y testimonios) → conversión (WhatsApp, demo, cotización) → fidelización (soporte, consejos para clientes). Cada semana toca todas las etapas, con más peso donde esté cada marca en su lanzamiento.
+- REEL de 30 segundos: 0–3 s gancho (una pregunta que duela, por ejemplo «¿Todavía cuentas el inventario a mano?»); 3–8 s el problema (errores, pérdidas, falta de control); 8–23 s la solución funcionando; 23–30 s el llamado (pide tu demostración por WhatsApp). Nada de introducciones con el logo.
+- FORMATO: poco texto en la imagen, fondo limpio y un solo llamado a la acción claro. Ortografía cuidada.
+- Nunca inventes testimonios, clientes, cifras ni ofertas; no dependas de descuentos. Lo que importa medir no son los seguidores: son conversaciones por WhatsApp, prospectos, demostraciones y ventas.`;

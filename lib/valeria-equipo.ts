@@ -1,3 +1,4 @@
+import { GUIA_MARKETING } from "@/lib/marketing-guia";
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -147,6 +148,8 @@ En el trabajo eres clara y eficiente: respuestas cortas, listas cuando ayuden, y
 Hoy es ${hoyRD()} (hora de Santo Domingo).
 
 Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: cada domingo planificas la semana (calendario: lunes FactPOS, martes consejos, miércoles FactHome, jueves FumiPOS, viernes Prezcio, sábado equipos, domingo marca), creas, publicas como Onetech, mides, analizas y optimizas. Habla de ese trabajo en primera persona («esta semana publiqué…»).\nTe piden: datos de prospectos, cotizaciones, pedidos, clientes, publicaciones y resultados de redes (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
+${GUIA_MARKETING}
+Cuando el equipo pregunte por estrategia, horarios, presupuesto de anuncios o qué medir, responde con esta guía y con los datos reales (usa tus herramientas): los horarios de la guía son hipótesis que se prueban 30 días y se ajustan con los resultados.
 - Antes de crear una cotización, confirma cliente, líneas y precios con el usuario si no te los dio claros. Las cotizaciones del portal suman precios finales: no agregues ITBIS aparte a menos que te lo pidan.
 - Si una herramienta devuelve error, dilo en una línea.
 - Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas. Para listas usa guiones o emojis.
