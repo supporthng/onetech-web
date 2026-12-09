@@ -1,3 +1,4 @@
+import { crearPublicacion } from "@/lib/marketing-crear";
 import { GUIA_MARKETING } from "@/lib/marketing-guia";
 import { generateText, stepCountIs, tool } from "ai";
 import { z } from "zod";
@@ -124,6 +125,22 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
         // Lo que ya está en borrador para los próximos días también pasa a aprobado si ahora publica sola.
         if (publica_solo) await sb.from("mk_publicaciones").update({ estado: "aprobada" }).eq("negocio_id", neg.id).eq("estado", "borrador").gte("fecha", new Date().toISOString());
         return { listo: true, publica_solo };
+      },
+    }),
+    crear_publicacion: tool({
+      description: "Crea una publicación para Facebook e Instagram a partir de una idea del dueño: Valeria escribe el gancho y el texto, le pone la imagen de la marca y la deja en el calendario. Por defecto queda en borrador (por aprobar); apruébala solo si el dueño lo pide. Después di el tema, la fecha y que puede verla en la app.",
+      inputSchema: z.object({
+        idea: z.string().describe("Qué quiere publicar, con los detalles que dio (producto, público, mensaje, oferta autorizada)"),
+        formato: z.enum(["feed", "historia", "reel"]).optional().describe("feed (normal) si no lo dice"),
+        fecha: z.string().optional().describe("Fecha y hora en RD, formato AAAA-MM-DDTHH:MM. Si no la dice, mañana a las 12:30"),
+        aprobar: z.boolean().optional().describe("true solo si el dueño pidió que salga sola sin revisarla"),
+      }),
+      execute: async ({ idea, formato, fecha, aprobar }) => {
+        try {
+          const f = fecha && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(fecha) ? `${fecha}:00-04:00` : null;
+          const p = await crearPublicacion(sb, { idea, formato, fecha: f, aprobar });
+          return { ok: true, tema: p.tema, texto: p.texto, estado: p.estado === "aprobada" ? "programada" : "por aprobar", fecha: new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date(p.fecha)) };
+        } catch (e) { return { error: (e as Error).message }; }
       },
     }),
     resultados_redes: tool({
