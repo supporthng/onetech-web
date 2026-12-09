@@ -11,7 +11,15 @@ const PRODUCTOS = [
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
 /** El producto del que habla un texto (FactHome, FactPOS, FumiPOS o Prezcio), o undefined si es de Onetech en general. */
-export const productoDe = (texto: string) => PRODUCTOS.find((x) => x.re.test(texto))?.nombre;
+export const productoDe = (texto: string) => productoEn("", texto)?.nombre;
+/** El producto de una pieza: el que nombra el titular; si no, el único que nombra el texto. Si el texto habla de varios
+ *  (por ejemplo, una publicación de marca que presenta los cuatro), no es de ninguno: la pieza es de Onetech. */
+function productoEn(titular: string, texto: string) {
+  const delTitular = PRODUCTOS.find((x) => x.re.test(titular));
+  if (delTitular) return delTitular;
+  const delTexto = PRODUCTOS.filter((x) => x.re.test(texto));
+  return delTexto.length === 1 ? delTexto[0] : undefined;
+}
 const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
   FactPOS: { frase: "Moderniza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
   FactHome: { frase: "Impulsa tu mueblería con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
@@ -37,7 +45,7 @@ export function titularVisual(valor: string, alternativo = "Tecnología para tu 
 }
 
 export async function imagenMarca(titular: string, texto: string, variante = 0): Promise<Uint8Array> {
-  const p = PRODUCTOS.find((x) => x.re.test(titular)) ?? PRODUCTOS.find((x) => x.re.test(texto));
+  const p = productoEn(titular, texto);
   const acento = p?.color ?? COLORES[variante % COLORES.length];
   const t = titularVisual(titular).replace(/[.。]+$/, "");
   const tam = t.length > 60 ? 70 : t.length > 38 ? 84 : 100;
@@ -73,7 +81,7 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
  * Deja libres arriba y abajo las zonas que tapan los botones de Instagram y Facebook.
  */
 export async function imagenHistoria(frase: string, texto: string, fondo?: { datos: Uint8Array; tipo: string }, variante = 0, cuadrada = false): Promise<Uint8Array> {
-  const p = PRODUCTOS.find((x) => x.re.test(frase)) ?? PRODUCTOS.find((x) => x.re.test(texto));
+  const p = productoEn(frase, texto);
   const acento = p?.color ?? COLORES[variante % COLORES.length];
   const base = p ? BENEFICIOS[p.nombre] : undefined;
   const contexto = (frase + " " + texto).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
