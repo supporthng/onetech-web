@@ -78,12 +78,18 @@ export async function graph<T = Record<string, unknown>>(ruta: string, params: R
   return d;
 }
 
-type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null };
+export type Tarea = { id: string; redes: string[]; texto: string; imagen: string | null; formato?: string | null; page_id: string | null; ig_id: string | null; page_token: string | null;
+  /** Lo que ya salió en un intento anterior: esas redes se saltan para no publicar dos veces. */
+  resultado?: Record<string, string> | null; intentos?: number | null };
+/** Intentos en total antes de darse por vencida y avisar. */
+export const MAX_INTENTOS = 3;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
 export async function publicar(t: Tarea) {
-  const resultado: Record<string, string> = {};
+  // En un reintento solo se publica en la red que falló: lo que ya salió queda como estaba.
+  const resultado: Record<string, string> = { ...(t.resultado ?? {}) };
+  const falta = (red: string) => t.redes.includes(red) && !resultado[red];
   const errores: string[] = [];
   if (!t.page_token || !t.page_id) {
     await servidor().rpc("mk_resultado", { p_secreto: SECRETO(), p_id: t.id, p_ok: false, p_resultado: {}, p_error: "Conecta primero la página de Facebook." });
@@ -99,7 +105,7 @@ export async function publicar(t: Tarea) {
   const enlace = `https://www.onetechrd.com/w/${t.id.slice(0, 8)}`;
   const textoFb = /onetechrd\.com\/w\//.test(t.texto) ? t.texto : t.texto.includes("{enlace}") ? t.texto.replaceAll("{enlace}", enlace) : `${t.texto.trimEnd()}\n\n👉 Escríbenos por WhatsApp: ${enlace}`;
   const textoIg = t.texto.replaceAll("{enlace}", "WhatsApp 809-723-0340");
-  if (historia && video && t.redes.includes("facebook")) {
+  if (historia && video && falta("facebook")) {
     try {
       // Historia en video de Facebook: se abre la subida, Meta descarga el video del enlace y se publica.
       const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_stories`, { upload_phase: "start", access_token: t.page_token }, "POST");
@@ -109,7 +115,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = r.post_id ?? ini.video_id;
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
-  if (historia && !video && t.redes.includes("facebook")) {
+  if (historia && !video && falta("facebook")) {
     try {
       // Historia de Facebook: se sube la foto sin publicarla y luego se publica como historia de la página.
       const foto = await graph<{ id: string }>(`${t.page_id}/photos`, { url: t.imagen!, published: "false", access_token: t.page_token }, "POST");
@@ -118,7 +124,7 @@ export async function publicar(t: Tarea) {
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   const reel = t.formato === "reel";
-  if (reel && t.redes.includes("facebook")) {
+  if (reel && falta("facebook")) {
     try {
       // Reel de Facebook: se abre la subida, Meta descarga el video del enlace y se publica con su descripción.
       const ini = await graph<{ video_id: string; upload_url: string }>(`${t.page_id}/video_reels`, { upload_phase: "start", access_token: t.page_token }, "POST");
@@ -128,7 +134,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = ini.video_id;
     } catch (e) { errores.push(`Reel de Facebook: ${(e as Error).message}`); }
   }
-  if (!historia && !reel && t.redes.includes("facebook")) {
+  if (!historia && !reel && falta("facebook")) {
     try {
       const r = t.imagen
         ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: textoFb, access_token: t.page_token }, "POST")
@@ -136,7 +142,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = (r as { post_id?: string }).post_id ?? r.id;
     } catch (e) { errores.push(`Facebook: ${(e as Error).message}`); }
   }
-  if (t.redes.includes("instagram")) {
+  if (falta("instagram")) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen) throw new Error("Instagram necesita una imagen");
