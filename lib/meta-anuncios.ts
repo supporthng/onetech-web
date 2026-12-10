@@ -1,9 +1,12 @@
-import { GRAPH, graph } from "@/lib/marketing";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { GRAPH, graph, servidor } from "@/lib/marketing";
+import { avisarEquipo } from "@/lib/push";
 
 /**
  * Promocionar publicaciones con la API de Marketing de Meta, con el token del usuario del sistema de Valeria
  * (META_ADS_TOKEN, con ads_management). Cada promoción es una campaña con un conjunto y un anuncio que usa la
- * publicación ya publicada en la página. Nunca se gasta sin que el dueño confirme en la app.
+ * publicación ya publicada en la página. Nunca se gasta sin que el dueño lo confirme: en la app o dejándola
+ * programada para cuando la pieza se publique (promocion_auto).
  */
 const token = () => {
   const t = process.env.META_ADS_TOKEN?.trim();
@@ -119,4 +122,52 @@ export async function resultados(campaign: string) {
   return { gasto: Number(d.spend ?? 0), alcance: Number(d.reach ?? 0), impresiones: Number(d.impressions ?? 0), clics: Number(d.clicks ?? 0), interacciones: accion("post_engagement") || accion("page_engagement"),
     // Chats que empezaron por el anuncio (WhatsApp, Messenger o Instagram).
     conversaciones: accion("onsite_conversion.messaging_conversation_started_7d") };
+}
+
+type Opciones = { objetivo?: string; zona?: string; diario: number; dias: number };
+
+/** Promociona una publicación ya publicada y la guarda en mk_promociones. La usan la app (al tocar «Promocionar»)
+ *  y el cron (promociones programadas al publicarse). */
+export async function crearPromocion(sb: SupabaseClient, publicacion: string, o: Opciones):
+  Promise<{ promocion: Record<string, unknown> } | { error: string; status: number }> {
+  const { data: p } = await sb.from("mk_publicaciones").select("id,negocio_id,tema,texto,imagen,estado,resultado").eq("id", publicacion).maybeSingle();
+  if (!p) return { error: "Publicación no encontrada", status: 404 };
+  const fb = (p.resultado as { facebook?: string } | null)?.facebook;
+  if (p.estado !== "publicada" || !fb) return { error: "Solo se puede promocionar una publicación que ya salió en Facebook.", status: 400 };
+  const { data: con } = await sb.from("mk_conexiones").select("ig_id").eq("negocio_id", p.negocio_id).maybeSingle();
+  const objetivo = (o.objetivo && o.objetivo in OBJETIVOS ? o.objetivo : "interaccion") as keyof typeof OBJETIVOS;
+  const zona = o.zona && ZONAS[o.zona] ? o.zona : "rd";
+  let whatsapp: { telefono: string; texto: string; imagen: string } | undefined;
+  if (objetivo === "whatsapp") {
+    const { data: n } = await servidor().from("mk_wa_numeros").select("telefono").eq("negocio_id", p.negocio_id).eq("activo", true).order("predeterminado", { ascending: false }).limit(1).maybeSingle();
+    if (!n?.telefono) return { error: "Conecta primero un número de WhatsApp en la pestaña WhatsApp del portal.", status: 400 };
+    if (!p.imagen) return { error: "Esa publicación no tiene imagen para el anuncio.", status: 400 };
+    // Sin la línea de «escríbenos al…»: el botón del anuncio ya abre el chat.
+    const texto = String(p.texto ?? p.tema).split("\n").filter((l) => !/whatsapp al|wa\.me|809-\d{3}-\d{4}/i.test(l)).join("\n").trim();
+    whatsapp = { telefono: String(n.telefono).replace(/\D/g, ""), texto, imagen: String(p.imagen) };
+  }
+  const r = await promover({ fb, igId: con?.ig_id ?? null, nombre: p.tema, objetivo, zona, diario: o.diario, dias: o.dias, whatsapp });
+  const { data, error } = await sb.from("mk_promociones").insert({ negocio_id: p.negocio_id, publicacion_id: p.id, tema: p.tema, objetivo, zona, presupuesto_diario: o.diario, moneda: r.moneda, dias: o.dias,
+    inicio: r.inicio, fin: r.fin, campaign_id: r.campaign_id, adset_id: r.adset_id, creative_id: r.creative_id, ad_id: r.ad_id }).select().single();
+  if (error) return { error: `La promoción quedó creada en Meta, pero no se guardó aquí: ${error.message}`, status: 500 };
+  return { promocion: data as Record<string, unknown> };
+}
+
+/** Cron: las piezas que ya salieron y tienen una promoción programada se promocionan ahora (una sola vez). */
+export async function promocionesProgramadas() {
+  const sb = servidor();
+  const { data } = await sb.from("mk_publicaciones").select("id,tema,promocion_auto").eq("estado", "publicada").not("promocion_auto", "is", null).gte("fecha", new Date(Date.now() - 3 * 86400_000).toISOString()).limit(10);
+  const hechas: string[] = [];
+  for (const x of (data ?? []) as { id: string; tema: string; promocion_auto: Opciones & { hecha?: string; error?: string } }[]) {
+    const a = x.promocion_auto;
+    if (a.hecha || a.error) continue;
+    let r: Awaited<ReturnType<typeof crearPromocion>>;
+    try { r = await crearPromocion(sb, x.id, a); } catch (e) { r = { error: (e as Error).message, status: 500 }; }
+    const fin = "error" in r ? { ...a, error: r.error.slice(0, 300) } : { ...a, hecha: new Date().toISOString() };
+    await sb.from("mk_publicaciones").update({ promocion_auto: fin }).eq("id", x.id);
+    await avisarEquipo("error" in r ? `⚠️ No se pudo promocionar «${x.tema}»` : `📣 Promoción activa: «${x.tema}»`,
+      "error" in r ? r.error : `US$${a.diario}/día por ${a.dias} días · ${OBJETIVOS[(a.objetivo ?? "interaccion") as keyof typeof OBJETIVOS]?.nombre ?? ""}`, "/valeria?p=publicaciones");
+    hechas.push(x.id);
+  }
+  return hechas.length;
 }
