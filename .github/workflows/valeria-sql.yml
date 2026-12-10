@@ -38,7 +38,7 @@ jobs:
           create role anon;
           create role authenticated;
           create schema privado;
-          create function privado.mk_secreto_ok(text) returns boolean language sql as $$ select $1 is not distinct from 'fixture' $$;
+          create function privado.mk_secreto_ok(text) returns boolean language sql as $$ select $1 = 'fixture' $$;
           create table public.mk_negocios(id uuid primary key,piloto_ultimo date);
           create table public.mk_conexiones(negocio_id uuid,page_id text,ig_id text);
           create table privado.mk_llaves(negocio_id uuid,page_token text);
@@ -89,5 +89,42 @@ jobs:
             if public.mk_programar_reintento('fixture',k,'{}'::jsonb,'temporary') then raise exception 'fourth retry allowed'; end if;
             perform public.mk_resultado('fixture',k,false,'{}'::jsonb,'exhausted');
             if not exists(select 1 from public.mk_publicaciones where id=k and estado='error' and reintentos=3 and reintentar_al is null and resultado->>'facebook'='fb-confirmed') then raise exception 'terminal state incorrect'; end if;
+          end $$;
+          SQL
+      - name: Reject null authentication
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          begin
+            begin
+              perform public.mk_tomar_v2(null,null);
+              raise exception 'null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
+            begin
+              perform public.mk_tomar(null,null);
+              raise exception 'legacy null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
+            begin
+              perform public.mk_resultado(null,null,false,'{}'::jsonb,null);
+              raise exception 'result null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
+            begin
+              perform public.mk_checkpoint(null,null,'facebook','fixture-id');
+              raise exception 'checkpoint null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
+            begin
+              perform public.mk_piloto_guardar(null,null,null,'[]'::jsonb);
+              raise exception 'pilot null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
+            begin
+              perform public.mk_programar_reintento(null,null,'{}'::jsonb,null);
+              raise exception 'retry null authentication accepted';
+            exception when insufficient_privilege then null;
+            end;
           end $$;
           SQL
