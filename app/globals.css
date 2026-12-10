@@ -271,6 +271,11 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .nosotros-ano span { font-family: var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--azul-claro); font-size: 13px; }
 .nosotros-ano b { font-family: var(--sora); font-weight: 800; font-size: clamp(90px, 13vw, 180px); line-height: .9; letter-spacing: -0.05em;
   background: linear-gradient(180deg, #ffffff 10%, rgba(61,123,255,.35)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nosotros-sistemas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; width: 100%; max-width: 420px; }
+.nosotros-sistemas a { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid; background: rgba(255,255,255,.03); color: var(--texto); text-decoration: none; transition: transform .15s, background .15s; }
+.nosotros-sistemas a:hover { transform: translateY(-2px); background: rgba(255,255,255,.06); }
+.nosotros-sistemas img { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.nosotros-ano .nosotros-sistemas b { font-family: var(--sora); font-size: 17px; font-weight: 700; line-height: 1.2; letter-spacing: 0; background: none; color: #fff; -webkit-text-fill-color: #fff; }
 .texto-largo { margin: 0; font-size: 17px; line-height: 1.75; color: var(--texto-2); }
 .valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 8px; }
 .valores > div { padding: 20px; border-radius: 16px; background: var(--tarjeta); border: 1px solid var(--borde); }
@@ -807,3 +812,12 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .va-apagada { opacity: .6; }
 .va-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-2); }
 .va-form input, .va-form select { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
+
+/* Franja de facturación electrónica en el inicio */
+.franja-ecf { border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); background: linear-gradient(90deg, rgba(61,123,255,.14), rgba(61,123,255,.04)); }
+.franja-ecf-interior { display: flex; align-items: center; gap: 22px; padding-top: 26px; padding-bottom: 26px; }
+.franja-ecf-icono { font-size: 34px; flex: none; }
+.franja-ecf b { font-family: var(--sora); font-size: 19px; color: #fff; }
+.franja-ecf p { margin: 4px 0 0; color: var(--texto-2); font-size: 15px; }
+.franja-ecf-acciones { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+@media (max-width: 860px) { .franja-ecf-interior { flex-direction: column; align-items: flex-start; } .franja-ecf-acciones { margin-left: 0; } }

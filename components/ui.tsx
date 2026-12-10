@@ -62,9 +62,10 @@ export function Cabecera() {
         <nav aria-label="Principal">
           <Link href="/" aria-label="Onetech, inicio"><Logo alto={26} /></Link>
           <div className="menu">
-            <Link href="/#nosotros">Nosotros</Link>
-            <Link href="/#servicios">Servicios</Link>
             <Link href="/#productos">Productos</Link>
+            <Link href="/#servicios">Servicios</Link>
+            <Link href="/#nosotros">Nosotros</Link>
+            <Link href="/guia-ecf">Guía e-CF</Link>
             <SiAbierta><Link href="/tienda">Tienda</Link></SiAbierta>
             <Link href="/#contacto" className="btn btn-azul">Hablemos</Link>
           </div>
@@ -75,11 +76,12 @@ export function Cabecera() {
           <details className="menu-movil">
             <summary aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
             <nav aria-label="Menú">
-              <Link href="/#nosotros">Nosotros</Link>
-              <Link href="/#servicios">Servicios</Link>
               <Link href="/#productos">Productos</Link>
               {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>· {p.nombre}</Link>)}
               <SiAbierta><Link href="/tienda">Tienda de equipos</Link><Link href="/cuenta">Mi cuenta</Link></SiAbierta>
+              <Link href="/#servicios">Servicios</Link>
+              <Link href="/#nosotros">Nosotros</Link>
+              <Link href="/guia-ecf">Guía del e-CF</Link>
               <Link href="/comprar">Comprar software</Link>
               <Link href="/#contacto">Contacto</Link>
             </nav>
