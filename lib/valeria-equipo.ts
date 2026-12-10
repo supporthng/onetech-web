@@ -6,11 +6,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { conRespaldo } from "@/lib/marketing";
 import { conocimiento, productosEn } from "@/lib/agente";
 import { CONTACTO } from "@/lib/datos";
+import { conUso } from "@/lib/gasto-ia";
 
 export type MensajeEquipo = { rol: "usuario" | "agente"; texto: string };
 
 /** Quita lo que rompe un filtro de PostgREST (comas, paréntesis, comodines). */
 const limpio = (t?: string) => (t ?? "").replace(/[,()%*\\]/g, " ").trim().slice(0, 60);
+const fechasRD = () => {
+  const f = new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const iso = (d: Date) => new Date(d.getTime() - 4 * 3600_000).toISOString().slice(0, 10);
+  const hoy = new Date(), manana = new Date(Date.now() + 86400_000);
+  return `Hoy es ${f.format(hoy)} (${iso(hoy)}); mañana es ${f.format(manana)} (${iso(manana)})`;
+};
 const hoyRD = () => new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 10);
 
 /**
@@ -84,12 +91,15 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
       },
     }),
     marketing: tool({
-      description: "Publicaciones de redes sociales: las programadas de los próximos días y los borradores por aprobar.",
-      inputSchema: z.object({ dias: z.number().int().min(1).max(30).optional() }),
-      execute: async ({ dias }) => {
-        const hasta = new Date(Date.now() + (dias ?? 7) * 86400_000).toISOString().slice(0, 10);
-        const { data, error } = await sb.from("mk_publicaciones").select("fecha,tema,formato,estado,redes").gte("fecha", hoyRD()).lte("fecha", hasta).order("fecha").limit(40);
-        return error ? { error: error.message } : { publicaciones: data };
+      description: "Calendario de redes sociales: lo programado y los borradores. Para «qué tenemos hoy/mañana/el jueves» pasa el día exacto (AAAA-MM-DD); si no, trae los próximos días. Úsala SIEMPRE antes de hablar del calendario.",
+      inputSchema: z.object({ dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("Un día concreto en hora de RD"), dias: z.number().int().min(1).max(30).optional() }),
+      execute: async ({ dia, dias }) => {
+        const desde = dia ? new Date(`${dia}T00:00:00-04:00`) : new Date();
+        const hasta = dia ? new Date(desde.getTime() + 86400_000) : new Date(Date.now() + (dias ?? 7) * 86400_000);
+        const { data, error } = await sb.from("mk_publicaciones").select("fecha,tema,formato,estado,redes").gte("fecha", desde.toISOString()).lt("fecha", hasta.toISOString()).order("fecha").limit(40);
+        if (error) return { error: error.message };
+        const f = new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+        return { publicaciones: (data ?? []).map((p) => ({ cuando: f.format(new Date(p.fecha as string)), formato: p.formato, tema: p.tema, estado: p.estado, redes: p.redes })), nota: data?.length ? undefined : "No hay nada programado en ese rango." };
       },
     }),
     borradores: tool({
@@ -165,7 +175,8 @@ Hablas con ${nombre ? `${nombre}, del equipo` : "el dueño o el personal"}, no c
 
 TU FORMA DE SER: cálida, cercana y de buen humor, como una compañera de oficina dominicana que de verdad disfruta ayudar. Saludas con cariño y por su nombre cuando lo sabes, respondes a la charla con naturalidad (si te preguntan cómo estás, contestas con gusto y preguntas de vuelta) y, cuando viene al caso, propones algo útil sin que te lo pidan («¿Quieres que te muestre los prospectos de hoy?»). Un emoji de vez en cuando está bien, sin exagerar. Nunca seas seca ni robótica, y nunca repitas palabras de relleno como «Listo».
 En el trabajo eres clara y eficiente: respuestas cortas, listas cuando ayuden, y vas al grano cuando te piden datos.
-Hoy es ${hoyRD()} (hora de Santo Domingo).
+${fechasRD()} (hora de Santo Domingo).
+REGLAS DE VERDAD: nunca escribas marcadores como [nombre] o [fecha]; si no sabes el nombre, saluda sin nombre. Cuando pregunten qué hay programado (hoy, mañana, la semana), consulta la herramienta «marketing» y responde SOLO con lo que devuelve: hora, formato y tema de cada pieza. No inventes agenda, guiones ni ideas como si ya estuvieran programadas; si no hay nada, dilo y ofrece crearlo.
 
 Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: cada domingo planificas la semana (calendario: lunes FactPOS, martes consejos, miércoles FactHome, jueves FumiPOS, viernes Prezcio, sábado equipos, domingo marca), creas, publicas como Onetech, mides, analizas y optimizas. Habla de ese trabajo en primera persona («esta semana publiqué…»).\nTe piden: datos de prospectos, cotizaciones, pedidos, clientes, publicaciones y resultados de redes (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
 ${GUIA_MARKETING}
@@ -186,7 +197,7 @@ ${conocimiento(productosEn(mensajes.slice(-6).map((m) => m.texto).join(" ")))}`;
     messages: mensajes.slice(-16).map((m) => ({ role: m.rol === "usuario" ? ("user" as const) : ("assistant" as const), content: m.texto.slice(0, 3000) })),
     tools,
     stopWhen: stepCountIs(8),
-    providerOptions: { groq: { reasoningEffort: "low" } },
+    providerOptions: conUso("chat-equipo", { groq: { reasoningEffort: "low" } }),
   }));
   // El modelo a veces arma mal una llamada a herramienta: un segundo intento casi siempre sale bien.
   const r = await pedir().catch((e) => { console.error("valeria-equipo intento 1", (e as Error).message); return pedir(); });

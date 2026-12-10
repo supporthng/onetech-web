@@ -7,6 +7,7 @@ import { avisarVentas } from "@/lib/agente";
 import { SISTEMAS } from "@/lib/propuestas";
 import { proximoContacto } from "@/lib/prospectos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
+import { conUso } from "@/lib/gasto-ia";
 
 /** Clave que se pega en Meta para verificar el webhook (sale de la clave secreta; no hay que guardar otra). */
 export const tokenWebhook = () => createHash("sha256").update(`${SECRETO()}:webhook-meta`).digest("hex").slice(0, 32);
@@ -192,7 +193,7 @@ async function comentario(c: Cuenta, ig: boolean, v: { id: string; texto: string
     return;
   }
   const { output: k } = await conRespaldo((model) => generateText({
-    model, output: Output.object({ schema: Clase }), providerOptions: { groq: { structuredOutputs: true } },
+    model, output: Output.object({ schema: Clase }), providerOptions: conUso("comentarios", { groq: { structuredOutputs: true } }),
     system: `Eres ${NOMBRE_AGENTE}, de ${c.nombre}. Clasificas comentarios de Facebook e Instagram y escribes la respuesta pública. Nunca das precios en público.`,
     prompt: `Comentario de ${v.deNombre ?? "un usuario"}: «${v.texto.slice(0, 800)}»`,
   }));

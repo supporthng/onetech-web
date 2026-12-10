@@ -3,6 +3,7 @@ import { generateImage } from "ai";
 import sharp from "sharp";
 import { SECRETO, servidor } from "@/lib/marketing";
 import { FLYERS, flyer, fotoFlyer, type Flyer } from "@/lib/flyer";
+import { conUso } from "@/lib/gasto-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -21,7 +22,7 @@ export async function POST() {
   // Responde enseguida y crea las fotos después (tardan 1 o 2 minutos).
   after(() => Promise.all(lista.map(async (f) => {
     try {
-      const r = await generateImage({ model: MODELO, prompt: f.prompt, size: f.tamano as `${number}x${number}`, providerOptions: { openai: { quality: "high", output_format: "jpeg" } } });
+      const r = await generateImage({ model: MODELO, prompt: f.prompt, size: f.tamano as `${number}x${number}`, providerOptions: conUso("foto-ia", { openai: { quality: "high", output_format: "jpeg" } }) });
       const img = r.image;
       await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: f.id, p_b64: img.base64, p_formato: img.mediaType, p_error: null });
       return { id: f.id, ok: true };

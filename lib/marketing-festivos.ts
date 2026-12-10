@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { conRespaldo } from "@/lib/marketing";
 import { festivosEntre } from "@/lib/festivos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
+import { conUso } from "@/lib/gasto-ia";
 
 const Saludos = z.object({ saludos: z.array(z.object({ id: z.string(), frase: z.string().describe("Frase corta para la imagen, máximo 10 palabras"), texto: z.string().describe("Texto de la publicación") })) });
 
@@ -26,7 +27,7 @@ export async function filasFestivos(negocio: string, desde: string, hasta: strin
     const r = await conRespaldo((model) => generateText({
       model,
       output: Output.object({ schema: Saludos }),
-      providerOptions: { groq: { structuredOutputs: true } },
+      providerOptions: conUso("festivos", { groq: { structuredOutputs: true } }),
       system: `Eres el community manager de ${nombre} en República Dominicana. ${NOMBRE_AGENTE} es la asistente virtual de la marca y es quien felicita: habla en primera persona, cálida, cercana y alegre, en español dominicano. Nada de vender en estas fechas: solo felicitar, conectar y dejar una sonrisa. Nunca inventas cifras ni clientes.`,
       prompt: `Escribe una felicitación para cada fecha especial. Texto de 30 a 70 palabras, firmado como "— ${NOMBRE_AGENTE} y el equipo de ${nombre}", con una pregunta o invitación a comentar para enganchar, y 3 a 5 hashtags (incluye #${nombre}). La frase es para la imagen, debajo del saludo.\n\n${faltan.map((f) => `- id: ${f.id} · ${f.nombre} (${f.fecha}) · idea: ${f.idea}`).join("\n")}`,
     }));
