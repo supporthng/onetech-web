@@ -30,6 +30,7 @@ export default function Inicio() {
         <div className="rejilla-fondo" aria-hidden="true" />
         <div className="contenedor inicio-interior">
           <div className="inicio-texto">
+            <Link href="/guia-ecf" className="aviso-ecf">🧾 <b className="largo">Facturación electrónica e-CF incluida</b><b className="corto">e-CF incluida</b> <span>Guía gratis →</span></Link>
             <p className="ceja">{EMPRESA.nombre}</p>
             <h1 className="inicio-titulo">Ingeniería para negocios <span>que crecen.</span></h1>
             <p className="lead">Somos una empresa dominicana de tecnología. Desarrollamos software, implementamos facturación electrónica, damos soporte y equipamos empresas y oficinas.</p>
@@ -43,21 +44,6 @@ export default function Inicio() {
         <div className="cinta" aria-label="Sectores que atendemos">
           <div className="cinta-pista">
             {[...SECTORES, ...SECTORES].map((s, i) => <span key={i} aria-hidden={i >= SECTORES.length}>{s}</span>)}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Facturación electrónica ---------- */}
-      <section className="franja-ecf" aria-label="Facturación electrónica">
-        <div className="contenedor franja-ecf-interior">
-          <span className="franja-ecf-icono" aria-hidden="true">🧾</span>
-          <div>
-            <b>La factura electrónica (e-CF) es obligatoria.</b>
-            <p>FactPOS, FactHome y FumiPOS ya la traen incluida. Te ayudamos a pasar sin detener tu negocio.</p>
-          </div>
-          <div className="franja-ecf-acciones">
-            <Link href="/guia-ecf" className="btn btn-azul">Guía gratis del e-CF</Link>
-            <a href="#contacto" className="btn btn-borde">Quiero prepararme</a>
           </div>
         </div>
       </section>

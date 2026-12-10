@@ -12,7 +12,7 @@ export const EMPRESA = {
 export const DIRECCION = { calle: "Av. Abraham Lincoln 1069", ciudad: "Santo Domingo", region: "Distrito Nacional" };
 
 export const CONTACTO: { whatsapp: string | null; correo: string | null } = {
-  whatsapp: "18097230340", // ej. "18095551234" (solo números, con código de país)
+  whatsapp: "18098355499", // ej. "18095551234" (solo números, con código de país)
   correo: "ventas@onetechrd.com",
 };
 

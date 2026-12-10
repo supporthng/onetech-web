@@ -79,7 +79,7 @@ async function saludo(alto: number) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
         <div style={{ display: "flex", padding: "22px 50px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 40 }}>Síguenos @onetechrd</div>
-        <div style={{ fontSize: 32, color: "#c9d2e3", display: "flex" }}>WhatsApp 809-723-0340</div>
+        <div style={{ fontSize: 32, color: "#c9d2e3", display: "flex" }}>WhatsApp 809-835-5499</div>
       </div>
     </div>,
     { width: 1080, height: alto, fonts: fuentes() });
@@ -116,7 +116,7 @@ async function onetech(tema: string, alto: number) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
         <div style={{ display: "flex", padding: "20px 44px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 34 }}>{"Síguenos para conocerlos"}</div>
-        <div style={{ fontSize: 28, color: "#c9d2e3" }}>WhatsApp 809-723-0340 · onetechrd.com</div>
+        <div style={{ fontSize: 28, color: "#c9d2e3" }}>WhatsApp 809-835-5499 · onetechrd.com</div>
       </div>
     </div>,
     { width: 1080, height: alto, fonts: fuentes() });
@@ -156,7 +156,7 @@ async function producto(p: (typeof PRODUCTOS)[number], alto: number) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
         <div style={{ display: "flex", padding: "20px 44px", borderRadius: 999, background: p.color, color: i.fondo, fontFamily: "Sora", fontSize: 34 }}>Conócelo: escríbenos o visita la web</div>
-        <div style={{ fontSize: 28, color: "#dbe4f5", display: "flex" }}>{`WhatsApp 809-723-0340 · ${i.web}`}</div>
+        <div style={{ fontSize: 28, color: "#dbe4f5", display: "flex" }}>{`WhatsApp 809-835-5499 · ${i.web}`}</div>
       </div>
     </div>,
     { width: 1080, height: alto, fonts: fuentes() });
@@ -199,7 +199,7 @@ export async function imagenOnetech(titular: string, texto: string, historia = f
           </div>
         </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "center", fontSize: 28, color: "#c9d2e3" }}>WhatsApp 809-723-0340 · onetechrd.com</div>
+      <div style={{ display: "flex", justifyContent: "center", fontSize: 28, color: "#c9d2e3" }}>WhatsApp 809-835-5499 · onetechrd.com</div>
     </div>,
     { width: 1080, height: alto, fonts: fuentes() });
   return new Uint8Array(await r.arrayBuffer());

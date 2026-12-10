@@ -149,7 +149,7 @@ export async function publicar(t: Tarea) {
   // Cada publicación lleva su enlace de WhatsApp con seguimiento (en Facebook es clicable; en Instagram va el número).
   const enlace = `https://www.onetechrd.com/w/${t.id.slice(0, 8)}`;
   const textoFb = /onetechrd\.com\/w\//.test(t.texto) ? t.texto : t.texto.includes("{enlace}") ? t.texto.replaceAll("{enlace}", enlace) : `${t.texto.trimEnd()}\n\n👉 Escríbenos por WhatsApp: ${enlace}`;
-  const textoIg = t.texto.replaceAll("{enlace}", "WhatsApp 809-723-0340");
+  const textoIg = t.texto.replaceAll("{enlace}", "WhatsApp 809-835-5499");
   if (historia && video && falta("facebook")) {
     try {
       // Historia en video de Facebook: se abre la subida, Meta descarga el video del enlace y se publica.

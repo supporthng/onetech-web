@@ -31,7 +31,7 @@ export async function crearVideoIa(gancho: string, texto: string, estilo = "", c
     const clip = path.join(dir, "clip.mp4"), capa = path.join(dir, "capa.png"), fin = path.join(dir, "fin.png"), salida = path.join(dir, "reel.mp4");
     await writeFile(clip, datos);
     await writeFile(capa, await capaVideo(gancho));
-    await writeFile(fin, await imagenHistoria("¿Te sirvió? Guárdalo y compártelo", "Escríbenos por WhatsApp: 809-723-0340 · onetechrd.com", undefined, gancho.length));
+    await writeFile(fin, await imagenHistoria("¿Te sirvió? Guárdalo y compártelo", "Escríbenos por WhatsApp: 809-835-5499 · onetechrd.com", undefined, gancho.length));
     const producto = PREZCIO.test(ctx) ? "prezcio" : FACTPOS.test(ctx) ? "factpos" : /fumipos|fumig/i.test(ctx) ? "fumipos" : "onetech";
     const musica = path.join(process.cwd(), "public", "musica", `reel-${producto}.mp3`);
     const total = SEGUNDOS_VIDEO + 3;

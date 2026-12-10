@@ -67,7 +67,7 @@ export async function imagenMarca(titular: string, texto: string, variante = 0):
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 32, color: "#c9d2e3" }}>
           <span>onetechrd.com</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ width: 18, height: 18, borderRadius: 9, background: "#25D366" }} />809-723-0340</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 12 }}><span style={{ width: 18, height: 18, borderRadius: 9, background: "#25D366" }} />809-835-5499</span>
         </div>
       </div>
     ),
@@ -137,7 +137,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
             </div>}
             <div style={{ display: "flex", fontFamily: "Sora", fontSize: cuadrada ? 30 : 38 }}>{cta}</div>
             <div style={{ display: "flex", alignSelf: centrado ? "center" : "flex-start", alignItems: "center", gap: 14, padding: "18px 30px", borderRadius: 999, background: acento, color: "#0E1B26", fontSize: cuadrada ? 28 : 32 }}>
-              <img width={36} height={36} src={svg(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#075e54" d="M16 2a14 14 0 0 0-12 21L2 30l7-2a14 14 0 1 0 7-26Z"/><path fill="white" d="M11 8c-2 0-3 2-3 4 0 5 6 11 11 12 2 0 5-2 5-4l-5-3-2 2c-3-1-5-3-6-6l2-2-2-3Z"/></svg>`).toString("base64"))} />809-723-0340 · onetechrd.com
+              <img width={36} height={36} src={svg(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#075e54" d="M16 2a14 14 0 0 0-12 21L2 30l7-2a14 14 0 1 0 7-26Z"/><path fill="white" d="M11 8c-2 0-3 2-3 4 0 5 6 11 11 12 2 0 5-2 5-4l-5-3-2 2c-3-1-5-3-6-6l2-2-2-3Z"/></svg>`).toString("base64"))} />809-835-5499 · onetechrd.com
             </div>
           </div>
         </div>
