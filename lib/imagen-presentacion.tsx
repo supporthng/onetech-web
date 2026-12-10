@@ -51,8 +51,8 @@ async function adelanto(alto: number) {
         <div style={{ fontSize: 46, lineHeight: 1.4, color: "#dbe4f5", marginTop: 60, textAlign: "center", display: "flex", maxWidth: 860 }}>Una empresa dominicana que crea sistemas para que tu negocio venda, cobre y se organice mejor.</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}>
-        <div style={{ fontFamily: "Sora", fontSize: 54, display: "flex" }}>Al mediodía te contamos más</div>
-        <div style={{ display: "flex", padding: "22px 50px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 40 }}>Activa las notificaciones</div>
+        <div style={{ fontFamily: "Sora", fontSize: 54, display: "flex" }}>Tecnología hecha en RD</div>
+        <div style={{ display: "flex", padding: "22px 50px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 40 }}>Síguenos @onetechrd</div>
       </div>
     </div>,
     { width: 1080, height: alto, fonts: fuentes() });
@@ -70,7 +70,7 @@ async function saludo(alto: number) {
         <div style={{ fontSize: 46, lineHeight: 1.4, color: "#dbe4f5", marginTop: 50, display: "flex" }}>Desde 2016 hacemos tecnología para el comercio dominicano.</div>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-        {[["Mañana", "te presentamos FactPOS"], ["Esta semana", "un sistema para cada negocio"], ["Siempre", "respondemos por WhatsApp"]].map(([a, b]) => (
+        {[["Hecho en RD", "por un equipo dominicano"], ["Soporte", "cercano y en español"], ["WhatsApp", "te respondemos rápido"]].map(([a, b]) => (
           <div key={a} style={{ display: "flex", alignItems: "center", gap: 24, padding: "28px 30px", borderRadius: 24, background: "rgba(255,255,255,.07)", border: "2px solid rgba(141,184,255,.3)" }}>
             <div style={{ fontFamily: "Sora", fontSize: 36, color: "#8DB8FF", width: 250, display: "flex" }}>{a}</div>
             <div style={{ fontSize: 38, display: "flex" }}>{b}</div>
@@ -115,7 +115,7 @@ async function onetech(tema: string, alto: number) {
         ))}
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-        <div style={{ display: "flex", padding: "20px 44px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 34 }}>{hoy ? "Al mediodía te contamos quiénes somos" : "Síguenos: te los presentamos uno a uno"}</div>
+        <div style={{ display: "flex", padding: "20px 44px", borderRadius: 999, background: "#3D7BFF", fontFamily: "Sora", fontSize: 34 }}>{"Síguenos para conocerlos"}</div>
         <div style={{ fontSize: 28, color: "#c9d2e3" }}>WhatsApp 809-723-0340 · onetechrd.com</div>
       </div>
     </div>,

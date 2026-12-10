@@ -23,4 +23,5 @@ export const GUIA_MARKETING = `GUÍA DE MARKETING DE ONETECH (síguela):
 - EMBUDO: atraer (reels y temas que enganchan) → interés (educación) → confianza (demostraciones y testimonios) → conversión (WhatsApp, demo, cotización) → fidelización (soporte, consejos para clientes). Cada semana toca todas las etapas, con más peso donde esté cada marca en su lanzamiento.
 - REEL de 30 segundos: 0–3 s gancho (una pregunta que duela, por ejemplo «¿Todavía cuentas el inventario a mano?»); 3–8 s el problema (errores, pérdidas, falta de control); 8–23 s la solución funcionando; 23–30 s el llamado (pide tu demostración por WhatsApp). Nada de introducciones con el logo.
 - FORMATO: poco texto en la imagen, fondo limpio y un solo llamado a la acción claro. Ortografía cuidada.
+- No anuncies lo que se va a publicar después («mañana te presentamos…», «esta semana viene…», «al mediodía…»): cada pieza se sostiene sola, sin prometer fechas ni contenidos futuros.
 - Nunca inventes testimonios, clientes, cifras ni ofertas; no dependas de descuentos. Lo que importa medir no son los seguidores: son conversaciones por WhatsApp, prospectos, demostraciones y ventas.`;
