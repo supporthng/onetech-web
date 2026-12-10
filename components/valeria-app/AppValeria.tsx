@@ -83,6 +83,7 @@ function App({ correo }: { correo: string }) {
 function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
   const [neg, setNeg] = useState<Negocio | null>(null);
   const [embudo, setEmbudo] = useState<Embudo | null>(null);
+  const [quienes, setQuienes] = useState(false);
   const [proximas, setProximas] = useState<Pub[]>([]);
   const [previa, setPrevia] = useState<Pub | null>(null);
   const [pros, setPros] = useState<ProspectoCorto[] | null>(null);
@@ -136,13 +137,14 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
             <h2>Últimos 7 días</h2>
             <div className="va-kpis">
               <Kpi n={embudo?.alcance} t="Personas alcanzadas" />
-              <Kpi n={embudo?.interacciones} t="Interacciones" />
+              <Kpi n={embudo?.interacciones} t="Interacciones" onClick={() => setQuienes(!quienes)} activo={quienes} />
               <Kpi n={embudo?.clics} t="Clics a WhatsApp" />
-              <Kpi n={embudo?.conversaciones} t="Conversaciones" />
+              <Kpi n={embudo?.conversaciones} t="Conversaciones" onClick={() => setQuienes(!quienes)} activo={quienes} />
               <Kpi n={pros ? semana : undefined} t="Prospectos nuevos" />
               <Kpi n={embudo?.demos} t="Demos" />
             </div>
-            {embudo && <small className="suave">{embudo.publicaciones} publicaciones en la semana.</small>}
+            {embudo && <small className="suave">{embudo.publicaciones} publicaciones en la semana. Toca «Interacciones» para ver quiénes fueron.</small>}
+            {quienes && <Quienes irProspectos={() => ir("prospectos")} />}
           </section>
 
           <section className="va-tarjeta">
@@ -230,8 +232,43 @@ function VistaPrevia({ p, cerrar, editar }: { p: Pub; cerrar: () => void; editar
   );
 }
 
-function Kpi({ n, t }: { n?: number; t: string }) {
-  return <div className="va-kpi"><b>{n === undefined ? "…" : num(n)}</b><small>{t}</small></div>;
+function Kpi({ n, t, onClick, activo }: { n?: number; t: string; onClick?: () => void; activo?: boolean }) {
+  if (!onClick) return <div className="va-kpi"><b>{n === undefined ? "…" : num(n)}</b><small>{t}</small></div>;
+  return <button type="button" className="va-kpi" onClick={onClick} style={{ textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", outline: activo ? "2px solid #4C8DFF" : undefined }}><b>{n === undefined ? "…" : num(n)}</b><small>{t} ›</small></button>;
+}
+
+type PersonaRed = { nombre: string; red: string; prospecto?: string | null; acciones: { tipo: "reaccion" | "comentario" | "mensaje"; red: string; detalle?: string; pieza?: string; cuando?: string }[] };
+const RED_ICONO: Record<string, string> = { facebook: "📘", instagram: "📸", whatsapp: "🟢", messenger: "💬" };
+/** Quiénes reaccionaron, comentaron o escribieron en los últimos 7 días. */
+function Quienes({ irProspectos }: { irProspectos: () => void }) {
+  const [d, setD] = useState<{ personas?: PersonaRed[]; avisos?: string[]; error?: string } | null>(null);
+  useEffect(() => { api<{ personas: PersonaRed[]; avisos: string[] }>("/api/marketing/interacciones", { dias: 7 }).then(setD).catch((e) => setD({ error: (e as Error).message })); }, []);
+  if (!d) return <small className="suave">Buscando quién interactuó…</small>;
+  if (d.error) return <small style={{ color: "#FF8A80" }}>{d.error}</small>;
+  const ps = d.personas ?? [];
+  return (
+    <div style={{ display: "grid", gap: 10, marginTop: 8 }}>
+      <b>Quiénes interactuaron ({ps.length})</b>
+      {ps.length === 0 && <small className="suave">Todavía nadie con nombre esta semana.</small>}
+      {ps.map((p, i) => {
+        const reac = p.acciones.filter((a) => a.tipo === "reaccion");
+        const com = p.acciones.filter((a) => a.tipo === "comentario");
+        const msj = p.acciones.filter((a) => a.tipo === "mensaje");
+        return (
+          <div key={i} style={{ display: "grid", gap: 3, padding: "8px 0", borderTop: "1px solid rgba(255,255,255,.08)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+              <span>{RED_ICONO[p.red] ?? "•"} <b>{p.nombre}</b></span>
+              {p.prospecto && <button type="button" className="ve-mini" onClick={irProspectos}>🎯 {p.prospecto}</button>}
+            </div>
+            <small className="suave">{[msj.length ? `escribió por mensaje${msj.length > 1 ? ` (${msj.length})` : ""}` : "", com.length ? `${com.length} comentario${com.length > 1 ? "s" : ""}` : "", reac.length ? `reaccionó ${reac.map((a) => a.detalle).join("")}` : ""].filter(Boolean).join(" · ")}</small>
+            {com.slice(0, 2).map((a, j) => <small key={j} className="suave">«{a.detalle}»{a.pieza ? ` en «${a.pieza}»` : ""}</small>)}
+            {!com.length && reac[0]?.pieza && <small className="suave">en «{reac[0].pieza}»</small>}
+          </div>
+        );
+      })}
+      {(d.avisos ?? []).map((a) => <small key={a} className="suave">{a}</small>)}
+    </div>
+  );
 }
 
 /* ---------------- Publicaciones: aprobar, corregir o quitar desde el celular ---------------- */
