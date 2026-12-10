@@ -85,7 +85,7 @@ async function prospectoDeCampana(k: Campana, d: { origen: string; usuario?: str
   const { data } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: d.prospecto ?? null, p_datos: {
     nombre: d.nombre ?? "", producto: k.sistema ? SIS[k.sistema] : undefined, interes: `Pidió el material de la campaña ${k.palabra}: «${d.texto.slice(0, 200)}»`,
     origen: d.origen, canal_usuario: d.usuario ?? undefined, publicacion_red: d.publicacion, campana: k.palabra, temperatura: "tibio",
-    ...(d.origen === "whatsapp" && d.usuario ? { telefono: d.usuario } : {}),
+    ...(d.origen === "whatsapp" && d.usuario && /^\d{8,15}$/.test(d.usuario) ? { telefono: d.usuario } : {}),
     proximo_contacto: proximoContacto("tibio").toISOString(), pagina: `Campaña ${k.palabra}`,
   } }).then((r) => r, () => ({ data: null }));
   return (data as string | null) ?? null;
@@ -228,6 +228,9 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
     for (const e of cuerpo.entry ?? []) for (const ch of e.changes ?? []) {
       if (ch.field !== "messages") continue;
       const v = ch.value as unknown as WaValor;
+      // Usuarios con nombre de usuario de WhatsApp (o sin teléfono disponible): Meta manda solo su BSUID (from_user_id / user_id).
+      for (const m of v.messages ?? []) if (!m.from && m.from_user_id) m.from = m.from_user_id;
+      for (const x of v.contacts ?? []) if (!x.wa_id && x.user_id) x.wa_id = x.user_id;
       if (v.messages?.length) await anotar("whatsapp", "mensaje", process.env.WHATSAPP_TOKEN ? `número ${v.metadata?.phone_number_id}` : "falta WHATSAPP_TOKEN en Vercel");
       await registrarCampanas(v).catch((x) => anotar("whatsapp", "error campañas", (x as Error).message));
       await procesarWhatsApp(v).catch((x) => anotar("whatsapp", "error", (x as Error).message));
@@ -256,7 +259,7 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
 // ───────────── WhatsApp (API de WhatsApp Business de Meta) ─────────────
 // Se activa sola cuando existen WHATSAPP_TOKEN (token permanente de un usuario del sistema) en Vercel
 // y la app está suscrita a la cuenta de WhatsApp Business (campo «messages»).
-type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id: string; profile?: { name?: string } }[]; messages?: { from: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[];
+type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; user_id?: string; profile?: { name?: string } }[]; messages?: { from: string; from_user_id?: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[];
   statuses?: { id: string; status: string; errors?: { title?: string; message?: string }[] }[] };
 
 /** «No recibir más» (botón de las plantillas) o palabras de baja: la persona deja de recibir campañas. */
@@ -278,12 +281,16 @@ async function registrarCampanas(v: WaValor) {
   }
 }
 
+/** Teléfono → «to»; BSUID (ej. «DO.1234…», usuarios sin teléfono visible) → «recipient». */
+const esBsuid = (id: string) => /^[A-Z]{2}\./.test(id);
+const destinoWa = (id: string) => (esBsuid(id) ? { recipient: id } : { to: id });
+
 async function waEnviar(telefonoId: string, para: string, texto: string) {
   const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
   for (const p of partes) {
     const r = await fetch(`https://graph.facebook.com/v23.0/${telefonoId}/messages`, {
       method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", to: para, type: "text", text: { body: p.slice(0, 4000), preview_url: true } }),
+      body: JSON.stringify({ messaging_product: "whatsapp", ...destinoWa(para), type: "text", text: { body: p.slice(0, 4000), preview_url: true } }),
     });
     if (!r.ok) throw new Error(`WhatsApp ${r.status}: ${(await r.text()).slice(0, 200)}`);
   }
