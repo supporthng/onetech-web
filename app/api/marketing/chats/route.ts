@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminDe, servidor } from "@/lib/marketing";
+import { adminDe, equipoDe, servidor } from "@/lib/marketing";
 import { waEnviar } from "@/lib/redes";
 
 export const runtime = "nodejs";
@@ -13,6 +13,20 @@ export async function POST(req: Request) {
   const { data: u } = await sb.auth.getUser((req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
   const quien = String((u.user?.user_metadata as Record<string, unknown> | undefined)?.nombre ?? u.user?.email?.split("@")[0] ?? "Equipo");
   const b = (await req.json().catch(() => ({}))) as { accion?: string; id?: string; texto?: string; horas?: number };
+
+  if (b.accion === "config" || b.accion === "valeria") {
+    const eq = await equipoDe(req);
+    const { data: neg } = await servidor().from("mk_negocios").select("id, responder_whatsapp").order("creado").limit(1).maybeSingle();
+    if (!neg) return NextResponse.json({ error: "No hay negocio configurado" }, { status: 404 });
+    if (b.accion === "valeria") {
+      if (!eq?.total) return NextResponse.json({ error: "Solo el dueño puede encender o apagar a Valeria" }, { status: 403 });
+      const activo = !!(b as { activo?: boolean }).activo;
+      const { error } = await sb.from("mk_negocios").update({ responder_whatsapp: activo }).eq("id", neg.id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ valeria: activo, puede: true });
+    }
+    return NextResponse.json({ valeria: neg.responder_whatsapp !== false, puede: !!eq?.total });
+  }
 
   if (b.accion === "lista") {
     const { data, error } = await sb.from("mk_conversaciones").select("id, canal, usuario, nombre, mensajes, pausa_hasta, actualizado")

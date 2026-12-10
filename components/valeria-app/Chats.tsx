@@ -32,7 +32,8 @@ export default function Chats() {
   return (
     <div className="va-seccion" style={{ display: "grid", gap: 10 }}>
       <h2 style={{ margin: 0 }}>Chats de WhatsApp</h2>
-      <small className="suave">Valeria contesta sola. Entra a un chat para leerlo, escribir tú o tomar el control.</small>
+      <Interruptor />
+      <Notificaciones />
       {error && <small style={{ color: "#FF8A80" }}>{error}</small>}
       {!chats && <small className="suave">Cargando…</small>}
       {chats?.length === 0 && <small className="suave">Todavía nadie ha escrito al WhatsApp.</small>}
@@ -102,6 +103,94 @@ function Conversacion({ chat, volver, recargar }: { chat: Chat; volver: () => vo
         </div>
         <small className="suave">Al contestar tú, Valeria se pausa 4 horas en este chat.</small>
       </div>
+    </div>
+  );
+}
+
+/** Valeria contesta WhatsApp o lo atiende el equipo (solo el dueño lo cambia). */
+function Interruptor() {
+  const [c, setC] = useState<{ valeria: boolean; puede: boolean } | null>(null);
+  const [aviso, setAviso] = useState("");
+  useEffect(() => { api<{ valeria: boolean; puede: boolean }>({ accion: "config" }).then(setC).catch((e) => setAviso((e as Error).message)); }, []);
+  if (!c) return aviso ? <small style={{ color: "#FF8A80" }}>{aviso}</small> : null;
+  const cambiar = async () => {
+    if (c.valeria && !confirm("¿Apagar a Valeria en WhatsApp? Los mensajes te llegarán a ti y a tu equipo para contestar.")) return;
+    try { setC(await api({ accion: "valeria", activo: !c.valeria })); setAviso(""); } catch (e) { setAviso((e as Error).message); }
+  };
+  return (
+    <div className="tarjeta" style={{ padding: "12px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+      <span style={{ flex: 1 }}>
+        <b>{c.valeria ? "🤖 Valeria contesta" : "🙋 Contesta el equipo"}</b>
+        <small className="suave" style={{ display: "block" }}>{c.valeria ? "Responde sola; entra a un chat para escribir tú o tomar el control." : "Valeria no responde: cada mensaje te llega como notificación para contestar aquí."}</small>
+        {aviso && <small style={{ color: "#FF8A80", display: "block" }}>{aviso}</small>}
+      </span>
+      {c.puede && <button type="button" className="ve-mini" onClick={cambiar}>{c.valeria ? "Apagar" : "Encender"}</button>}
+    </div>
+  );
+}
+
+const base64AUint8 = (b64: string) => {
+  const p = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (ch) => ch.charCodeAt(0));
+};
+const apiPush = async <T,>(cuerpo: unknown): Promise<T> => {
+  const { data } = await sb().auth.getSession();
+  const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify(cuerpo) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error ?? "No se pudo completar.");
+  return d as T;
+};
+
+/** Activa las notificaciones de WhatsApp en este teléfono (en iPhone, con la app agregada a la pantalla de inicio). */
+function Notificaciones() {
+  const [estado, setEstado] = useState<"cargando" | "no" | "activas" | "inactivas" | "iphone" | "bloqueadas">("cargando");
+  const [aviso, setAviso] = useState("");
+  useEffect(() => {
+    (async () => {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        const ios = /iPhone|iPad/.test(navigator.userAgent) && !(navigator as Navigator & { standalone?: boolean }).standalone;
+        setEstado(ios ? "iphone" : "no"); return;
+      }
+      if (Notification.permission === "denied") { setEstado("bloqueadas"); return; }
+      const reg = await navigator.serviceWorker.register("/valeria-sw.js");
+      setEstado((await reg.pushManager.getSubscription()) ? "activas" : "inactivas");
+    })().catch(() => setEstado("no"));
+  }, []);
+  const activar = async () => {
+    setAviso("Activando…");
+    try {
+      if ((await Notification.requestPermission()) !== "granted") { setEstado("bloqueadas"); setAviso(""); return; }
+      const reg = await navigator.serviceWorker.register("/valeria-sw.js");
+      await navigator.serviceWorker.ready;
+      const { clave } = await apiPush<{ clave: string }>({ accion: "clave" });
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64AUint8(clave) });
+      await apiPush({ accion: "activar", sub: sub.toJSON() });
+      setEstado("activas"); setAviso("Listo: te llegó una notificación de prueba.");
+    } catch (e) { setAviso((e as Error).message); }
+  };
+  const desactivar = async () => {
+    const reg = await navigator.serviceWorker.getRegistration("/valeria-sw.js");
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub) { await apiPush({ accion: "desactivar", sub: sub.toJSON() }).catch(() => {}); await sub.unsubscribe(); }
+    setEstado("inactivas"); setAviso("");
+  };
+  if (estado === "cargando") return null;
+  return (
+    <div className="tarjeta" style={{ padding: "12px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+      <span style={{ flex: 1 }}>
+        <b>🔔 Notificaciones {estado === "activas" ? "activadas" : ""}</b>
+        <small className="suave" style={{ display: "block" }}>
+          {estado === "activas" && "En este teléfono te avisamos de los chats nuevos y, si atiende el equipo, de cada mensaje."}
+          {estado === "inactivas" && "Actívalas para que te avise cuando escriban al WhatsApp."}
+          {estado === "iphone" && "En iPhone: toca Compartir › «Agregar a pantalla de inicio», abre Valeria desde ese ícono y vuelve aquí."}
+          {estado === "bloqueadas" && "Están bloqueadas: permítelas en los ajustes del teléfono para esta app y recarga."}
+          {estado === "no" && "Este navegador no permite notificaciones."}
+        </small>
+        {aviso && <small style={{ display: "block", color: "#FBBF24" }}>{aviso}</small>}
+      </span>
+      {estado === "inactivas" && <button type="button" className="ve-mini" onClick={activar}>Activar</button>}
+      {estado === "activas" && <button type="button" className="ve-mini" onClick={desactivar}>Quitar</button>}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { SISTEMAS } from "@/lib/propuestas";
 import { proximoContacto } from "@/lib/prospectos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 import { conUso } from "@/lib/gasto-ia";
+import { avisarEquipo } from "@/lib/push";
 
 /** Clave que se pega en Meta para verificar el webhook (sale de la clave secreta; no hay que guardar otra). */
 export const tokenWebhook = () => createHash("sha256").update(`${SECRETO()}:webhook-meta`).digest("hex").slice(0, 32);
@@ -298,22 +299,33 @@ export async function waEnviar(telefonoId: string, para: string, texto: string, 
 
 export async function procesarWhatsApp(v: WaValor) {
   if (!process.env.WHATSAPP_TOKEN || !v.metadata?.phone_number_id) return;
-  const { data } = await servidor().rpc("mk_negocio_principal", { p_secreto: SECRETO() });
-  const n = (data as { negocio_id: string; nombre: string; responder: boolean }[] | null)?.[0];
-  if (!n?.responder) return;
+  const { data } = await servidor().rpc("mk_wa_config", { p_secreto: SECRETO() });
+  const n = (data as { negocio_id: string; nombre: string; responder: boolean; responder_whatsapp: boolean }[] | null)?.[0];
+  if (!n) return;
+  // Con Valeria apagada en WhatsApp, el mensaje se guarda y avisa al equipo, que contesta desde la app.
+  const valeriaContesta = n.responder && n.responder_whatsapp;
   const c = { negocio_id: n.negocio_id, nombre: n.nombre } as Cuenta;
   for (const m of v.messages ?? []) {
     const texto = m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title ?? m.interactive?.list_reply?.title;
     // Marca como leído (las palomitas azules) aunque no sea texto.
     fetch(`https://graph.facebook.com/v23.0/${v.metadata.phone_number_id}/messages`, { method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.id }) }).catch(() => {});
-    if (!texto) { await waEnviar(v.metadata.phone_number_id, m.from, "¡Gracias! Por ahora leo solo mensajes de texto: ¿me lo escribes, por favor? 😊").catch(() => {}); continue; }
+    if (!texto) {
+      if (valeriaContesta) await waEnviar(v.metadata.phone_number_id, m.from, "¡Gracias! Por ahora leo solo mensajes de texto: ¿me lo escribes, por favor? 😊").catch(() => {});
+      else await avisarEquipo("💬 WhatsApp", `Llegó un ${m.type === "audio" ? "audio" : m.type === "image" ? "foto" : "mensaje"} (ábrelo en Meta: la app muestra solo texto).`);
+      continue;
+    }
     if (esBaja(texto)) continue; // ya se confirmó la baja en registrarCampanas
     const nombre = v.contacts?.find((x) => x.wa_id === m.from)?.profile?.name ?? null;
     const previa = await leer("whatsapp", m.from);
-    if (previa?.pausa_hasta && new Date(previa.pausa_hasta) > new Date()) {
-      await guardar(c, "whatsapp", m.from, { mensajes: [...(previa.mensajes ?? []), { rol: "usuario", texto }].slice(-30) });
+    const enPausa = !!previa?.pausa_hasta && new Date(previa.pausa_hasta) > new Date();
+    const quien = nombre ?? (/^\d{8,15}$/.test(m.from) ? `+${m.from}` : "Cliente");
+    if (!valeriaContesta || enPausa) {
+      await guardar(c, "whatsapp", m.from, { ...(nombre ? { nombre } : {}), mensajes: [...(previa?.mensajes ?? []), { rol: "usuario", texto }].slice(-30) });
+      await avisarEquipo(`💬 ${quien} · WhatsApp`, texto);
       continue;
     }
+    // Valeria contesta: se avisa solo al empezar una conversación nueva.
+    if (!previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000) await avisarEquipo(`🟢 Nuevo chat · ${quien}`, `${texto}\n(Valeria lo está atendiendo)`);
     const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
     const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
     const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;
