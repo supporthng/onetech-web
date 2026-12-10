@@ -5,6 +5,7 @@ import { avisarVentas, conocimiento, equiposTienda, productosEn } from "@/lib/ag
 import { CONTACTO } from "@/lib/datos";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 import { proximoContacto, TEMPERATURAS, ORIGENES } from "@/lib/prospectos";
+import { conUso } from "@/lib/gasto-ia";
 
 export type Mensaje = { rol: "usuario" | "agente"; texto: string };
 export type Accion = { tipo: "whatsapp" | "enlace"; texto: string; url: string };
@@ -249,7 +250,7 @@ ${conocimiento(foco)}`;
       tools: soporte ? toolsSoporte : tools,
       stopWhen: stepCountIs(4),
       // En el chat importa más responder rápido que pensar de más.
-      providerOptions: { groq: { reasoningEffort: "low" } },
+      providerOptions: conUso("chat-clientes", { groq: { reasoningEffort: "low" } }),
     }));
     let texto = r.text.trim() || "¿En qué más le puedo ayudar?";
     // En los chats de redes no se ve el formato: se quitan negritas y viñetas para que no parezca un folleto.

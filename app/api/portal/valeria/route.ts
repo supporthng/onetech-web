@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { equipoDe } from "@/lib/marketing";
+import { CONTACTO_NOMBRE } from "@/lib/propuestas";
 import { valeriaEquipo, type MensajeEquipo } from "@/lib/valeria-equipo";
 
 export const runtime = "nodejs";
@@ -14,9 +15,10 @@ export async function POST(req: Request) {
   const mensajes = (b.mensajes ?? []).filter((m) => m && (m.rol === "usuario" || m.rol === "agente") && typeof m.texto === "string");
   if (mensajes.at(-1)?.rol !== "usuario") return NextResponse.json({ error: "Falta el mensaje" }, { status: 400 });
   // Su nombre para que Valeria lo trate por él: el del perfil de la cuenta o, si no hay, el del correo.
-  const { data: u } = await sb.auth.getUser();
+  // El cliente no guarda sesión: hay que pasarle el token para leer el usuario.
+  const { data: u } = await sb.auth.getUser((req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
   const meta = (u.user?.user_metadata ?? {}) as Record<string, unknown>;
-  const crudo = String(meta.nombre ?? meta.full_name ?? meta.name ?? "").trim() || (u.user?.email ?? "").split("@")[0].replace(/[._\d-]+/g, " ").trim();
+  const crudo = String(meta.nombre ?? meta.full_name ?? meta.name ?? "").trim() || (total ? CONTACTO_NOMBRE : "") || (u.user?.email ?? "").split("@")[0].replace(/[._\d-]+/g, " ").trim();
   const nombre = crudo ? crudo.split(/\s+/)[0].replace(/^./, (c) => c.toUpperCase()).slice(0, 30) : undefined;
   try {
     return NextResponse.json({ texto: await valeriaEquipo(sb, mensajes, nombre, total) });

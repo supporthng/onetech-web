@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { conRespaldo } from "@/lib/marketing";
 import { GUIA_MARKETING } from "@/lib/marketing-guia";
 import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
+import { conUso } from "@/lib/gasto-ia";
 
 const SITIO = "https://www.onetechrd.com";
 
@@ -44,7 +45,7 @@ export async function crearPublicacion(sb: SupabaseClient, c: Crear) {
   const { output } = await conRespaldo((model) => generateText({
     model,
     output: Output.object({ schema: Pieza }),
-    providerOptions: { groq: { structuredOutputs: true } },
+    providerOptions: conUso("crear", { groq: { structuredOutputs: true } }),
     system: "Eres Valeria, la community manager de Onetech en República Dominicana. Escribes con energía, en español dominicano natural: gancho fuerte al inicio, frases cortas y directo al beneficio. Nunca inventas testimonios, cifras, clientes, precios ni ofertas: usas solo los datos del negocio.",
     prompt: `Crea UNA pieza de formato «${formato}» para Facebook e Instagram con esta idea del dueño:
 «${idea}»

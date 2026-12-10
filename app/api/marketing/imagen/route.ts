@@ -6,6 +6,7 @@ import { SUPABASE_URL } from "@/lib/tienda";
 import { capturaMarketing } from "@/lib/capturas-marketing";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
+import { conUso } from "@/lib/gasto-ia";
 
 export const runtime = "nodejs";
 
@@ -69,7 +70,7 @@ export async function POST(req: Request) {
       let ultimo: unknown;
       for (let intento = 1; intento <= 2; intento++) {
         try {
-          const r = await generateImage({ model: MODELO_IMAGEN, prompt: texto, ...opciones });
+          const r = await generateImage({ model: MODELO_IMAGEN, prompt: texto, ...opciones, providerOptions: conUso("imagen") });
           await anotarFotoIa(sb, p.negocio_id as string, "publicacion").catch(() => {});
           return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
         } catch (e) {

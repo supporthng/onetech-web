@@ -4,6 +4,7 @@ import { modeloTexto, MODELO_TEXTO } from "@/lib/marketing";
 import { festivosEntre } from "@/lib/festivos";
 import { GUIA_MARKETING, HORAS_GUIA, TIPO_DIA } from "@/lib/marketing-guia";
 import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
+import { conUso } from "@/lib/gasto-ia";
 
 export const Plan = z.object({
   publicaciones: z.array(z.object({
@@ -105,7 +106,7 @@ HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta qu
     const pedir = (model: Parameters<typeof generateText>[0]["model"]) => generateText({
       model,
       output: Output.object({ schema: Plan }),
-      providerOptions: { groq: { structuredOutputs: true } },
+      providerOptions: conUso("planificacion", { groq: { structuredOutputs: true } }),
       system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
       prompt: `${lanzamiento ? `${lanzamiento}\n\n` : ""}Crea exactamente ${Math.max(0, faltan.feed)} publicaciones del feed (formato "feed"), ${Math.max(0, faltan.historia)} historias (formato "historia") y ${Math.max(0, faltan.reel)} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}. La lista debe traer esa cantidad exacta de cada formato.
 ${hechas.length ? `YA ESTÁN HECHAS (no repitas sus temas ni sus horas): ${hechas.map((x) => `${x.formato} día ${x.dia} ${x.hora}: ${x.tema}`).join("; ")}\n` : ""}

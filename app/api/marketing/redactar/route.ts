@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { generateText } from "ai";
 import { adminDe, conRespaldo } from "@/lib/marketing";
+import { conUso } from "@/lib/gasto-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
   try {
     const r = await conRespaldo((model) => generateText({
       model,
+      providerOptions: conUso("redactar"),
       system: "Eres el community manager de una empresa en República Dominicana. Devuelves solo el texto final de la publicación, sin comillas ni explicaciones. Nunca inventas testimonios ni cifras.",
       prompt: `Negocio: ${n.nombre}. Tono: ${n.tono}. Productos: ${n.productos}. Llamado: ${n.llamado}. Evitar: ${n.evitar}.\n\nTexto actual:\n${p.texto}\n\nCambio pedido: ${indicacion || "mejóralo y hazlo más atractivo"}`,
     }));

@@ -6,6 +6,7 @@ import ffmpeg from "ffmpeg-static";
 import { experimental_generateVideo as generateVideo } from "ai";
 import { capaVideo, imagenHistoria } from "@/lib/imagen-marca";
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
+import { conUso } from "@/lib/gasto-ia";
 
 /** Modelo de video: Veo 3.1 Lite cuesta unos US$0.03 por segundo a 720p sin audio (8 s ≈ US$0.24). */
 export const MODELO_VIDEO = process.env.MK_MODELO_VIDEO || "google/veo-3.1-lite-generate-001";
@@ -24,7 +25,7 @@ export async function crearVideoIa(gancho: string, texto: string, estilo = "", c
   const escena = PREZCIO.test(ctx) ? LECTOR : FACTPOS.test(ctx) ? CAJA
     : /fumipos|fumig|t[eé]cnico|ruta|servicio/i.test(ctx) ? "A Dominican service technician in a branded uniform finishing a job at a client's business, checking the next visit on a smartphone app, then waving goodbye to the satisfied owner." : "A busy, modern Dominican shop owner smiling while checking today's sales on a smartphone, customers and staff moving in the background.";
   const prompt = `${escena} Vertical 9:16 smartphone-style commercial shot, smooth slow camera push-in, bright natural light, vibrant colors, real Dominican people, lively atmosphere${estilo ? `, ${estilo}` : ""}. No text, no subtitles, no logos, no watermarks.`;
-  const datos = clipPrueba ?? (await generateVideo({ model: MODELO_VIDEO, prompt, aspectRatio: "9:16", duration: SEGUNDOS_VIDEO, generateAudio: false })).video.uint8Array;
+  const datos = clipPrueba ?? (await generateVideo({ model: MODELO_VIDEO, prompt, aspectRatio: "9:16", duration: SEGUNDOS_VIDEO, generateAudio: false, providerOptions: conUso("video") })).video.uint8Array;
   const dir = await mkdtemp(path.join(tmpdir(), "vid-"));
   try {
     const clip = path.join(dir, "clip.mp4"), capa = path.join(dir, "capa.png"), fin = path.join(dir, "fin.png"), salida = path.join(dir, "reel.mp4");

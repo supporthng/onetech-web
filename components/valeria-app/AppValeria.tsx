@@ -717,10 +717,59 @@ function Promociones() {
 /* ---------------- Gastos del mes: qué cuesta y qué no ---------------- */
 type Gasto = { ia: { saldo: number; usado: number } | { error: string }; fotos: { limite: number; usadas: number } | null;
   whatsapp: { limite: number; usados: number; costo_usd: number; precio_usd: number } | null; promociones: Record<string, { gastado: number; comprometido: number }> };
+type Desglose = { error?: string; desde?: string; total?: number; usos?: { nombre: string; costo: number; usos: number }[];
+  modelos?: { nombre: string; costo: number; usos: number }[]; dias?: { dia: string; costo: number }[] };
+/** Detalle del saldo de IA: en qué se gastó este mes, para ver si vale la pena. */
+function DesgloseIa({ usd }: { usd: (n: number) => string }) {
+  const [d, setD] = useState<Desglose | null>(null);
+  useEffect(() => { api<Desglose>("/api/marketing/gastos", { desglose: true }).then(setD).catch((e) => setD({ error: (e as Error).message })); }, []);
+  if (!d) return <small className="suave">Leyendo el reporte de Vercel…</small>;
+  if (d.error) return <small style={{ color: "#FF8A80" }}>{d.error}</small>;
+  const tope = Math.max(0.0001, ...(d.usos ?? []).map((u) => u.costo));
+  const dias = d.dias ?? [];
+  const tdia = Math.max(0.0001, ...dias.map((x) => x.costo));
+  const fecha = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("es-DO", { day: "numeric", month: "short" });
+  return (
+    <div style={{ display: "grid", gap: 14, marginTop: 6 }}>
+      <div><b style={{ fontSize: 22 }}>{usd(d.total ?? 0)}</b> <small className="suave">gastado en IA desde el {fecha(d.desde ?? "")}</small></div>
+      <div style={{ display: "grid", gap: 8 }}>
+        <small className="suave">En qué se usó</small>
+        {(d.usos ?? []).length === 0 && <small className="suave">Todavía no hay gasto este mes.</small>}
+        {(d.usos ?? []).map((u) => (
+          <div key={u.nombre} style={{ display: "grid", gap: 3 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 14 }}>
+              <span>{u.nombre}</span>
+              <span><b>{usd(u.costo)}</b>{u.usos ? <small className="suave"> · {u.usos} {u.usos === 1 ? "vez" : "veces"} · US${(u.costo / u.usos).toFixed(u.costo / u.usos < 0.01 ? 4 : 3)} c/u</small> : null}</span>
+            </div>
+            <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,.08)" }}><div style={{ height: 6, borderRadius: 3, width: `${Math.max(2, (u.costo / tope) * 100)}%`, background: "#4C8DFF" }} /></div>
+          </div>
+        ))}
+      </div>
+      {(d.modelos ?? []).length > 0 && (
+        <div style={{ display: "grid", gap: 4 }}>
+          <small className="suave">Por modelo</small>
+          {(d.modelos ?? []).map((m) => <div key={m.nombre} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span>{m.nombre}</span><span>{usd(m.costo)} <small className="suave">· {m.usos}</small></span></div>)}
+        </div>
+      )}
+      {dias.length > 1 && (
+        <div style={{ display: "grid", gap: 4 }}>
+          <small className="suave">Por día</small>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 60 }}>
+            {dias.map((x) => <div key={x.dia} title={`${fecha(x.dia)}: ${usd(x.costo)}`} style={{ flex: 1, height: `${Math.max(3, (x.costo / tdia) * 100)}%`, background: "#4C8DFF", borderRadius: 2 }} />)}
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><small className="suave">{fecha(dias[0].dia)}</small><small className="suave">{fecha(dias.at(-1)!.dia)}</small></div>
+        </div>
+      )}
+      <small className="suave" style={{ lineHeight: 1.5 }}>El chat con clientes y la planificación usan Groq gratis primero; aquí solo aparece lo que pasó a Claude o a las fotos, imágenes y videos con IA.</small>
+    </div>
+  );
+}
+
 function Gastos() {
   const [g, setG] = useState<Gasto | null>(null);
   const [error, setError] = useState("");
   const [abierto, setAbierto] = useState(false);
+  const [detalle, setDetalle] = useState(false);
   useEffect(() => { api<Gasto>("/api/marketing/gastos", {}).then(setG).catch((e) => setError((e as Error).message)); }, []);
   const usd = (n: number) => `US$${n.toLocaleString("es-DO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const promos = Object.entries(g?.promociones ?? {});
@@ -734,12 +783,13 @@ function Gastos() {
       {!g && !error && <small className="suave">Cargando…</small>}
       {g && (
         <div className="va-kpis" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
-          <div className="va-kpi">{"error" in g.ia ? <><b>—</b><small>Crédito de IA: no se pudo leer</small></> : <><b>{usd(g.ia.saldo)}</b><small>Saldo de IA en Vercel · usado {usd(g.ia.usado)}</small></>}</div>
+          <button type="button" className="va-kpi" onClick={() => setDetalle(!detalle)} style={{ textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit", outline: detalle ? "2px solid #4C8DFF" : undefined }}>{"error" in g.ia ? <><b>—</b><small>Crédito de IA: no se pudo leer</small></> : <><b>{usd(g.ia.saldo)}</b><small>Saldo de IA · usado en total {usd(g.ia.usado)} · {detalle ? "ocultar" : "ver en qué ›"}</small></>}</button>
           <div className="va-kpi"><b>{g.fotos ? `${g.fotos.usadas} / ${g.fotos.limite}` : "—"}</b><small>Fotos con IA este mes</small></div>
           <div className="va-kpi"><b>{g.whatsapp ? usd(g.whatsapp.costo_usd) : "—"}</b><small>WhatsApp: {g.whatsapp ? `${g.whatsapp.usados} de ${g.whatsapp.limite} mensajes` : "sin número activo"}</small></div>
           <div className="va-kpi"><b>{promos.length ? promos.map(([m, x]) => dinero(x.gastado, m)).join(" + ") : dinero(0, "DOP")}</b><small>Promociones (gastado){promos.some(([, x]) => x.comprometido > x.gastado) ? ` · hasta ${promos.map(([m, x]) => dinero(x.comprometido, m)).join(" + ")}` : ""}</small></div>
         </div>
       )}
+      {detalle && <DesgloseIa usd={usd} />}
       {abierto && (
         <small className="suave" style={{ lineHeight: 1.5 }}>
           <b style={{ color: "var(--texto)" }}>Gratis:</b> publicar en Facebook e Instagram, responder mensajes y comentarios, responder por WhatsApp a quien te escribe (24 horas), las imágenes con diseño de marca, la voz de Valeria y Groq en su plan gratis.<br />

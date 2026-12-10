@@ -4,6 +4,7 @@ import { generateImage } from "ai";
 import { CAJA, LECTOR } from "@/lib/escenas";
 import { adminDe, anotarFotoIa, cupoFotosIa, IMAGEN_IA, MODELO_IMAGEN } from "@/lib/marketing";
 import { imagenMarca, imagenHistoria, titularVisual, zonaFoto } from "@/lib/imagen-marca";
+import { conUso } from "@/lib/gasto-ia";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
       const roles = ["Wide commercial scene with smiling people","Close-up of equipment or service in use","Friendly consultant helping a customer"];
       const z = zonaFoto(body.indice,true);
       if (z.proporcion) { const cupo = await cupoFotosIa(sb, negocio); if (cupo.quedan <= 0) return NextResponse.json({error:`Llegaste al límite de ${cupo.limite} fotos con IA de este mes. Súbelo en Marketing › Valeria › Freno.`},{status:429}); }
-      const foto = z.proporcion ? await generateImage({model:MODELO_IMAGEN,aspectRatio:z.proporcion,prompt: escenas[body.producto]+". "+roles[body.indice]+". Photorealistic Dominican commercial photography, warm light, vivid natural colors, every face and head fully inside the frame. "+(z.encuadre??"")+" No text, no logos. Concept: "+body.laminas[body.indice]}) : undefined;
+      const foto = z.proporcion ? await generateImage({model:MODELO_IMAGEN,providerOptions:conUso("carrusel"),aspectRatio:z.proporcion,prompt: escenas[body.producto]+". "+roles[body.indice]+". Photorealistic Dominican commercial photography, warm light, vivid natural colors, every face and head fully inside the frame. "+(z.encuadre??"")+" No text, no logos. Concept: "+body.laminas[body.indice]}) : undefined;
       if (foto) await anotarFotoIa(sb, negocio, "carrusel").catch(() => {});
       const datos = await imagenHistoria(titularVisual(body.laminas[body.indice]),body.producto,foto?{datos:foto.image.uint8Array,tipo:foto.image.mediaType||"image/png"}:undefined,body.indice,true);
       return NextResponse.json({imagenes:[await guardar(datos,body.indice)]},{headers:{"Cache-Control":"no-store"}});
