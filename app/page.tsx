@@ -32,7 +32,7 @@ export default function Inicio() {
           <div className="inicio-texto">
             <p className="ceja">{EMPRESA.nombre}</p>
             <h1 className="inicio-titulo">Ingeniería para negocios <span>que crecen.</span></h1>
-            <p className="lead">Somos una empresa dominicana de tecnología. Desde {EMPRESA.desde} desarrollamos software, implementamos facturación electrónica, damos soporte y equipamos empresas y oficinas.</p>
+            <p className="lead">Somos una empresa dominicana de tecnología. Desarrollamos software, implementamos facturación electrónica, damos soporte y equipamos empresas y oficinas.</p>
             <div className="acciones">
               <a href="#nosotros" className="btn btn-azul">Conócenos</a>
               <a href="#productos" className="btn btn-borde">Nuestros productos</a>
@@ -50,17 +50,22 @@ export default function Inicio() {
       {/* ---------- Nosotros ---------- */}
       <section className="seccion" id="nosotros">
         <div className="contenedor nosotros">
-          <div className="nosotros-ano" aria-hidden="true">
-            <b>4</b>
-            <span>sistemas propios</span>
-            <ul className="nosotros-sistemas">
-              {["FactPOS", "FactHome", "FumiPOS", "Prezcio"].map((n) => <li key={n}>{n}</li>)}
-            </ul>
+          <div className="nosotros-ano">
+            <span>Un sistema para cada negocio</span>
+            <div className="nosotros-sistemas">
+              {PRODUCTOS.map((p) => (
+                <a key={p.slug} href={`/${p.slug}`} style={{ borderColor: `${p.color}55` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.logo} alt="" width={40} height={40} />
+                  <b>{p.nombre}</b>
+                </a>
+              ))}
+            </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <p className="ceja">Quiénes somos</p>
             <h2 className="h2">La tecnología, al alcance de cualquier negocio.</h2>
-            <p className="texto-largo">Onetech nació en {EMPRESA.desde} con una idea simple: que un colmado, una farmacia o una oficina tengan la misma tecnología que una gran empresa. Hoy, como {EMPRESA.nombre}, somos la casa matriz que desarrolla sus propios sistemas, los instala y les da soporte, y que equipa a las empresas para trabajar.</p>
+            <p className="texto-largo">Onetech parte de una idea simple: que un colmado, una farmacia o una oficina tengan la misma tecnología que una gran empresa. Hoy, como {EMPRESA.nombre}, somos la casa matriz que desarrolla sus propios sistemas, los instala y les da soporte, y que equipa a las empresas para trabajar.</p>
             <div className="valores">
               {VALORES.map(([t, d], i) => (
                 <div key={t}><span className="num">0{i + 1}</span><b>{t}</b><p>{d}</p></div>
