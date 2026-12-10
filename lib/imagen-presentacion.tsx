@@ -15,14 +15,14 @@ const INFO: Record<string, { para: string; puntos: [string, string][]; web: stri
     puntos: [["Cobra rápido", "aunque se vaya el internet"], ["Caja e inventario", "cuadrados y al día"], ["Factura electrónica e-CF", "lista para la DGII"]] },
   FactHome: { para: "Para mueblerías, tiendas de electrodomésticos y por departamento", web: "facthome.app", fondo: "#0F2744",
     puntos: [["Vende al contado o a crédito", "con cuotas y contratos"], ["Cobranza y rutas de cobro", "sin libretas"], ["Entregas y garantías", "con factura e-CF"]] },
-  FumiPOS: { para: "Para fumigadoras, limpieza, mantenimiento y servicios técnicos", web: "onetechrd.com/fumipos", fondo: "#0B2530",
+  FactServi: { para: "Para empresas de servicios: fumigación, aires acondicionados, agua y más", web: "onetechrd.com/factservi", fondo: "#0B2530",
     puntos: [["La ruta de cada técnico", "en su celular, aunque no haya señal"], ["Clientes y servicios recurrentes", "sin que se te olvide ninguno"], ["Órdenes, contratos y garantías", "con factura e-CF"]] },
   Prezcio: { para: "Para supermercados, farmacias y tiendas", web: "prezcio.app", fondo: "#0B1F33",
     puntos: [["Tu cliente escanea", "y ve el precio al instante"], ["Precios desde Excel", "o desde tu sistema"], ["Todas tus sucursales", "desde un solo panel"]] },
 };
 
-const ORDEN = ["FactPOS", "FactHome", "FumiPOS", "Prezcio"];
-const CORTO: Record<string, string> = { FactPOS: "Colmados y súper", FactHome: "Mueblerías", FumiPOS: "Fumigadoras", Prezcio: "Precios en tienda" };
+const ORDEN = ["FactPOS", "FactHome", "FactServi", "Prezcio"];
+const CORTO: Record<string, string> = { FactPOS: "Colmados y súper", FactHome: "Mueblerías", FactServi: "Empresas de servicios", Prezcio: "Precios en tienda" };
 const sistemas = () => [...PRODUCTOS].sort((a, b) => ORDEN.indexOf(a.nombre) - ORDEN.indexOf(b.nombre));
 
 /** ¿Es una pieza de presentación? (por el tema). */

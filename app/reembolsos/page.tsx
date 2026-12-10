@@ -20,7 +20,7 @@ export default function Reembolsos() {
       </ul>
 
       <h2>Pruebas gratis</h2>
-      <p>FactPOS, FactHome, FumiPOS y Prezcio incluyen 15 días de prueba. Si cancelas antes de que termine, no se te cobra.</p>
+      <p>FactPOS, FactHome, FactServi y Prezcio incluyen 15 días de prueba. Si cancelas antes de que termine, no se te cobra.</p>
 
       <h2>Equipos de la tienda</h2>
       <ul>

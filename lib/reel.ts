@@ -7,7 +7,7 @@ import { imagenHistoria, productoDe, titularVisual } from "@/lib/imagen-marca";
 import { capturaMarketing } from "@/lib/capturas-marketing";
 
 const PISTAS = ["onetech", "factpos", "prezcio", "fumipos"];
-const DOMINIO: Record<string, string> = { FactPOS: "onetechrd.com/factpos", FactHome: "facthome.app", FumiPOS: "onetechrd.com/fumipos", Prezcio: "prezcio.app" };
+const DOMINIO: Record<string, string> = { FactPOS: "onetechrd.com/factpos", FactHome: "facthome.app", FactServi: "onetechrd.com/factservi", Prezcio: "prezcio.app" };
 
 export type GuionReel = { problema: string; solucion: string; llamado: string };
 

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Política de privacidad" };
 export default function Privacidad() {
   return (
     <Legal titulo="Política de privacidad">
-      <p>Onessis Technology Group (Onetech), empresa registrada en la República Dominicana, es responsable de los datos personales que recibe por este sitio (onetechrd.com), su tienda, sus canales de contacto y sus sistemas FactPOS, FumiPOS y Prezcio. Los tratamos conforme a la Ley 172-13 de Protección de Datos de Carácter Personal.</p>
+      <p>Onessis Technology Group (Onetech), empresa registrada en la República Dominicana, es responsable de los datos personales que recibe por este sitio (onetechrd.com), su tienda, sus canales de contacto y sus sistemas FactPOS, FactServi y Prezcio. Los tratamos conforme a la Ley 172-13 de Protección de Datos de Carácter Personal.</p>
 
       <h2>1. Qué datos recibimos</h2>
       <ul>
@@ -46,7 +46,7 @@ export default function Privacidad() {
       <p>Usamos cookies propias para mantener tu sesión y tu carrito. Además, Google Analytics y el Pixel de Meta usan cookies para contar visitas y medir los resultados de nuestros anuncios. Puedes bloquearlas o borrarlas desde la configuración de tu navegador; el sitio sigue funcionando sin ellas. El panel de administración y la sección «Mi cuenta» no se miden.</p>
 
       <h2>5. Datos dentro de tus sistemas</h2>
-      <p>Lo que registras en FactPOS, FumiPOS o Prezcio (ventas, clientes, inventario, precios, servicios) es información de tu negocio. Onetech la aloja para que el sistema funcione y no la usa, no la vende ni accede a ella sin tu permiso, salvo para darte soporte cuando lo pidas o cuando la ley lo exija.</p>
+      <p>Lo que registras en FactPOS, FactServi o Prezcio (ventas, clientes, inventario, precios, servicios) es información de tu negocio. Onetech la aloja para que el sistema funcione y no la usa, no la vende ni accede a ella sin tu permiso, salvo para darte soporte cuando lo pidas o cuando la ley lo exija.</p>
 
       <h2>5.1 Aplicaciones conectadas a Facebook e Instagram</h2>
       <p>Algunas herramientas de Onetech, como nuestra aplicación de marketing, te permiten conectar tu página de Facebook y tu cuenta profesional de Instagram. Si las conectas:</p>

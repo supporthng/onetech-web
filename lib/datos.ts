@@ -49,7 +49,7 @@ const P = (mensual: number, anual: number, unico: number) => ({ precios: { mensu
 const r90 = (v: number) => Math.round(v / 100) * 100 - 10;
 const r900 = (v: number) => Math.round(v / 1000) * 1000 - 100;
 
-/** Lo que limita cada nivel. FactPOS cuenta cajas por sucursal; FumiPOS cuenta equipos (PC, teléfonos de técnicos). */
+/** Lo que limita cada nivel. FactPOS cuenta cajas por sucursal; FactServi cuenta equipos (PC, teléfonos de técnicos). */
 const NIVELES_FACTPOS: [string, string, string] = [
   "1 caja por sucursal · soporte por WhatsApp y correo en horario laboral",
   "Hasta 3 cajas por sucursal · verificador de precios y consulta de precios desde el celular · soporte prioritario",
@@ -85,6 +85,8 @@ function niveles(mensual: number, unico: number, textos: [string, string, string
 
 export type Producto = {
   slug: "factpos" | "facthome" | "fumipos" | "prezcio";
+  /** Dirección de la página si no es el slug (FactServi vive en /factservi; su clave interna sigue siendo «fumipos») */
+  ruta?: string;
   nombre: string;
   color: string;
   /** Logo tomado del repositorio de cada sistema. */
@@ -103,7 +105,7 @@ export type Producto = {
   precios: Record<Periodo, number | null>;
   /** Plan de suscripción de PayPal (P-XXXX) para mensual y anual. */
   planes: Planes;
-  /** Niveles del sistema cuando no tiene ediciones (FumiPOS, Prezcio). */
+  /** Niveles del sistema cuando no tiene ediciones (FactServi, Prezcio). */
   niveles?: Nivel[];
   /** El precio es por negocio (el plan ya incluye sus sucursales), no por sucursal. */
   porNegocio?: boolean;
@@ -178,9 +180,10 @@ export const PRODUCTOS: Producto[] = [
   },
   {
     slug: "fumipos",
-    nombre: "FumiPOS",
+    ruta: "factservi",
+    nombre: "FactServi",
     color: "#5EEAD4",
-    logo: "/productos/fumipos.svg",
+    logo: "/productos/factservi.svg",
     paleta: ["#0B2530", "#5EEAD4", "#2DD4BF", "#0F766E"],
     titulo: "Gestión para empresas de servicios",
     para: "Fumigación, mantenimiento de equipos, limpieza, instalaciones, servicio a vehículos y talleres.",
@@ -192,8 +195,8 @@ export const PRODUCTOS: Producto[] = [
       "Inventario, compras, flotilla, reportes y DGII 606, 607 y 608",
     ],
     ramas: {
-      titulo: "Tipos de negocio de FumiPOS",
-      nota: "Al configurar tu empresa eliges el tipo de negocio y FumiPOS adapta sus documentos: constancia o reporte de servicio, conduce u orden de trabajo.",
+      titulo: "Tipos de negocio de FactServi",
+      nota: "Al configurar tu empresa eliges el tipo de negocio y FactServi adapta sus documentos: constancia o reporte de servicio, conduce u orden de trabajo.",
       items: [
         { nombre: "Fumigación y control de plagas", texto: "Constancias de servicio, frecuencias y garantías." },
         { nombre: "Mantenimiento de equipos", texto: "Plantas eléctricas, aires acondicionados, ascensores y más." },
@@ -204,7 +207,7 @@ export const PRODUCTOS: Producto[] = [
         { nombre: "Otros servicios en sitio", texto: "Cualquier negocio que envía técnicos a casa del cliente." },
       ],
     },
-    dominio: "fumipos.app",
+    dominio: "factservi.app",
     incluyeTodos: ["Administración desde el celular", "Rutas por región y técnico, con agenda del día", "Servicios recurrentes: cada N días, semanas o meses", "App del técnico que funciona sin internet", "Recordatorios al cliente por WhatsApp", "Clientes con varias sucursales", "Garantías automáticas y reprogramación de visitas", "Cotizaciones, contratos y facturación e-CF", "Importa tus clientes desde Excel", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],
     ...niveles(2390, 53900, NIVELES_FUMIPOS),
   },
@@ -267,7 +270,9 @@ export function desde(p: Producto) {
   return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes${p.porNegocio ? "" : " por sucursal"}` : null;
 }
 
-export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug);
+export const producto = (slug: string) => PRODUCTOS.find((p) => p.slug === slug || p.ruta === slug);
+/** Dirección pública de la página del producto: /factservi, /factpos… */
+export const rutaDe = (p: Pick<Producto, "slug" | "ruta">) => p.ruta ?? p.slug;
 
 /** Precio y plan que aplican: los de la edición si el sistema tiene ediciones, si no los del sistema. */
 export function tarifa(p: Producto, edicion: string | null | undefined, nivel?: string | null) {

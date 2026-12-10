@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONTACTO, EMPRESA, PRODUCTOS, DIRECCION } from "@/lib/datos";
+import { CONTACTO, EMPRESA, PRODUCTOS, DIRECCION, rutaDe } from "@/lib/datos";
 import { BotonCarrito } from "@/components/tienda/Carrito";
 import SiAbierta from "@/components/tienda/SiAbierta";
 
@@ -77,7 +77,7 @@ export function Cabecera() {
             <summary aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></summary>
             <nav aria-label="Menú">
               <Link href="/#productos">Productos</Link>
-              {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>· {p.nombre}</Link>)}
+              {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${rutaDe(p)}`}>· {p.nombre}</Link>)}
               <SiAbierta><Link href="/tienda">Tienda de equipos</Link><Link href="/cuenta">Mi cuenta</Link></SiAbierta>
               <Link href="/#servicios">Servicios</Link>
               <Link href="/#nosotros">Nosotros</Link>
@@ -114,7 +114,7 @@ export function Pie() {
           <p style={{ margin: 0, fontSize: 13 }} className="suave">© {new Date().getFullYear()} {EMPRESA.nombre}</p>
         </div>
         <div className="enlaces">
-          {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${p.slug}`}>{p.nombre}</Link>)}
+          {PRODUCTOS.map((p) => <Link key={p.slug} href={`/${rutaDe(p)}`}>{p.nombre}</Link>)}
           <Link href="/#equipos">Equipos</Link>
           <Link href="/#contacto">Contacto</Link>
           <Link href="/terminos">Términos</Link>

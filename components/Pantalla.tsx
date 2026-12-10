@@ -6,7 +6,7 @@ export function Pantalla({ p }: { p: Producto }) {
   return (
     <div className="pantalla" style={{ ["--c" as string]: p.color, ["--c1" as string]: c1, ["--c2" as string]: c2 ?? c1, ["--fondo" as string]: fondo }} aria-hidden="true">
       <div className="ventana">
-        <div className="barra"><i /><i /><i /><span>{p.slug === "factpos" ? "FactPOS · Caja 1" : p.slug === "facthome" ? "FactHome · Plan de cuotas" : p.slug === "fumipos" ? "FumiPOS · Agenda de hoy" : "Prezcio · Verificador"}</span></div>
+        <div className="barra"><i /><i /><i /><span>{p.slug === "factpos" ? "FactPOS · Caja 1" : p.slug === "facthome" ? "FactHome · Plan de cuotas" : p.slug === "fumipos" ? "FactServi · Agenda de hoy" : "Prezcio · Verificador"}</span></div>
         {p.slug === "factpos" && <Caja />}
         {p.slug === "facthome" && <Cuotas />}
         {p.slug === "fumipos" && <Agenda c={[c1, c2 ?? c1, c3 ?? c1]} />}

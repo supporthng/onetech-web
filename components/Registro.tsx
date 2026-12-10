@@ -10,7 +10,7 @@ const GIROS: Record<Marca["slug"], { giros: string[]; unidad: string; pregunta: 
   fumipos: { giros: ["Fumigación", "Mantenimiento de equipos", "Limpieza", "Instalaciones", "Taller o servicio a vehículos", "Otro"], unidad: "técnicos", pregunta: "¿Cuántos técnicos?" },
   prezcio: { giros: ["Supermercado", "Farmacia", "Ferretería", "Tienda o almacén", "Otro"], unidad: "verificadores", pregunta: "¿Cuántos verificadores?" },
 };
-const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", facthome: "https://facthome.app", fumipos: "https://fumipos.app/login", prezcio: "https://prezcio.app/entrar" };
+const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", facthome: "https://facthome.app", fumipos: "https://portal.factservi.app/login", prezcio: "https://prezcio.app/entrar" };
 const CLAVE = (s: string) => `onetech-registro-${s}`;
 const registrado = (s: string) => { try { return !!localStorage.getItem(CLAVE(s)); } catch { return false; } };
 

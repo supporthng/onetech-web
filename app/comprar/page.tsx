@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Comprar from "@/components/Comprar";
 
-export const metadata: Metadata = { title: "Comprar software", description: "Compra FactPOS, FumiPOS o Prezcio y paga en línea con PayPal." };
+export const metadata: Metadata = { title: "Comprar software", description: "Compra FactPOS, FactServi o Prezcio y paga en línea con PayPal." };
 
 export default async function PaginaComprar({ searchParams }: { searchParams: Promise<{ p?: string; e?: string; n?: string }> }) {
   const { p, e, n } = await searchParams;

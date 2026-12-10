@@ -6,7 +6,7 @@ const svg = (f: string) => `data:image/svg+xml;base64,${readFileSync(f).toString
 const P = [
   { n: "FactPOS", f: "factpos", t: "Colmados, supermercados y licorerías", c: "#2DD4BF" },
   { n: "FactHome", f: "facthome", t: "Mueblerías y electrodomésticos", c: "#E9A23B" },
-  { n: "FumiPOS", f: "fumipos", t: "Fumigadoras y servicios técnicos", c: "#5EEAD4" },
+  { n: "FactServi", f: "fumipos", t: "Empresas de servicios a domicilio", c: "#5EEAD4" },
   { n: "Prezcio", f: "prezcio", t: "Verificador de precios para tiendas", c: "#FFD23F" },
 ];
 (async () => {

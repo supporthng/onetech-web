@@ -8,7 +8,7 @@ import Catalogo from "@/components/tienda/Catalogo";
 export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Tienda de equipos",
-  description: "Computadoras, impresoras, equipos de punto de venta, redes y combos listos con FactPOS, FumiPOS o Prezcio. Paga con PayPal, transferencia o contra entrega.",
+  description: "Computadoras, impresoras, equipos de punto de venta, redes y combos listos con FactPOS, FactServi o Prezcio. Paga con PayPal, transferencia o contra entrega.",
 };
 
 export default async function Tienda() {

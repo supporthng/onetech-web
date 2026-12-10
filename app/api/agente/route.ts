@@ -14,7 +14,7 @@ function frenar(ip: string) {
   return lista.length > 40;
 }
 
-/** Las apps (FactPOS, FumiPOS, Prezcio) llaman desde su propio dominio o desde la red de la tienda. */
+/** Las apps (FactPOS, FactServi, Prezcio) llaman desde su propio dominio o desde la red de la tienda. */
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 export function OPTIONS() { return new NextResponse(null, { status: 204, headers: CORS }); }
 const responder = (d: unknown, status = 200) => NextResponse.json(d, { status, headers: CORS });

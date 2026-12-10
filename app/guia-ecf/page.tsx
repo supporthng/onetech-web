@@ -53,7 +53,7 @@ export default function GuiaEcf() {
         <ul>{ANTES.map((x) => <li key={x}>{x}</li>)}</ul>
 
         <h2>Cómo te ayuda Onetech</h2>
-        <p><b>FactPOS</b> (colmados, minimarkets, supermercados y licorerías), <b>FactHome</b> (mueblerías y tiendas de electrodomésticos) y <b>FumiPOS</b> (fumigadoras y empresas de servicios) ya emiten e-CF firmada en tu negocio, con el padrón de la DGII, y siguen vendiendo aunque se vaya el internet. Te ayudamos a dejar todo listo.</p>
+        <p><b>FactPOS</b> (colmados, minimarkets, supermercados y licorerías), <b>FactHome</b> (mueblerías y tiendas de electrodomésticos) y <b>FactServi</b> (fumigadoras y empresas de servicios) ya emiten e-CF firmada en tu negocio, con el padrón de la DGII, y siguen vendiendo aunque se vaya el internet. Te ayudamos a dejar todo listo.</p>
         {wa && <p><a className="btn btn-azul" href={wa}>Quiero prepararme · WhatsApp</a></p>}
         <p className="suave" style={{ fontSize: 14 }}>Fuentes: Ley 32-23 de Facturación Electrónica y guías de la DGII sobre el proceso para ser emisor electrónico.</p>
       </div>

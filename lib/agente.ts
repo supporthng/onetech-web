@@ -1,5 +1,5 @@
 import "server-only";
-import { CONTACTO, DIRECCION, EMPRESA, EQUIPOS, MESES_ANUAL, PRODUCTOS, SOPORTE_ANUAL, TASA, type Nivel } from "@/lib/datos";
+import { CONTACTO, DIRECCION, EMPRESA, EQUIPOS, MESES_ANUAL, PRODUCTOS, SOPORTE_ANUAL, TASA, type Nivel, rutaDe } from "@/lib/datos";
 import { PREGUNTAS, PRUEBA } from "@/lib/contenido-producto";
 import { publico, rd } from "@/lib/tienda";
 
@@ -24,10 +24,10 @@ export function conocimiento(foco?: string[] | null) {
   const productos = PRODUCTOS.map((p) => {
     if (foco && !foco.includes(p.slug)) {
       const precios = [...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => typeof x === "number" && x > 0);
-      return [`## ${p.nombre} — ${p.titulo}`, p.para, `${precios.length ? `Desde ${dinero(Math.min(...precios))}/mes. ` : ""}Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`,
+      return [`## ${p.nombre} — ${p.titulo}`, p.para, `${precios.length ? `Desde ${dinero(Math.min(...precios))}/mes. ` : ""}Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${rutaDe(p)}`,
         "(Resumen. Si preguntan por este sistema, usa solo lo de arriba y pregunta por su negocio; no inventes funciones, planes ni precios.)"].join("\n");
     }
-    const l = [`## ${p.nombre} — ${p.titulo}`, p.para, `Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${p.slug}`, "Funciones:", ...p.funciones.map((f) => `- ${f}`)];
+    const l = [`## ${p.nombre} — ${p.titulo}`, p.para, `Prueba gratis: ${PRUEBA[p.slug]} días. Web: https://www.onetechrd.com/${rutaDe(p)}`, "Funciones:", ...p.funciones.map((f) => `- ${f}`)];
     if (p.ramas?.items.length) l.push(`${p.ramas.titulo}: ${p.ramas.nota}`, ...p.ramas.items.map((r) => `- ${r.nombre}: ${r.texto}`));
     if (p.incluyeTodos?.length) l.push(`Todos los planes incluyen: ${p.incluyeTodos.join("; ")}.`);
     if (p.ediciones?.length) {

@@ -407,7 +407,7 @@ function Publicaciones() {
 type Comenta = { id: string; palabra: string; sistema: string | null; meta: string; nota: string | null; activa: boolean; usos: number; creado: string };
 type CampanaWa = { id: string; nombre: string | null; plantilla: string; estado: string; etiqueta: string | null; creado: string };
 type Envio = { campana_id: string; estado: string; respondio: boolean | null };
-const SISTEMA: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" };
+const SISTEMA: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FactServi", prezcio: "Prezcio" };
 const META: Record<string, string> = { whatsapp: "conseguir su WhatsApp", demo: "agendar una demo", propuesta: "enviar una propuesta" };
 const ESTADO_WA: Record<string, [string, string]> = { enviando: ["Enviando", "#8DB8FF"], terminada: ["Terminada", "#A3E635"], detenida: ["Detenida", "#FBBF24"] };
 
@@ -550,7 +550,7 @@ const api = async <T,>(ruta: string, cuerpo: unknown): Promise<T> => {
   if (!r.ok) throw new Error(d.error ?? "No se pudo completar.");
   return d as T;
 };
-const IDEAS = ["Presenta FumiPOS a las fumigadoras", "Un consejo para cuadrar la caja sin errores", "Por qué un colmado necesita facturación e-CF", "Historia: ¿todavía cobras a mano?"];
+const IDEAS = ["Presenta FactServi a las fumigadoras", "Un consejo para cuadrar la caja sin errores", "Por qué un colmado necesita facturación e-CF", "Historia: ¿todavía cobras a mano?"];
 const manana = () => `${new Date(Date.now() - 4 * 3600_000 + 86400_000).toISOString().slice(0, 10)}T12:30`;
 
 function CrearPieza({ cerrar, creada }: { cerrar: () => void; creada: () => void }) {

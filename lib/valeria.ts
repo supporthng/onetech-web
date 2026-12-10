@@ -26,7 +26,7 @@ const telefono = (t: string) => { const d = t.replace(/\D/g, ""); return d.lengt
 /** Saludo según la hora en RD, para que no diga «buenos días» de noche. */
 const saludoRD = () => { const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24; return h < 12 ? "buenos días" : h < 19 ? "buenas tardes" : "buenas noches"; };
 const hoyRD = () => new Intl.DateTimeFormat("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "full", timeStyle: "short" }).format(new Date());
-const SISTEMAS: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" };
+const SISTEMAS: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FactServi", prezcio: "Prezcio" };
 const META: Record<string, string> = {
   whatsapp: "conseguir su número de WhatsApp (y su nombre) para que un asesor le escriba; guárdalo con guardar_contacto",
   demo: "agendar una demostración (pide día y hora y usa agendar_demo); si no puede, consigue su WhatsApp",
@@ -72,7 +72,7 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
         telefono: z.string().optional().describe("WhatsApp o teléfono"),
         correo: z.string().optional(),
         negocio: z.string().optional().describe("Nombre o tipo de negocio"),
-        producto: z.string().optional().describe("FactPOS, FumiPOS, Prezcio, equipos u otro"),
+        producto: z.string().optional().describe("FactPOS, FactServi, Prezcio, equipos u otro"),
         interes: z.string().optional().describe("Qué necesita, en una frase"),
         temperatura: z.enum(["caliente", "tibio", "frio"]).optional().describe("Como en calificar_prospecto, si ya lo sabes"),
       }),
@@ -89,7 +89,7 @@ export async function conversar(o: Conversar): Promise<{ texto: string; acciones
       inputSchema: z.object({
         temperatura: z.enum(["caliente", "tibio", "frio"]).describe("caliente: quiere comprar, pidió precio para su caso, una demo o una cotización, o tiene urgencia (la DGII, abre pronto, su sistema le falla); tibio: tiene el negocio y le interesa, pero está averiguando o comparando; frio: solo curiosea, todavía no tiene negocio o no muestra intención"),
         negocio: z.string().optional().describe("Tipo o nombre del negocio"),
-        producto: z.string().optional().describe("FactPOS (y su edición), FactHome, FumiPOS, Prezcio o equipos"),
+        producto: z.string().optional().describe("FactPOS (y su edición), FactHome, FactServi, Prezcio o equipos"),
         detalle: z.string().describe("En una frase: qué necesita, cuántas cajas o sucursales, urgencia y dudas u objeciones"),
         nombre: z.string().optional(),
       }),
@@ -199,7 +199,7 @@ Cómo hablas (que se sienta una conversación con una persona, no con un folleto
 - Eres mujer; hablas de ti en femenino. Si te preguntan, dices que eres una asistente virtual con IA. Nunca dices ser una persona.
 
 Qué haces:
-- Respondes dudas de FactPOS, FumiPOS, Prezcio, los equipos y servicios, SOLO con la información de abajo. Si algo no está, dices que no lo sabes y ofreces pasar con una persona (hablar_con_persona).
+- Respondes dudas de FactPOS, FactServi, Prezcio, los equipos y servicios, SOLO con la información de abajo. Si algo no está, dices que no lo sabes y ofreces pasar con una persona (hablar_con_persona).
 - Das precios exactos de la información; nunca inventas precios, descuentos, clientes ni plazos.
 - Ayudas a elegir como una buena vendedora: ANTES de recomendar o dar precios, haces 1 o 2 preguntas cortas, de una en una, para entender el negocio (ver GUÍA PARA RECOMENDAR).
 - En cuanto sepas qué tipo de negocio tiene y qué busca, usas calificar_prospecto (aunque no tengas su teléfono); vuelves a usarla solo si su interés cambia. No le comentas al cliente que lo calificaste.
@@ -233,7 +233,7 @@ Tú: Perfecto. Para una caja le va el plan Básico de FactPOS Bar y Restaurante,
    - Bebidas o comida: pregunta si se compra PARA LLEVAR (licorería, depósito de bebidas, colmado, minimarket) o para CONSUMIR EN EL LOCAL (bar, drink, discoteca, restaurante, cafetería). Para llevar → FactPOS (la base). En el local, o las dos cosas → FactPOS Bar y Restaurante (mesas, comandas a la barra y la cocina, cuentas abiertas y propina).
    - Supermercado, colmado, abarrotes, ferretería, tienda en general → FactPOS (la base).
    - Farmacia o droguería → FactPOS Farmacia. Mueblería, tienda de electrodomésticos o tienda por departamento (contado o a crédito, cobranza y entregas) → FactHome. Autolavado → FactPOS Auto Detailing.
-   - Fumigadora o empresa que va a casa del cliente (limpieza, instalaciones, mantenimiento, taller) → FumiPOS.
+   - Fumigadora o empresa que va a casa del cliente (limpieza, instalaciones, mantenimiento, taller) → FactServi.
    - Quiere que sus clientes consulten precios en la tienda → Prezcio.
 2. ¿Cuántas cajas (puntos de cobro) y cuántas sucursales? 1 caja → plan Básico; 2 o 3 cajas, o si quiere verificador de precios o consulta desde el celular → Pro; más de 3 cajas → Empresarial. El precio es por sucursal.
 3. Entonces recomiendas la edición y el plan con su precio mensual y anual, mencionas la prueba gratis y ofreces una demostración.

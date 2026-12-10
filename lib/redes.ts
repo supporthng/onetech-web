@@ -82,7 +82,7 @@ const PREGUNTA: Record<Meta, string> = {
 /** El mensaje de una campaña: saludo, video, presentación y el paso siguiente según su meta. */
 /** Quien pide el material de una campaña («Comenta FACTPOS») ya es un prospecto tibio de ese sistema. */
 async function prospectoDeCampana(k: Campana, d: { origen: string; usuario?: string | null; nombre?: string | null; publicacion?: string; texto: string; prospecto?: string | null }) {
-  const SIS: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" };
+  const SIS: Record<string, string> = { factpos: "FactPOS", facthome: "FactHome", fumipos: "FactServi", prezcio: "Prezcio" };
   const { data } = await servidor().rpc("agente_prospecto", { p_secreto: SECRETO(), p_id: d.prospecto ?? null, p_datos: {
     nombre: d.nombre ?? "", producto: k.sistema ? SIS[k.sistema] : undefined, interes: `Pidió el material de la campaña ${k.palabra}: «${d.texto.slice(0, 200)}»`,
     origen: d.origen, canal_usuario: d.usuario ?? undefined, publicacion_red: d.publicacion, campana: k.palabra, temperatura: "tibio",
@@ -99,7 +99,7 @@ function textoCampana(k: Campana, nombre?: string | null) {
   const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24;
   const hola = `¡${h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"}${nombre ? `, ${nombre.split(" ")[0]}` : ""}! 😊`;
   if (!s && k.nota?.trim()) return `${hola} ${k.nota.trim()}\n\n${PREGUNTA[k.meta]}`;
-  if (!s) return `${hola} ¿Sobre cuál de nuestros sistemas quieres información: FactPOS (punto de venta), FumiPOS (empresas de servicios) o Prezcio (verificadores de precios)?`;
+  if (!s) return `${hola} ¿Sobre cuál de nuestros sistemas quieres información: FactPOS (punto de venta), FactServi (empresas de servicios) o Prezcio (verificadores de precios)?`;
   return `${hola} Aquí tienes lo que pediste de ${s.nombre}:\n🎬 Video (1 minuto): ${s.video}\n📄 Presentación: ${s.presentacion}\n🎁 Pruébalo gratis ${s.dias} días.${k.nota ? `\n${k.nota}` : ""}\n\n${PREGUNTA[k.meta]}`;
 }
 
@@ -355,7 +355,7 @@ const SEGUIR: Record<Meta, string[]> = {
     "¡Hola{n}! Quedé pendiente de tu propuesta{p}. ¿Me dices el nombre del negocio para prepararla? 📄",
   ],
 };
-const PRODUCTO: Record<string, string> = { FACTPOS: " de FactPOS", FUMIPOS: " de FumiPOS", PREZCIO: " de Prezcio" };
+const PRODUCTO: Record<string, string> = { FACTPOS: " de FactPOS", FUMIPOS: " de FactServi", PREZCIO: " de Prezcio" };
 
 export async function procesarSeguimientos() {
   const h = (new Date().getUTCHours() + 20) % 24;

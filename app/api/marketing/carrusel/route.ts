@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if(typeof grupo!=="string"||!/^[a-zA-Z0-9-]{1,80}$/.test(grupo)) return NextResponse.json({error:"Colección inválida"},{status:400});
   const url=(i:number)=>`${SUPABASE_URL}/storage/v1/object/public/marketing/${raiz}/${grupo}/${i}.png`;
   const guardar=async(datos:Uint8Array,i:number)=>{const {error}=await sb.storage.from("marketing").upload(`${raiz}/${grupo}/${i}.png`,Buffer.from(datos),{contentType:"image/png",upsert:false});if(error)throw error;return url(i);};
-  const marcas = ["Onetech", "FactPOS", "FactHome", "FumiPOS", "Prezcio"];
+  const marcas = ["Onetech", "FactPOS", "FactHome", "FactServi", "Prezcio"];
   if (!body || !marcas.includes(body.producto) || !Array.isArray(body.laminas) || body.laminas.length < 3 || body.laminas.length > 6 || !body.laminas.every((x: unknown) => typeof x === "string" && x.trim().length > 0 && x.length <= 90))
     return NextResponse.json({ error: "Selecciona un producto y escribe entre 3 y 6 titulares de hasta 90 caracteres." }, { status: 400 });
   if(body.accion==="guardar") {
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     if (!IMAGEN_IA) return NextResponse.json({error:"Generación fotográfica no configurada."},{status:503});
     if (body.laminas.length !== 3 || !Number.isInteger(body.indice) || body.indice < 0 || body.indice > 2) return NextResponse.json({error:"La modalidad fotográfica requiere tres láminas y un índice válido."},{status:400});
     try {
-      const escenas: Record<string,string> = {FactPOS:CAJA, Prezcio:LECTOR, FactHome:"Dominican furniture and appliance showroom, financing advisor", FumiPOS:"Dominican field service technician with tablet and tools", Onetech:"Dominican technology consultant helping a business"};
+      const escenas: Record<string,string> = {FactPOS:CAJA, Prezcio:LECTOR, FactHome:"Dominican furniture and appliance showroom, financing advisor", FactServi:"Dominican field service technician with tablet and tools", Onetech:"Dominican technology consultant helping a business"};
       const roles = ["Wide commercial scene with smiling people","Close-up of equipment or service in use","Friendly consultant helping a customer"];
       const z = zonaFoto(body.indice,true);
       if (z.proporcion) { const cupo = await cupoFotosIa(sb, negocio); if (cupo.quedan <= 0) return NextResponse.json({error:`Llegaste al límite de ${cupo.limite} fotos con IA de este mes. Súbelo en Marketing › Valeria › Freno.`},{status:429}); }

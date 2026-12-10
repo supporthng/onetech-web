@@ -23,7 +23,7 @@ const correr = (args: string[]) => new Promise<void>((ok, mal) => {
 export async function crearVideoIa(gancho: string, texto: string, estilo = "", clipPrueba?: Uint8Array): Promise<Uint8Array> {
   const ctx = `${gancho} ${texto}`;
   const escena = PREZCIO.test(ctx) ? LECTOR : FACTPOS.test(ctx) ? CAJA
-    : /fumipos|fumig|t[eé]cnico|ruta|servicio/i.test(ctx) ? "A Dominican service technician in a branded uniform finishing a job at a client's business, checking the next visit on a smartphone app, then waving goodbye to the satisfied owner." : "A busy, modern Dominican shop owner smiling while checking today's sales on a smartphone, customers and staff moving in the background.";
+    : /factservi|fumipos|fumig|t[eé]cnico|ruta|servicio/i.test(ctx) ? "A Dominican service technician in a branded uniform finishing a job at a client's business, checking the next visit on a smartphone app, then waving goodbye to the satisfied owner." : "A busy, modern Dominican shop owner smiling while checking today's sales on a smartphone, customers and staff moving in the background.";
   const prompt = `${escena} Vertical 9:16 smartphone-style commercial shot, smooth slow camera push-in, bright natural light, vibrant colors, real Dominican people, lively atmosphere${estilo ? `, ${estilo}` : ""}. No text, no subtitles, no logos, no watermarks.`;
   const datos = clipPrueba ?? (await generateVideo({ model: MODELO_VIDEO, prompt, aspectRatio: "9:16", duration: SEGUNDOS_VIDEO, generateAudio: false, providerOptions: conUso("video") })).video.uint8Array;
   const dir = await mkdtemp(path.join(tmpdir(), "vid-"));
@@ -32,7 +32,7 @@ export async function crearVideoIa(gancho: string, texto: string, estilo = "", c
     await writeFile(clip, datos);
     await writeFile(capa, await capaVideo(gancho));
     await writeFile(fin, await imagenHistoria("¿Te sirvió? Guárdalo y compártelo", "Escríbenos por WhatsApp: 809-835-5499 · onetechrd.com", undefined, gancho.length));
-    const producto = PREZCIO.test(ctx) ? "prezcio" : FACTPOS.test(ctx) ? "factpos" : /fumipos|fumig/i.test(ctx) ? "fumipos" : "onetech";
+    const producto = PREZCIO.test(ctx) ? "prezcio" : FACTPOS.test(ctx) ? "factpos" : /factservi|fumipos|fumig/i.test(ctx) ? "fumipos" : "onetech";
     const musica = path.join(process.cwd(), "public", "musica", `reel-${producto}.mp3`);
     const total = SEGUNDOS_VIDEO + 3;
     await correr(["-y", "-loglevel", "error", "-i", clip, "-i", capa, "-loop", "1", "-framerate", "30", "-t", "3.5", "-i", fin, "-i", musica,

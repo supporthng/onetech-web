@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   const contexto = `${p.tema} ${p.texto} ${descripcion}`;
   const marcas = [
     { re: /\bfacthome\b/i, nombre: "FactHome", paleta: "#0F2744, #1559B5, #E9A23B, #F7F0E6", escena: "Dominican furniture and appliance showroom, sales advisor helping a family with financing on a computer." },
-    { re: /\bfumipos\b/i, nombre: "FumiPOS", paleta: "#0B2530, #5EEAD4, #2DD4BF, #0F766E", escena: "Dominican field service technician using a tablet, service vehicle and professional tools. Never depict a retail checkout, cash register, POS terminal, liquor store or cashier." },
+    { re: /\b(factservi|fumipos)\b/i, nombre: "FactServi", paleta: "#0B2530, #5EEAD4, #2DD4BF, #0F766E", escena: "Dominican field service technician using a tablet, service vehicle and professional tools. Never depict a retail checkout, cash register, POS terminal, liquor store or cashier." },
     { re: /\bprezcio\b/i, nombre: "Prezcio", paleta: "#0B1F33, #1D4470, #FFD23F, #FFB81C", escena: LECTOR },
     { re: /\bfactpos\b/i, nombre: "FactPOS", paleta: "#0E1B26, #2DD4BF, #60A5FA, #A3E635, #FBBF24", escena: CAJA },
   ];

@@ -2,7 +2,7 @@
 
 import { medir } from "@/lib/medir";
 import { useEffect, useRef, useState } from "react";
-import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, extraIncluido, precioExtras, tarifa, type Periodo } from "@/lib/datos";
+import { PERIODOS, PRODUCTOS, SOPORTE_ANUAL, TASA, aUSD, extraIncluido, precioExtras, tarifa, type Periodo, rutaDe } from "@/lib/datos";
 
 type PayPalButtons = { render: (el: HTMLElement) => Promise<void>; close: () => Promise<void> };
 type PayPalSDK = { Buttons: (o: Record<string, unknown>) => PayPalButtons };
@@ -245,7 +245,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
               <code>{entrega.valor}</code></>}
             <p>{entrega.mensaje}</p>
             {entrega.valor && entrega.tipo !== "invitacion" && <p className="suave" style={{ fontSize: 13 }}>Guárdala: por seguridad solo se muestra esta vez. También te la enviamos si nos escribes.</p>}
-            <a href={`/${p.slug}#descargas`} className="btn btn-borde" style={{ alignSelf: "flex-start" }}>Ir a las descargas</a>
+            <a href={`/${rutaDe(p)}#descargas`} className="btn btn-borde" style={{ alignSelf: "flex-start" }}>Ir a las descargas</a>
           </div>
         )}
         <p style={{ margin: 0, fontSize: 12.5 }} className="suave">El pago se procesa en PayPal. Onetech no guarda los datos de tu tarjeta. Al pagar aceptas los <a href="/terminos">términos</a> y la <a href="/reembolsos">política de reembolsos</a>.</p>

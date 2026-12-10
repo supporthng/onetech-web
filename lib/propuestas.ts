@@ -50,18 +50,18 @@ ${lista([
   "Manejar su negocio desde donde esté: revise su inventario y sus ventas desde el celular o la computadora, todo en uno",
 ])}
 
-${cierre("FactPOS", 15, "FumiPOS y Prezcio")}`,
+${cierre("FactPOS", 15, "FactServi y Prezcio")}`,
   },
   {
-    id: "fumipos", nombre: "FumiPOS", color: "#5EEAD4", dias: 15,
+    id: "fumipos", nombre: "FactServi", color: "#5EEAD4", dias: 15,
     video: `${base}/fumipos-promo.mp4`, presentacion: `${base}/presentacion-fumipos.pdf`,
     previaVideo: `${base}/fumipos-video.jpg`, previaPresentacion: `${base}/presentacion-fumipos.jpg`,
     descripcion: "Rutas, técnicos, constancias y facturación para empresas de servicios.",
     plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
 
-Le presento *FumiPOS*: sus rutas, sus técnicos y sus cobros bajo control desde el celular. Se acabaron las constancias perdidas, los servicios olvidados y los cobros que se escapan.
+Le presento *FactServi*: sus rutas, sus técnicos y sus cobros bajo control desde el celular. Se acabaron las constancias perdidas, los servicios olvidados y los cobros que se escapan.
 
-Con FumiPOS usted puede:
+Con FactServi usted puede:
 ${lista([
   "Organizar rutas, agenda y servicios recurrentes por técnico",
   "Darle a cada técnico su app en el celular, aunque no tenga internet",
@@ -71,7 +71,7 @@ ${lista([
   "Manejar su negocio desde donde esté: revise servicios, cobros y técnicos desde el celular o la computadora, todo en uno",
 ])}
 
-${cierre("FumiPOS", 15, "FactPOS y Prezcio")}`,
+${cierre("FactServi", 15, "FactPOS y Prezcio")}`,
   },
   {
     id: "facthome", nombre: "FactHome", color: "#E9A23B", dias: 15,
@@ -92,7 +92,7 @@ ${lista([
   "Llevar el inventario por sucursal, compras y traspasos",
 ])}
 
-${cierre("FactHome", 15, "FactPOS, FumiPOS y Prezcio")}`,
+${cierre("FactHome", 15, "FactPOS, FactServi y Prezcio")}`,
   },
   {
     id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 15,
@@ -112,7 +112,7 @@ ${lista([
   "Controlar equipos y sucursales desde un solo panel, en el celular o la computadora",
 ])}
 
-${cierre("Prezcio", 15, "FactPOS y FumiPOS")}`,
+${cierre("Prezcio", 15, "FactPOS y FactServi")}`,
   },
 ];
 
