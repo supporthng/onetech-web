@@ -51,8 +51,11 @@ export default function Inicio() {
       <section className="seccion" id="nosotros">
         <div className="contenedor nosotros">
           <div className="nosotros-ano" aria-hidden="true">
-            <span>desde</span>
-            <b>{EMPRESA.desde}</b>
+            <b>4</b>
+            <span>sistemas propios</span>
+            <ul className="nosotros-sistemas">
+              {["FactPOS", "FactHome", "FumiPOS", "Prezcio"].map((n) => <li key={n}>{n}</li>)}
+            </ul>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <p className="ceja">Quiénes somos</p>

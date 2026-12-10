@@ -271,6 +271,9 @@ section[id], #precios, #contacto { scroll-margin-top: 80px; }
 .nosotros-ano span { font-family: var(--mono); letter-spacing: .3em; text-transform: uppercase; color: var(--azul-claro); font-size: 13px; }
 .nosotros-ano b { font-family: var(--sora); font-weight: 800; font-size: clamp(90px, 13vw, 180px); line-height: .9; letter-spacing: -0.05em;
   background: linear-gradient(180deg, #ffffff 10%, rgba(61,123,255,.35)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nosotros-ano b + span { margin-top: 10px; }
+.nosotros-sistemas { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.nosotros-sistemas li { font-size: 14px; font-weight: 600; color: var(--texto-2); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 6px 14px; }
 .texto-largo { margin: 0; font-size: 17px; line-height: 1.75; color: var(--texto-2); }
 .valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 8px; }
 .valores > div { padding: 20px; border-radius: 16px; background: var(--tarjeta); border: 1px solid var(--borde); }
