@@ -812,3 +812,12 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .va-apagada { opacity: .6; }
 .va-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-2); }
 .va-form input, .va-form select { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
+
+/* Franja de facturación electrónica en el inicio */
+.franja-ecf { border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); background: linear-gradient(90deg, rgba(61,123,255,.14), rgba(61,123,255,.04)); }
+.franja-ecf-interior { display: flex; align-items: center; gap: 22px; padding-top: 26px; padding-bottom: 26px; }
+.franja-ecf-icono { font-size: 34px; flex: none; }
+.franja-ecf b { font-family: var(--sora); font-size: 19px; color: #fff; }
+.franja-ecf p { margin: 4px 0 0; color: var(--texto-2); font-size: 15px; }
+.franja-ecf-acciones { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
+@media (max-width: 860px) { .franja-ecf-interior { flex-direction: column; align-items: flex-start; } .franja-ecf-acciones { margin-left: 0; } }

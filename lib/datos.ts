@@ -161,7 +161,7 @@ export const PRODUCTOS: Producto[] = [
     nombre: "FactHome",
     color: "#E9A23B",
     logo: "/productos/facthome.svg",
-    paleta: ["#231B16", "#E9A23B", "#B44D27", "#F7F0E6"],
+    paleta: ["#0F2744", "#1559B5", "#E9A23B", "#F7F0E6"],
     titulo: "Software de gestión para mueblerías y tiendas por departamento",
     para: "Ventas de contado y a crédito, cobranza, entregas e inventario para mueblerías, tiendas de electrodomésticos y tiendas por departamento.",
     funciones: [

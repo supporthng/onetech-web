@@ -110,7 +110,7 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const zona = zonaFoto(variante, cuadrada);
   if (p && (!zona.proporcion || foto)) {
     const boton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FumiPOS: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string, string>)[p.nombre] ?? acento;
-    const fuerte = ({ FactPOS: "#0E7490", FactHome: "#B44D27", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string, string>)[p.nombre] ?? "#1D4ED8";
+    const fuerte = ({ FactPOS: "#0E7490", FactHome: "#1559B5", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string, string>)[p.nombre] ?? "#1D4ED8";
     return piezaEstilo({ estilo: zona, cuadrada, foto, nombre: p.nombre, logo: p.logo, titular: f, frase: oferta?.frase, beneficios: orden.filter(v => !normal(f).includes(normal(v))), cta, fondo: fondoMarca, acento, boton, fuerte });
   }
   const r = new ImageResponse(

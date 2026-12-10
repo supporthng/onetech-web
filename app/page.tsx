@@ -34,7 +34,7 @@ export default function Inicio() {
             <h1 className="inicio-titulo">Ingeniería para negocios <span>que crecen.</span></h1>
             <p className="lead">Somos una empresa dominicana de tecnología. Desarrollamos software, implementamos facturación electrónica, damos soporte y equipamos empresas y oficinas.</p>
             <div className="acciones">
-              <a href="#nosotros" className="btn btn-azul">Conócenos</a>
+              <a href="#contacto" className="btn btn-azul">Pide tu demostración</a>
               <a href="#productos" className="btn btn-borde">Nuestros productos</a>
             </div>
           </div>
@@ -47,8 +47,82 @@ export default function Inicio() {
         </div>
       </section>
 
+      {/* ---------- Facturación electrónica ---------- */}
+      <section className="franja-ecf" aria-label="Facturación electrónica">
+        <div className="contenedor franja-ecf-interior">
+          <span className="franja-ecf-icono" aria-hidden="true">🧾</span>
+          <div>
+            <b>La factura electrónica (e-CF) es obligatoria.</b>
+            <p>FactPOS, FactHome y FumiPOS ya la traen incluida. Te ayudamos a pasar sin detener tu negocio.</p>
+          </div>
+          <div className="franja-ecf-acciones">
+            <Link href="/guia-ecf" className="btn btn-azul">Guía gratis del e-CF</Link>
+            <a href="#contacto" className="btn btn-borde">Quiero prepararme</a>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Productos ---------- */}
+      <section className="seccion" id="productos">
+        <div className="contenedor">
+          <div className="cabeza-seccion">
+            <div><p className="ceja">Software by Onetech</p><h2 className="h2">Nuestros productos.</h2></div>
+            <p>Sistemas que desarrollamos y distribuimos. Cada uno tiene su propia marca; detrás de todos está Onetech.</p>
+          </div>
+          <div className="productos">
+            {PRODUCTOS.map((p) => (
+              <Link key={p.slug} href={`/${p.slug}`} className="producto" style={{ ["--c" as string]: p.color, ["--f" as string]: p.paleta[0] }}>
+                <div className="producto-cabeza">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.logo} alt="" width={56} height={56} />
+                  <span className="by">by Onetech</span>
+                </div>
+                <h3 className="h3" style={{ fontSize: 26, color: p.color }}>{p.nombre}</h3>
+                <p className="producto-titulo">{p.titulo}</p>
+                <p className="suave" style={{ margin: 0, fontSize: 15 }}>{p.para}</p>
+                <ul>{p.funciones.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
+                <span className="producto-enlace">Conocer {p.nombre} <span aria-hidden="true">→</span></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Qué hacemos ---------- */}
+      <section className="seccion seccion-alt" id="servicios">
+        <div className="contenedor">
+          <div className="cabeza-seccion">
+            <div><p className="ceja">Qué hacemos</p><h2 className="h2">Todo lo que tu empresa necesita en tecnología.</h2></div>
+            <p>Un solo aliado para el software, la facturación electrónica, los equipos y el soporte.</p>
+          </div>
+          <div className="bento">
+            {SERVICIOS.map((s, i) => (
+              <article key={s.titulo} className={`bento-item${i === 0 ? " grande" : ""}`}>
+                {TRAZOS[s.icono]
+                  ? <span className="icono-caja"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TRAZOS[s.icono]}</svg></span>
+                  : <Icono nombre={s.icono} />}
+                <h3 className="h3">{s.titulo}</h3>
+                <p>{s.texto}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- Cómo trabajamos ---------- */}
+      <section className="seccion" id="como-trabajamos">
+        <div className="contenedor">
+          <div className="cabeza-seccion"><div><p className="ceja">Cómo trabajamos</p><h2 className="h2">Del primer café a la última actualización.</h2></div></div>
+          <ol className="linea-tiempo">
+            {PASOS.map((p) => (
+              <li key={p.n}><span className="nodo">{p.n}</span><b>{p.titulo}</b><p>{p.texto}</p></li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       {/* ---------- Nosotros ---------- */}
-      <section className="seccion" id="nosotros">
+      <section className="seccion seccion-alt" id="nosotros">
         <div className="contenedor nosotros">
           <div className="nosotros-ano">
             <span>Un sistema para cada negocio</span>
@@ -71,75 +145,6 @@ export default function Inicio() {
                 <div key={t}><span className="num">0{i + 1}</span><b>{t}</b><p>{d}</p></div>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Qué hacemos ---------- */}
-      <section className="seccion seccion-alt" id="servicios">
-        <div className="contenedor">
-          <div className="cabeza-seccion">
-            <div><p className="ceja">Qué hacemos</p><h2 className="h2">Todo lo que tu empresa necesita en tecnología.</h2></div>
-            <p>Un solo aliado para el software, la facturación electrónica, los equipos y el soporte.</p>
-          </div>
-          <div className="bento">
-            {SERVICIOS.map((s, i) => (
-              <article key={s.titulo} className={`bento-item${i === 0 ? " grande" : ""}`}>
-                {TRAZOS[s.icono]
-                  ? <span className="icono-caja"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3D7BFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TRAZOS[s.icono]}</svg></span>
-                  : <Icono nombre={s.icono} />}
-                <h3 className="h3">{s.titulo}</h3>
-                <p>{s.texto}</p>
-                {i === 0 && (
-                  <div className="bento-productos">
-                    {PRODUCTOS.map((p) => (
-                      <Link key={p.slug} href={`/${p.slug}`} style={{ ["--c" as string]: p.color }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.logo} alt="" width={28} height={28} />{p.nombre}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- Cómo trabajamos ---------- */}
-      <section className="seccion" id="como-trabajamos">
-        <div className="contenedor">
-          <div className="cabeza-seccion"><div><p className="ceja">Cómo trabajamos</p><h2 className="h2">Del primer café a la última actualización.</h2></div></div>
-          <ol className="linea-tiempo">
-            {PASOS.map((p) => (
-              <li key={p.n}><span className="nodo">{p.n}</span><b>{p.titulo}</b><p>{p.texto}</p></li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ---------- Productos ---------- */}
-      <section className="seccion seccion-alt" id="productos">
-        <div className="contenedor">
-          <div className="cabeza-seccion">
-            <div><p className="ceja">Software by Onetech</p><h2 className="h2">Nuestros productos.</h2></div>
-            <p>Sistemas que desarrollamos y distribuimos. Cada uno tiene su propia marca; detrás de todos está Onetech.</p>
-          </div>
-          <div className="productos">
-            {PRODUCTOS.map((p) => (
-              <Link key={p.slug} href={`/${p.slug}`} className="producto" style={{ ["--c" as string]: p.color, ["--f" as string]: p.paleta[0] }}>
-                <div className="producto-cabeza">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.logo} alt="" width={56} height={56} />
-                  <span className="by">by Onetech</span>
-                </div>
-                <h3 className="h3" style={{ fontSize: 26, color: p.color }}>{p.nombre}</h3>
-                <p className="producto-titulo">{p.titulo}</p>
-                <p className="suave" style={{ margin: 0, fontSize: 15 }}>{p.para}</p>
-                <ul>{p.funciones.slice(0, 3).map((f) => <li key={f}>{f}</li>)}</ul>
-                <span className="producto-enlace">Conocer {p.nombre} <span aria-hidden="true">→</span></span>
-              </Link>
-            ))}
           </div>
         </div>
       </section>
