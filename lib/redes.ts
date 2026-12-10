@@ -285,8 +285,8 @@ async function registrarCampanas(v: WaValor) {
 const esBsuid = (id: string) => /^[A-Z]{2}\./.test(id);
 const destinoWa = (id: string) => (esBsuid(id) ? { recipient: id } : { to: id });
 
-async function waEnviar(telefonoId: string, para: string, texto: string) {
-  const partes = texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+export async function waEnviar(telefonoId: string, para: string, texto: string, partir = true) {
+  const partes = partir ? texto.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).slice(0, 3) : [texto.trim()];
   for (const p of partes) {
     const r = await fetch(`https://graph.facebook.com/v23.0/${telefonoId}/messages`, {
       method: "POST", headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },

@@ -7,8 +7,9 @@ import Prospectos from "@/components/tienda/admin/Prospectos";
 import ValeriaEquipo from "@/components/tienda/admin/ValeriaEquipo";
 import { ABIERTOS, TEMPERATURAS } from "@/lib/prospectos";
 import { useDictado } from "./voz";
+import Chats from "@/components/valeria-app/Chats";
 
-type Pantalla = "inicio" | "publicaciones" | "prospectos" | "valeria";
+type Pantalla = "inicio" | "publicaciones" | "prospectos" | "chats" | "valeria";
 type Pub = { id: string; fecha: string; estado: string; formato: string; tema: string; texto: string; imagen: string | null; redes: string[]; error: string | null; clics: number | null;
   metricas: { alcance?: number; reacciones?: number; comentarios?: number; guardados?: number; compartidos?: number } | null };
 type Negocio = { id: string; piloto: boolean; piloto_auto: boolean; publicar_pausado: boolean; responder: boolean };
@@ -43,15 +44,15 @@ function App({ correo }: { correo: string }) {
   const [rol, setRol] = useState<string | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla>(() => {
     const p = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("p") : null;
-    return (["inicio", "publicaciones", "prospectos", "valeria"].includes(p ?? "") ? p : "inicio") as Pantalla;
+    return (["inicio", "publicaciones", "prospectos", "chats", "valeria"].includes(p ?? "") ? p : "inicio") as Pantalla;
   });
   useEffect(() => { sb().rpc("mi_rol").then(({ data }) => setRol((data as string) ?? "ventas")); }, []);
   const ir = useCallback((p: Pantalla) => { setPantalla(p); window.scrollTo({ top: 0 }); history.replaceState(null, "", p === "inicio" ? "/valeria" : `/valeria?p=${p}`); }, []);
   if (!rol) return <div className="va"><p className="suave" style={{ padding: 24 }}>Cargando…</p></div>;
   const total = rol === "total";
   const tabs: [Pantalla, string, string][] = total
-    ? [["inicio", "Inicio", "🏠"], ["publicaciones", "Publicaciones", "🗓️"], ["prospectos", "Prospectos", "🎯"], ["valeria", "Valeria", "💬"]]
-    : [["inicio", "Inicio", "🏠"], ["prospectos", "Prospectos", "🎯"], ["valeria", "Valeria", "💬"]];
+    ? [["inicio", "Inicio", "🏠"], ["publicaciones", "Publicaciones", "🗓️"], ["prospectos", "Prospectos", "🎯"], ["chats", "Chats", "🟢"], ["valeria", "Valeria", "💬"]]
+    : [["inicio", "Inicio", "🏠"], ["prospectos", "Prospectos", "🎯"], ["chats", "Chats", "🟢"], ["valeria", "Valeria", "💬"]];
   const actual = tabs.some(([v]) => v === pantalla) ? pantalla : "inicio";
 
   return (
@@ -66,6 +67,7 @@ function App({ correo }: { correo: string }) {
         {actual === "inicio" && <Inicio total={total} ir={ir} />}
         {actual === "publicaciones" && total && <Publicaciones />}
         {actual === "prospectos" && <div className="va-seccion"><Prospectos /></div>}
+        {actual === "chats" && <Chats />}
         {actual === "valeria" && <ValeriaEquipo completa ventas={!total} />}
       </main>
       <nav className="va-nav" aria-label="Secciones">
