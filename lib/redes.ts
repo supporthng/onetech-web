@@ -324,8 +324,9 @@ export async function procesarWhatsApp(v: WaValor) {
       await avisarEquipo(`💬 ${quien} · WhatsApp`, texto);
       continue;
     }
-    // Valeria contesta: se avisa solo al empezar una conversación nueva.
-    if (!previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000) await avisarEquipo(`🟢 Nuevo chat · ${quien}`, `${texto}\n(Valeria lo está atendiendo)`);
+    // Valeria contesta, pero el equipo se entera de cada mensaje (el chat nuevo se marca distinto).
+    const chatNuevo = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
+    await avisarEquipo(`${chatNuevo ? "🟢 Nuevo chat" : "💬"} · ${quien}`, `${texto}\n(Valeria contesta)`);
     const nueva = !previa?.actualizado || Date.now() - new Date(previa.actualizado).getTime() > 12 * 3600_000;
     const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
     const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;

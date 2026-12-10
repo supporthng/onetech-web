@@ -26,6 +26,10 @@ export async function avisarEquipo(titulo: string, cuerpo: string, url = "/valer
       .catch(async (e: { statusCode?: number }) => {
         // El teléfono ya no acepta avisos (se desinstaló o se quitó el permiso): se borra.
         if (e.statusCode === 404 || e.statusCode === 410) await servidor().rpc("mk_push_borrar", { p_secreto: SECRETO(), p_endpoint: s.endpoint });
+        await servidor().rpc("mk_webhook_anotar", { p_secreto: SECRETO(), p_objeto: "push", p_tipo: "error", p_detalle: `${e.statusCode ?? ""} ${String((e as { body?: string }).body ?? e).slice(0, 300)}` });
       })));
-  } catch { /* sin avisos no se pierde el mensaje */ }
+  } catch (e) {
+    // Sin avisos no se pierde el mensaje; queda anotado para revisarlo.
+    await servidor().rpc("mk_webhook_anotar", { p_secreto: SECRETO(), p_objeto: "push", p_tipo: "fallo", p_detalle: String((e as Error).message ?? e).slice(0, 300) });
+  }
 }
