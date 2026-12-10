@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { MAX_INTENTOS, SECRETO, publicar, servidor, type Tarea } from "@/lib/marketing";
 import { avisarVentas } from "@/lib/agente";
 import { revisarConexiones } from "@/lib/marketing-conexion";
+import { promocionesProgramadas } from "@/lib/meta-anuncios";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -22,6 +23,8 @@ async function correr() {
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Revisar en el portal</a> y toca «Publicar ahora» cuando esté resuelto.</p>`).catch(() => {});
     }
   }
+  // Lo que se publicó y tenía una promoción programada: se promociona ahora.
+  const promocionadas = await promocionesProgramadas().catch(() => 0);
   // Lo detenido por la pausa o por el tope del día: un correo al día por negocio.
   const { data: retenidas } = await servidor().rpc("mk_retenidas", { p_secreto: SECRETO() });
   for (const x of (retenidas ?? []) as { negocio: string; motivo: "pausa" | "tope"; cuantas: number }[]) {
@@ -32,7 +35,7 @@ async function correr() {
   }
   // Una vez al día: la conexión con Meta sigue viva (si no, aviso antes de que falle una publicación).
   const conexiones = await revisarConexiones().catch(() => ({ revisadas: 0, caidas: 0 }));
-  return NextResponse.json({ conexiones, publicadas: r.filter((x) => x.ok).length, errores: r.filter((x) => !x.ok).length });
+  return NextResponse.json({ conexiones, promocionadas, publicadas: r.filter((x) => x.ok).length, errores: r.filter((x) => !x.ok).length });
 }
 export const POST = correr;
 export const GET = correr;

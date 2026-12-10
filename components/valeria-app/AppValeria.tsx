@@ -11,7 +11,8 @@ import Chats from "@/components/valeria-app/Chats";
 
 type Pantalla = "inicio" | "publicaciones" | "prospectos" | "chats" | "valeria";
 type Pub = { id: string; fecha: string; estado: string; formato: string; tema: string; texto: string; imagen: string | null; redes: string[]; error: string | null; clics: number | null;
-  metricas: { alcance?: number; reacciones?: number; comentarios?: number; guardados?: number; compartidos?: number } | null };
+  metricas: { alcance?: number; reacciones?: number; comentarios?: number; guardados?: number; compartidos?: number } | null;
+  promocion_auto?: { objetivo?: string; diario?: number; dias?: number; hecha?: string; error?: string } | null };
 type Negocio = { id: string; piloto: boolean; piloto_auto: boolean; publicar_pausado: boolean; responder: boolean };
 type Embudo = { alcance: number; interacciones: number; publicaciones: number; clics: number; conversaciones: number; contactos: number; demos: number; clientes: number };
 type ProspectoCorto = { id: string; estado: string; temperatura: string | null; proximo_contacto: string | null; demo_fecha: string | null; tipo: string | null; creado: string };
@@ -101,7 +102,7 @@ function Inicio({ total, ir }: { total: boolean; ir: (p: Pantalla) => void }) {
     setNeg(n as Negocio);
     const [e, pubs] = await Promise.all([
       sb().rpc("mk_embudo", { p_negocio: n.id, p_dias: 7 }),
-      sb().from("mk_publicaciones").select("id,fecha,estado,formato,tema,texto,imagen,redes,error,clics,metricas").eq("negocio_id", n.id)
+      sb().from("mk_publicaciones").select("id,fecha,estado,formato,tema,texto,imagen,redes,error,clics,metricas,promocion_auto").eq("negocio_id", n.id)
         .in("estado", ["borrador", "aprobada", "error"]).gte("fecha", new Date(Date.now() - 86400_000).toISOString()).order("fecha").limit(4),
     ]);
     setEmbudo((e.data as Embudo) ?? null);
@@ -288,7 +289,7 @@ function Publicaciones() {
     setLista(null);
     const { data: n } = await sb().from("mk_negocios").select("id").order("creado").limit(1).maybeSingle();
     if (!n) { setLista([]); return; }
-    let q = sb().from("mk_publicaciones").select("id,fecha,estado,formato,tema,texto,imagen,redes,error,clics,metricas").eq("negocio_id", n.id);
+    let q = sb().from("mk_publicaciones").select("id,fecha,estado,formato,tema,texto,imagen,redes,error,clics,metricas,promocion_auto").eq("negocio_id", n.id);
     q = vista === "proximas"
       ? q.in("estado", ["borrador", "aprobada", "publicando", "error"]).gte("fecha", new Date(Date.now() - 2 * 86400_000).toISOString()).order("fecha").limit(60)
       : q.eq("estado", "publicada").order("fecha", { ascending: false }).limit(40);
@@ -362,6 +363,9 @@ function Publicaciones() {
                       <small className="suave">👀 {num(p.metricas.alcance ?? 0)} · ❤️ {num((p.metricas.reacciones ?? 0) + (p.metricas.comentarios ?? 0) + (p.metricas.guardados ?? 0) + (p.metricas.compartidos ?? 0))} · 💬 {num(p.clics ?? 0)} a WhatsApp</small>
                     )}
                     {p.estado === "error" && p.error && <small style={{ color: "#FF8A80", display: "block" }}>{p.error.slice(0, 160)}</small>}
+                    {p.promocion_auto && <small style={{ display: "block", color: p.promocion_auto.error ? "#FF8A80" : "#FBBF24" }}>
+                      📣 {p.promocion_auto.error ? `No se pudo promocionar: ${p.promocion_auto.error.slice(0, 120)}` : p.promocion_auto.hecha ? "Promoción creada al publicarse" : `Se promociona al publicarse · US$${p.promocion_auto.diario}/día · ${p.promocion_auto.dias} días${p.promocion_auto.objetivo === "whatsapp" ? " · WhatsApp" : ""}`}
+                    </small>}
                   </div>
                 </div>
                 {abiertaEsta && p.imagen && (video
