@@ -78,7 +78,7 @@ export async function piezaEstilo(d: Datos): Promise<Uint8Array> {
   const Producto = ({ t, color }: { t: number; color: string }) => <div style={{ display: "flex", alignItems: "center", gap: Math.round(t * 0.28), fontFamily: "Sora", fontSize: t, color }}>
     {d.logo ? <img src={svgB64(d.logo)} width={Math.round(t * 1.15)} height={Math.round(t * 1.15)} style={{ borderRadius: Math.round(t * 0.26) }} /> : null}<span style={{ display: "flex" }}>{d.nombre}</span>
   </div>;
-  const Telefono = ({ t, color }: { t: number; color: string }) => <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: t, color }}><img src={WA} width={t + 8} height={t + 8} />809-723-0340  |  onetechrd.com</div>;
+  const Telefono = ({ t, color }: { t: number; color: string }) => <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: t, color }}><img src={WA} width={t + 8} height={t + 8} />809-835-5499  |  onetechrd.com</div>;
   const Logo = ({ h, chip = false }: { h: number; chip?: boolean }) => <div style={{ display: "flex", background: chip ? "#0E1B26" : "transparent", padding: chip ? "7px 12px" : 0, borderRadius: 12 }}><img src={svgB64(LOGO)} height={h} style={{ height: h, maxWidth: h * 5.2, objectFit: "contain" }} /></div>;
   let pieza: React.ReactNode;
 

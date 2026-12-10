@@ -69,7 +69,7 @@ export async function flyer(slug: Flyer, foto: string | null): Promise<Uint8Arra
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1, padding: "22px 30px", borderRadius: 24, background: p.acento, color: p.fondo }}>
               <span style={{ fontSize: 24 }}>Registra tu empresa y descárgalo</span>
               <span style={{ fontFamily: "Sora", fontSize: 38, letterSpacing: -0.5 }}>{p.url}</span>
-              <span style={{ fontSize: 26, display: "flex", alignItems: "center", gap: 10 }}>WhatsApp 809-723-0340</span>
+              <span style={{ fontSize: 26, display: "flex", alignItems: "center", gap: 10 }}>WhatsApp 809-835-5499</span>
             </div>
           </div>
         </div>

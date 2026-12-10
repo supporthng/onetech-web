@@ -31,7 +31,7 @@ export async function crearReel(gancho: string, texto: string, variante: number,
     const producto = productoDe(`${gancho} ${texto} ${guion?.solucion ?? ""}`);
     const g = guion?.problema ? guion : guionDe(gancho, texto, producto);
     const captura = producto ? await capturaMarketing(origen, producto, `${gancho} ${g.solucion}`, variante) : undefined;
-    const contacto = `WhatsApp 809-723-0340 · ${producto ? DOMINIO[producto] ?? "onetechrd.com" : "onetechrd.com"}`;
+    const contacto = `WhatsApp 809-835-5499 · ${producto ? DOMINIO[producto] ?? "onetechrd.com" : "onetechrd.com"}`;
     // Estilos sin costo de imágenes: editorial (1), minimalista (3) y pantalla real (4, con la captura del producto).
     const escenas: [string, Promise<Uint8Array>][] = [
       ["1.png", imagenHistoria(titularVisual(gancho), `${gancho} ${texto}`, undefined, 1, false)],
@@ -74,7 +74,7 @@ export async function crearReelSimple(gancho: string, variante: number): Promise
   try {
     const a = path.join(dir, "a.png"), b = path.join(dir, "b.png"), salida = path.join(dir, "reel.mp4");
     await writeFile(a, await imagenHistoria(gancho, "", undefined, variante));
-    await writeFile(b, await imagenHistoria("¿Te sirvió? Guárdalo y compártelo", "Escríbenos por WhatsApp: 809-723-0340 · onetechrd.com", undefined, variante + 1));
+    await writeFile(b, await imagenHistoria("¿Te sirvió? Guárdalo y compártelo", "Escríbenos por WhatsApp: 809-835-5499 · onetechrd.com", undefined, variante + 1));
     const pista = productoDe(gancho)?.toLowerCase() ?? PISTAS[variante % PISTAS.length];
     const musica = path.join(process.cwd(), "public", "musica", `reel-${PISTAS.includes(pista) ? pista : "onetech"}.mp3`);
     const args = ["-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", "6", "-i", a, "-loop", "1", "-framerate", "30", "-t", "3.6", "-i", b, "-i", musica,

@@ -189,7 +189,7 @@ Cuando el equipo pregunte por estrategia, horarios, presupuesto de anuncios o qu
 - Escribe en texto plano: sin markdown, sin asteriscos ni almohadillas. Para listas usa guiones o emojis.
 - Publicaciones: si no se ha publicado nada, revisa los borradores (incluye las vencidas). Propón cuáles publicar (por ejemplo la mejor de hoy) diciendo fecha, formato y tema, y apruébalas solo cuando el usuario diga que sí. Si están quedando en borrador porque nadie las aprueba, sugiere cambiar a «Publica solo» y pide confirmación antes de cambiarlo.
 - Montos en RD$ con separador de miles. Fechas como «8 de diciembre».
-- Contacto de Onetech para mensajes: WhatsApp 809-723-0340, ${CONTACTO.correo ?? "ventas@onetechrd.com"}.
+- Contacto de Onetech para mensajes: WhatsApp 809-835-5499, ${CONTACTO.correo ?? "ventas@onetechrd.com"}.
 
 LO QUE SABES DE ONETECH Y SUS SISTEMAS:
 ${conocimiento(productosEn(mensajes.slice(-6).map((m) => m.texto).join(" ")))}`;

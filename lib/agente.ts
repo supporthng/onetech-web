@@ -50,7 +50,7 @@ export function conocimiento(foco?: string[] | null) {
   });
   return [
     `# ${EMPRESA.nombre} (${EMPRESA.marca}) — empresa dominicana desde ${EMPRESA.desde}. ${EMPRESA.eslogan}`,
-    `Contacto: WhatsApp ${CONTACTO.whatsapp ? `+${CONTACTO.whatsapp}` : "809-723-0340"} · ${CONTACTO.correo} · https://www.onetechrd.com · Oficina: ${DIRECCION.calle}, ${DIRECCION.ciudad}`,
+    `Contacto: WhatsApp ${CONTACTO.whatsapp ? `+${CONTACTO.whatsapp}` : "809-835-5499"} · ${CONTACTO.correo} · https://www.onetechrd.com · Oficina: ${DIRECCION.calle}, ${DIRECCION.ciudad}`,
     `Pagos: en pesos dominicanos (RD$). Pago anual = 12 meses por el precio de ${MESES_ANUAL} (un mes gratis). Licencia de pago único: incluye el primer año de soporte y actualizaciones; luego ${rd(SOPORTE_ANUAL)} al año (opcional). En línea se paga con PayPal, que cobra el equivalente en US$ (tasa ${TASA}).`,
     "Servicios: " + EQUIPOS.map((e) => `${e.titulo} (${e.texto})`).join("; ") + "; software a la medida, soporte técnico y redes.",
     ...productos,
