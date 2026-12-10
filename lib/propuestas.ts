@@ -1,5 +1,5 @@
 /** Propuestas por WhatsApp de cada sistema: textos y materiales. Los enlaces pasan por /p/<código>/<qué>, que cuenta quién los abre. */
-export type SistemaId = "factpos" | "fumipos" | "prezcio";
+export type SistemaId = "factpos" | "facthome" | "fumipos" | "prezcio";
 export type Que = "video" | "presentacion" | "web" | "hablar";
 
 export const CONTACTO_NOMBRE = "Onessis De Leon";
@@ -72,6 +72,27 @@ ${lista([
 ])}
 
 ${cierre("FumiPOS", 15, "FactPOS y Prezcio")}`,
+  },
+  {
+    id: "facthome", nombre: "FactHome", color: "#E9A23B", dias: 15,
+    video: `${base}/facthome-promo.mp4`, presentacion: `${base}/presentacion-facthome.pdf`,
+    previaVideo: `${base}/facthome-video.jpg`, previaPresentacion: `${base}/presentacion-facthome.jpg`,
+    descripcion: "Ventas a crédito, cobranza, entregas y facturación para mueblerías y tiendas de electrodomésticos.",
+    plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
+
+Le presento *FactHome*: el sistema para mueblerías y tiendas de electrodomésticos que venden a crédito. Se acabaron las cuotas en libretas, los abonos perdidos y la mora que nadie cobra.
+
+Con FactHome usted puede:
+${lista([
+  "Vender de contado o a plazos, con planes por meses, quincenas o semanas",
+  "Saber quién debe, cuánto y desde cuándo: mora y clientes atrasados a la vista",
+  "Organizar rutas de cobro y darle al cobrador su app",
+  "Programar entregas con firma del cliente, números de serie y garantías",
+  "Facturar con e-CF y seguir vendiendo aunque se vaya el internet",
+  "Llevar el inventario por sucursal, compras y traspasos",
+])}
+
+${cierre("FactHome", 15, "FactPOS, FumiPOS y Prezcio")}`,
   },
   {
     id: "prezcio", nombre: "Prezcio", color: "#FFD23F", dias: 15,
