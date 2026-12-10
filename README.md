@@ -1,6 +1,6 @@
 # Onetech · sitio web
 
-Sitio de Onessis Technology Group (Onetech): inicio, páginas de FactPOS, FumiPOS y Prezcio, y compra con PayPal.
+Sitio de Onessis Technology Group (Onetech): inicio, páginas de FactPOS, FactServi y Prezcio, y compra con PayPal.
 
 - **Textos, contactos y precios:** `lib/datos.ts` (WhatsApp, correo, precios en US$ por sucursal, planes de PayPal y tasa de referencia en pesos).
 - **Pago único:** `app/api/paypal/orden` crea la orden con el precio del servidor y `app/api/paypal/capturar` la cobra.

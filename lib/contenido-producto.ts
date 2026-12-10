@@ -65,12 +65,12 @@ export async function descargas(slug: Producto["slug"]): Promise<Grupo[]> {
   if (slug === "fumipos") {
     type Canal = { instalador?: { version?: string; url?: string }; instalador_terminal?: { version?: string; url?: string } };
     const c = await json<Canal>("https://fumipos.app/escritorio/version.json");
-    const completo = c?.instalador?.url ?? "https://github.com/supporthng/fumio-instaladores/releases/download/v15.3/FumiPOS-Setup-15.3.exe";
-    const terminal = c?.instalador_terminal?.url ?? "https://github.com/supporthng/fumio-instaladores/releases/download/v15.3/FumiPOS-Terminal-Setup-15.3.exe";
+    const completo = c?.instalador?.url ?? "https://github.com/supporthng/fumio-instaladores/releases/download/v15.3/FactServi-Setup-15.3.exe";
+    const terminal = c?.instalador_terminal?.url ?? "https://github.com/supporthng/fumio-instaladores/releases/download/v15.3/FactServi-Terminal-Setup-15.3.exe";
     const v = (x?: string) => (x ? ` · versión ${x.replace(/\.0$/, "")}` : "");
     return [
       { titulo: "Para la oficina", texto: "Windows 10 u 11 de 64 bits. Necesitas un código de licencia (la prueba es gratis).", items: [
-        { titulo: "FumiPOS para Windows", detalle: `Instalador completo para la computadora servidor de la oficina: guarda los datos y también sirve como terminal${v(c?.instalador?.version)}.`, plataforma: "Windows", url: completo },
+        { titulo: "FactServi para Windows", detalle: `Instalador completo para la computadora servidor de la oficina: guarda los datos y también sirve como terminal${v(c?.instalador?.version)}.`, plataforma: "Windows", url: completo },
         { titulo: "Terminal adicional", detalle: "Para las demás computadoras, en la oficina o en otra sucursal: se conectan con el código de la empresa.", plataforma: "Windows", url: terminal },
       ] },
       { titulo: "Para los técnicos", texto: "Sin tienda de apps: se instala desde el navegador del celular.", items: [

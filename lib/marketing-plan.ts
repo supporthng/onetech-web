@@ -31,9 +31,9 @@ export const VALOR = "Contenido de valor = tips prácticos para dueños de negoc
 
 /** Qué tanto se habla de la empresa y qué tanto de los sistemas. */
 export const ENFOQUE: Record<string, string> = {
-  mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FactHome, FumiPOS o Prezcio) con un beneficio concreto. ${VALOR}`,
+  mezcla: `ENFOQUE: la mayoría (dos de cada tres) es CONTENIDO DE VALOR de Onetech, no anuncios; el resto habla de un sistema (FactPOS, FactHome, FactServi o Prezcio) con un beneficio concreto. ${VALOR}`,
   marca: `ENFOQUE: todas son CONTENIDO DE VALOR de Onetech; los sistemas solo de pasada, si acaso. ${VALOR}`,
-  productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FactHome, FumiPOS y Prezcio, repartidos.",
+  productos: "ENFOQUE: todas sobre los SISTEMAS: FactPOS, FactHome, FactServi y Prezcio, repartidos.",
   estrategia: `ENFOQUE (estrategia de contenido): que no parezca un catálogo de ventas. Reparte el contenido como dice la GUÍA DE MARKETING: 40 % educativo, 25 % demostrativo, 20 % confianza y marca, 15 % comercial. Cada publicación vende la SOLUCIÓN a un problema concreto, no el software: en vez de «FactPOS tiene control de inventario», «¿Sabes cuánto dinero tienes parado en mercancía que no se vende?». ${VALOR}`,
 };
 
@@ -43,7 +43,7 @@ export const DIAS_ESTRATEGIA = [
   "FactPOS (supermercados, minimarkets y licorerías)",
   "Consejos empresariales y tecnología",
   "FactHome (mueblerías y tiendas por departamento)",
-  "FumiPOS (fumigadoras y empresas de servicios)",
+  "FactServi (fumigadoras y empresas de servicios)",
   "Prezcio (verificadores de precios)",
   "Equipos tecnológicos y servicios de Onetech",
 ];

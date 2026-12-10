@@ -19,7 +19,7 @@ const chip = (texto: string, fondo: string, color = "#0b0f17") => (
 );
 const FONDO_TEMP: Record<Temperatura, string> = { caliente: "#FF8A65", tibio: "#FCD34D", frio: "#93C5FD" };
 
-const PRODUCTOS_WA = ["FactPOS", "FactHome", "FumiPOS", "Prezcio", "Equipos"];
+const PRODUCTOS_WA = ["FactPOS", "FactHome", "FactServi", "Prezcio", "Equipos"];
 /** Quien escribió al WhatsApp de Onetech (el del teléfono, fuera de Valeria) se registra aquí en segundos para que entre al
  *  embudo, tenga su fecha de seguimiento y cuente para la publicación de donde vino. */
 function NuevoDeWhatsApp({ listo }: { listo: () => void }) {

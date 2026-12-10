@@ -65,7 +65,7 @@ function Acceso({ children }: { children: React.ReactNode }) {
           </ul>
         </div>
         <div className="portal-productos" aria-label="Productos">
-          {[["FactPOS", "factpos"], ["FactHome", "facthome"], ["FumiPOS", "fumipos"], ["Prezcio", "prezcio"]].map(([n, s]) => <span key={s}><img src={`/productos/${s}.svg`} alt="" />{n}</span>)}
+          {[["FactPOS", "factpos"], ["FactHome", "facthome"], ["FactServi", "fumipos"], ["Prezcio", "prezcio"]].map(([n, s]) => <span key={s}><img src={`/productos/${s}.svg`} alt="" />{n}</span>)}
         </div>
       </aside>
       <div className="portal-form"><div className="portal-tarjeta">{children}</div></div>

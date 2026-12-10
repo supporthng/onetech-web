@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
   openGraph: { type: "website", locale: "es_DO", siteName: "Onetech" },
   title: { default: "Onetech · Ingeniería para negocios que crecen", template: "%s · Onetech" },
-  description: "Onessis Technology Group: software propio (FactPOS, FumiPOS, Prezcio) y equipos tecnológicos para empresas y oficinas en República Dominicana.",
+  description: "Onessis Technology Group: software propio (FactPOS, FactServi, Prezcio) y equipos tecnológicos para empresas y oficinas en República Dominicana.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

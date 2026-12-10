@@ -7,10 +7,10 @@ const FACTHOME = "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3
 export const PRODUCTOS = [
   { re: /facthome/i, nombre: "FactHome", logo: FACTHOME, color: "#E9A23B" },
   { re: /factpos/i, nombre: "FactPOS", logo: FACTPOS, color: "#2DD4BF" },
-  { re: /fumipos|fumigad/i, nombre: "FumiPOS", logo: FUMIPOS, color: "#5EEAD4" },
+  { re: /factservi|fumipos|fumigad/i, nombre: "FactServi", logo: FUMIPOS, color: "#5EEAD4" },
   { re: /prezcio|verificador/i, nombre: "Prezcio", logo: PREZCIO, color: "#FFD23F" },
 ];
-/** El producto del que habla un texto (FactHome, FactPOS, FumiPOS o Prezcio), o undefined si es de Onetech en general. */
+/** El producto del que habla un texto (FactHome, FactPOS, FactServi o Prezcio), o undefined si es de Onetech en general. */
 export const productoDe = (texto: string) => productoEn("", texto)?.nombre;
 /** El producto de una pieza: el que nombra el titular; si no, el único que nombra el texto. Si el texto habla de varios
  *  (por ejemplo, una publicación de marca que presenta los cuatro), no es de ninguno: la pieza es de Onetech. */
@@ -23,7 +23,7 @@ function productoEn(titular: string, texto: string) {
 const BENEFICIOS: Record<string, { frase: string; puntos: string[] }> = {
   FactPOS: { frase: "Moderniza tu negocio con FactPOS", puntos: ["Agiliza tus cobros", "Control de inventario", "Facturación electrónica e-CF"] },
   FactHome: { frase: "Impulsa tu mueblería con FactHome", puntos: ["Ventas y financiamiento", "Gestión de cobros", "Control de entregas"] },
-  FumiPOS: { frase: "Organiza tus servicios con FumiPOS", puntos: ["Órdenes de servicio", "Gestión de técnicos", "Planificación de rutas"] },
+  FactServi: { frase: "Organiza tus servicios con FactServi", puntos: ["Órdenes de servicio", "Gestión de técnicos", "Planificación de rutas"] },
   Prezcio: { frase: "Facilita la consulta con Prezcio", puntos: ["Consulta de precios", "Lectura de códigos de barras", "Gestión por sucursales"] },
 };
 const COLORES = ["#3D7BFF", "#2DD4BF", "#8DB8FF", "#A3E635"];
@@ -102,15 +102,15 @@ export async function imagenHistoria(frase: string, texto: string, fondo?: { dat
   const tam = cuadrada ? (f.length > 40 ? 48 : 60) : f.length > 40 ? 64 : 78;
   const alto = cuadrada ? 1080 : 1920;
   const centrado = enfoque === "aspiracional" || enfoque === "educativo";
-  const fondoMarca = p?.nombre === "FactHome" ? "#0F2744" : p?.nombre === "FumiPOS" ? "#0B2530" : "#0E1B26";
+  const fondoMarca = p?.nombre === "FactHome" ? "#0F2744" : p?.nombre === "FactServi" ? "#0B2530" : "#0E1B26";
   const foto = fondo ? `data:${fondo.tipo};base64,${Buffer.from(fondo.datos).toString("base64")}` : null;
   const normal = (v:string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const beneficios = orden.filter(v => !normal(f).includes(normal(v))).slice(0, enfoque === "aspiracional" ? 1 : 3);
   // Los cuatro estilos de pieza (ver lib/estilos-pieza.tsx). Sin producto o sin la foto que el estilo pide: diseño básico.
   const zona = zonaFoto(variante, cuadrada);
   if (p && (!zona.proporcion || foto)) {
-    const boton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FumiPOS: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string, string>)[p.nombre] ?? acento;
-    const fuerte = ({ FactPOS: "#0E7490", FactHome: "#1559B5", FumiPOS: "#0F766E", Prezcio: "#1D4470" } as Record<string, string>)[p.nombre] ?? "#1D4ED8";
+    const boton = ({ FactPOS: "#FBBF24", FactHome: "#E9A23B", FactServi: "#5EEAD4", Prezcio: "#FFB81C" } as Record<string, string>)[p.nombre] ?? acento;
+    const fuerte = ({ FactPOS: "#0E7490", FactHome: "#1559B5", FactServi: "#0F766E", Prezcio: "#1D4470" } as Record<string, string>)[p.nombre] ?? "#1D4ED8";
     return piezaEstilo({ estilo: zona, cuadrada, foto, nombre: p.nombre, logo: p.logo, titular: f, frase: oferta?.frase, beneficios: orden.filter(v => !normal(f).includes(normal(v))), cta, fondo: fondoMarca, acento, boton, fuerte });
   }
   const r = new ImageResponse(

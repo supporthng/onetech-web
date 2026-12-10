@@ -14,7 +14,7 @@ const SITIO = "https://www.onetechrd.com";
 /** Las historias en video de los productos: el agente pone una cada semana, rotando. */
 const VIDEOS = [
   ["onetech", "¿Conoces Onetech? (video)"], ["factpos-v2", "¿Conoces FactPOS? (video)"],
-  ["prezcio-v2", "¿Conoces Prezcio? (video)"], ["fumipos-v2", "¿Conoces FumiPOS? (video)"],
+  ["prezcio-v2", "¿Conoces Prezcio? (video)"], ["fumipos-v2", "¿Conoces FactServi? (video)"],
 ] as const;
 
 /** El lunes de la semana que toca planificar, en hora dominicana. */

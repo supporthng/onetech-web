@@ -168,9 +168,9 @@ function AjusteClave({ estado, listo }: { estado: Estado; listo: (e: Estado) => 
       <span className="suave">Sin la variable <code>ONETECH_VENTAS_SECRETO</code> no salen las publicaciones programadas, no se confirman los pagos de la tienda ni se activan solas las licencias vendidas.</span>
       {!estado.secretoConfigurado || estado.secretoCorto ? (<>
         <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 6, color: "var(--texto-2)" }}>
-          <li>Si ya existe en Vercel en FactPOS, FumiPOS o Prezcio, copia ese mismo valor. Si no, genera una aquí: <button className="btn btn-borde" style={{ minHeight: 34, marginLeft: 6 }} onClick={generar}>Generar clave</button></li>
+          <li>Si ya existe en Vercel en FactPOS, FactServi o Prezcio, copia ese mismo valor. Si no, genera una aquí: <button className="btn btn-borde" style={{ minHeight: 34, marginLeft: 6 }} onClick={generar}>Generar clave</button></li>
           {clave && <li><code style={{ wordBreak: "break-all", userSelect: "all" }}>{clave}</code> <button className="btn btn-borde" style={{ minHeight: 34, marginLeft: 6 }} onClick={() => navigator.clipboard.writeText(clave).then(() => setMsg("Copiada."))}>Copiar</button></li>}
-          <li>En Vercel, en el proyecto de onetechrd.com (y en FactPOS, FumiPOS y Prezcio): <b>Settings → Environment Variables → Add</b>, nombre <code>ONETECH_VENTAS_SECRETO</code>, el valor, ambiente <b>Production</b>. Luego <b>Redeploy</b>.</li>
+          <li>En Vercel, en el proyecto de onetechrd.com (y en FactPOS, FactServi y Prezcio): <b>Settings → Environment Variables → Add</b>, nombre <code>ONETECH_VENTAS_SECRETO</code>, el valor, ambiente <b>Production</b>. Luego <b>Redeploy</b>.</li>
           <li>Vuelve aquí y recarga: te saldrá el botón para activarla.</li>
         </ol>
       </>) : (
@@ -690,7 +690,7 @@ function Campanas({ n }: { n: Negocio }) {
       {lista.map((k) => (
         <div key={k.id} className="tarjeta" style={{ padding: "10px 14px", gap: 8, flexDirection: "row", alignItems: "center", flexWrap: "wrap", opacity: k.activa ? 1 : 0.55 }}>
           <b style={{ minWidth: 90, letterSpacing: 1 }}>{k.palabra}</b>
-          <small className="suave" style={{ minWidth: 80 }}>{k.sistema ? ({ factpos: "FactPOS", facthome: "FactHome", fumipos: "FumiPOS", prezcio: "Prezcio" } as Record<string, string>)[k.sistema] : "Pregunta cuál"}</small>
+          <small className="suave" style={{ minWidth: 80 }}>{k.sistema ? ({ factpos: "FactPOS", facthome: "FactHome", fumipos: "FactServi", prezcio: "Prezcio" } as Record<string, string>)[k.sistema] : "Pregunta cuál"}</small>
           <select value={k.meta} onChange={(e) => cambiar(k.id, { meta: e.target.value })} aria-label="Meta">{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           <small className="suave" style={{ flex: 1 }}>{k.usos} {k.usos === 1 ? "vez" : "veces"}</small>
           <button className="enlace" onClick={() => cambiar(k.id, { activa: !k.activa })}>{k.activa ? "Pausar" : "Activar"}</button>
@@ -699,7 +699,7 @@ function Campanas({ n }: { n: Negocio }) {
       ))}
       <div className="fila-edit" style={{ flexWrap: "wrap" }}>
         <input aria-label="Palabra" placeholder="Palabra (ej. DEMO)" value={nueva.palabra} onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} style={{ maxWidth: 160 }} />
-        <select aria-label="Sistema" value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}><option value="factpos">FactPOS</option><option value="facthome">FactHome</option><option value="fumipos">FumiPOS</option><option value="prezcio">Prezcio</option><option value="">Preguntar cuál</option></select>
+        <select aria-label="Sistema" value={nueva.sistema} onChange={(e) => setNueva({ ...nueva, sistema: e.target.value })}><option value="factpos">FactPOS</option><option value="facthome">FactHome</option><option value="fumipos">FactServi</option><option value="prezcio">Prezcio</option><option value="">Preguntar cuál</option></select>
         <select aria-label="Meta" value={nueva.meta} onChange={(e) => setNueva({ ...nueva, meta: e.target.value })}>{Object.entries(METAS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
         <button className="btn btn-borde" onClick={agregar}>Agregar campaña</button>
       </div>
@@ -830,7 +830,7 @@ function Estudio({ negocio, conectado, igListo }: { negocio: Negocio; conectado:
       <b>Estudio creativo</b>
       <p className="suave">Prepara piezas individuales con identidad visual por sistema. Se crean como borradores.</p>
       <div className="fila-edit">
-        <label className="campo-form">Producto<select value={producto} onChange={e => setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+        <label className="campo-form">Producto<select value={producto} onChange={e => setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FactServi","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
         <label className="campo-form">Formato<select value={formato} onChange={e => setFormato(e.target.value)}><option value="feed">Publicación cuadrada</option><option value="historia">Historia vertical</option></select></label>
         <label className="campo-form">Fecha y hora<input type="datetime-local" value={fecha} onChange={e => setFecha(e.target.value)} /></label>
       </div>
@@ -973,7 +973,7 @@ function Carruseles({negocio}:{negocio:Negocio}) {
   return <div className="tarjeta" style={{ padding: 24, gap: 16 }}>
     <b>Carruseles comerciales</b>
     <p className="suave">Diseña de 3 a 6 láminas cuadradas con identidad de marca. Descárgalas en orden para publicar manualmente. No se programan ni se publican desde aquí.</p>
-    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e => { setProducto(e.target.value); setImagenes([]); }}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e => { setProducto(e.target.value); setImagenes([]); }}>{["Onetech","FactPOS","FactHome","FactServi","Prezcio"].map(x => <option key={x}>{x}</option>)}</select></label>
     <label className="campo-form">Estilo<select disabled={ocupado} value={modo} onChange={e=>{setModo(e.target.value);setImagenes([]);}}><option value="tarjeta">Tarjetas corporativas (sin IA)</option><option value="foto">Fotografías comerciales IA (3 láminas)</option></select></label>
     {modo==="foto" && <p className="suave">Consume tres generaciones de imagen. Usa exactamente tres láminas.</p>}
     {laminas.map((x,i) => <div key={i} className="fila-edit">
@@ -1019,7 +1019,7 @@ function PlanCampana({ negocio }: { negocio: Negocio }) {
   return <div className="tarjeta" style={{padding:24,gap:14}}>
     <b>Planificador de campañas</b>
     <p className="suave">Crea una secuencia comercial coordinada. Las piezas se guardan como borradores, no se publican automáticamente.</p>
-    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e=>setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FumiPOS","Prezcio"].map(x=><option key={x}>{x}</option>)}</select></label>
+    <label className="campo-form">Producto<select disabled={ocupado} value={producto} onChange={e=>setProducto(e.target.value)}>{["Onetech","FactPOS","FactHome","FactServi","Prezcio"].map(x=><option key={x}>{x}</option>)}</select></label>
     <label className="campo-form">Objetivo<select disabled={ocupado} value={objetivo} onChange={e=>setObjetivo(e.target.value)}>{["Solicitudes de demostración","Conversaciones por WhatsApp","Reconocimiento de marca","Educación del cliente","Ventas"].map(x=><option key={x}>{x}</option>)}</select></label>
     <label className="campo-form">Público específico<textarea disabled={ocupado} rows={2} value={publico} onChange={e=>setPublico(e.target.value)} placeholder="Opcional: supermercados, mueblerías, empresas de servicios…" /></label>
     <div className="fila-edit">
@@ -1069,10 +1069,10 @@ function Analiticas({ negocio }: { negocio: Negocio }) {
   const total=(l:Pub[],k:string)=>l.reduce((a,p)=>a+valor(p,k),0);
   const marca=(p:Pub)=>{
     const texto=[p.tema,p.prompt_imagen,p.texto].join(" ");
-    const marcas=["FactPOS","FactHome","FumiPOS","Prezcio"].filter(x=>new RegExp(x,"i").test(texto));
+    const marcas=["FactPOS","FactHome","FactServi","Prezcio"].filter(x=>new RegExp(x,"i").test(texto));
     return marcas.length===1?marcas[0]:marcas.length>1?"Varios sistemas":"Onetech / sin clasificar";
   };
-  const grupos=["FactPOS","FactHome","FumiPOS","Prezcio","Varios sistemas","Onetech / sin clasificar"].map(n=>({n,l:lista.filter(p=>marca(p)===n)}));
+  const grupos=["FactPOS","FactHome","FactServi","Prezcio","Varios sistemas","Onetech / sin clasificar"].map(n=>({n,l:lista.filter(p=>marca(p)===n)}));
   const formatos=["feed","historia","reel"].map(n=>({n,l:lista.filter(p=>(p.formato??"feed")===n)}));
   const num=(x:number)=>x.toLocaleString("es-DO");
   const cobertura=lista.filter(p=>(p.metricas?.alcance??0)>0).length;

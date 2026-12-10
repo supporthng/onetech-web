@@ -3,7 +3,7 @@ import type { Periodo } from "./datos";
 
 /**
  * Activación de licencias después del pago.
- * Onetech le avisa la venta al sistema que corresponde (FactPOS, FumiPOS o Prezcio) por su ruta /onetech/venta,
+ * Onetech le avisa la venta al sistema que corresponde (FactPOS, FactServi o Prezcio) por su ruta /onetech/venta,
  * con la clave compartida ONETECH_VENTAS_SECRETO (la misma en los cuatro proyectos de Vercel). Cada sistema crea
  * o renueva la licencia y devuelve lo que hay que entregarle al cliente. Sin la clave, la venta queda para
  * activarla a mano y el cliente ve ese aviso.

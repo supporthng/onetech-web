@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icono } from "@/components/ui";
 import Contacto from "@/components/Contacto";
-import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS } from "@/lib/datos";
+import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS, rutaDe } from "@/lib/datos";
 
 const SECTORES = ["Supermercados", "Colmados", "Farmacias", "Restaurantes y bares", "Fumigadoras", "Mueblerías", "Autolavados", "Talleres", "Oficinas", "Empresas de servicios"];
 
@@ -57,7 +57,7 @@ export default function Inicio() {
           </div>
           <div className="productos">
             {PRODUCTOS.map((p) => (
-              <Link key={p.slug} href={`/${p.slug}`} className="producto" style={{ ["--c" as string]: p.color, ["--f" as string]: p.paleta[0] }}>
+              <Link key={p.slug} href={`/${rutaDe(p)}`} className="producto" style={{ ["--c" as string]: p.color, ["--f" as string]: p.paleta[0] }}>
                 <div className="producto-cabeza">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.logo} alt="" width={56} height={56} />
@@ -114,7 +114,7 @@ export default function Inicio() {
             <span>Un sistema para cada negocio</span>
             <div className="nosotros-sistemas">
               {PRODUCTOS.map((p) => (
-                <a key={p.slug} href={`/${p.slug}`} style={{ borderColor: `${p.color}55` }}>
+                <a key={p.slug} href={`/${rutaDe(p)}`} style={{ borderColor: `${p.color}55` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p.logo} alt="" width={40} height={40} />
                   <b>{p.nombre}</b>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Cerrada from "@/components/tienda/Cerrada";
 import { foto, publico, rd, type Producto, ajustesTienda } from "@/lib/tienda";
-import { CONTACTO, PRODUCTOS } from "@/lib/datos";
+import { CONTACTO, PRODUCTOS, rutaDe } from "@/lib/datos";
 import { Agregar } from "@/components/tienda/Carrito";
 import Galeria from "@/components/tienda/Galeria";
 
@@ -48,7 +48,7 @@ export default async function Ficha({ params }: { params: Promise<{ slug: string
               {consulta && <a className="btn btn-borde" href={consulta} target="_blank" rel="noopener">Preguntar por WhatsApp</a>}
             </div>
             {p.incluye.length > 0 && (<div><b>Incluye</b><ul className="lista-check" style={{ ["--c" as string]: "#3d7bff" }}>{p.incluye.map((x) => <li key={x}>{x}</li>)}</ul></div>)}
-            {sistema && <p style={{ margin: 0, fontSize: 14 }} className="suave">Viene con <Link href={`/${sistema.slug}`} style={{ color: sistema.color }}>{sistema.nombre}</Link> instalado. La licencia del sistema se compra aparte.</p>}
+            {sistema && <p style={{ margin: 0, fontSize: 14 }} className="suave">Viene con <Link href={`/${rutaDe(sistema)}`} style={{ color: sistema.color }}>{sistema.nombre}</Link> instalado. La licencia del sistema se compra aparte.</p>}
             {p.garantia && <p style={{ margin: 0, fontSize: 14 }}><b>Garantía:</b> {p.garantia}</p>}
           </div>
         </div>
