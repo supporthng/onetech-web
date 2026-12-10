@@ -2,7 +2,7 @@ import { generateText, Output } from "ai";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { conRespaldo } from "@/lib/marketing";
+import { MODELO_TEXTO, conRespaldo } from "@/lib/marketing";
 import { GUIA_MARKETING } from "@/lib/marketing-guia";
 import { guiaLanzamiento, type Lanzamientos } from "@/lib/marketing-etapas";
 import { conUso } from "@/lib/gasto-ia";
@@ -63,7 +63,7 @@ LLAMADO A LA ACCIÓN: ${n.llamado}
 HASHTAGS BASE: ${n.hashtags}
 EVITAR: ${n.evitar}
 ${formato === "historia" ? "Es una HISTORIA: el texto es solo la frase de la imagen (máximo 14 palabras, con gancho)." : formato === "reel" ? "Es un REEL de 4 escenas (30 segundos): el tema es el gancho de la escena 1 (máximo 9 palabras); llena escena_problema, escena_solucion y escena_llamado; el texto es la descripción con el tip completo, el llamado y los hashtags." : ""}`,
-  }));
+  }), MODELO_TEXTO);
 
   const id = randomUUID();
   const imagen = formato === "reel" ? `${SITIO}/api/marketing/reel/${id}.mp4` : `${SITIO}/api/marketing/img/${id}.png`;

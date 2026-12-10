@@ -7,6 +7,9 @@ import { SUPABASE_ANON, SUPABASE_URL, publico } from "@/lib/tienda";
 export const SECRETO = () => (process.env.ONETECH_VENTAS_SECRETO ?? "").trim();
 export const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v23.0"}`;
 export const MODELO_TEXTO = process.env.MK_MODELO_TEXTO || "anthropic/claude-sonnet-5.5";
+/** Respaldo de los chats y tareas cortas cuando Groq no puede: más barato que el principal. La planificación y las piezas
+ *  usan el principal (MODELO_TEXTO) por calidad. */
+export const MODELO_RESPALDO = process.env.MK_MODELO_RESPALDO || "anthropic/claude-haiku-5.5";
 export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3.1-image";
 /** Texto: con GROQ_API_KEY usa Groq (gratis); si no, el modelo de Vercel AI Gateway. */
 export function modeloTexto() {
@@ -15,12 +18,19 @@ export function modeloTexto() {
 }
 /** Llama al modelo rápido (Groq) y, si falla (por ejemplo, el límite de tokens por minuto del plan gratis), repite con el
  *  modelo principal. Así Valeria no se queda callada en medio de una conversación con un cliente. */
-export async function conRespaldo<T>(llamar: (modelo: ReturnType<typeof modeloTexto>) => Promise<T>): Promise<T> {
+export async function conRespaldo<T>(llamar: (modelo: ReturnType<typeof modeloTexto>) => Promise<T>, respaldo: string = MODELO_RESPALDO): Promise<T> {
   try { return await llamar(modeloTexto()); }
   catch (e) {
     if (!process.env.GROQ_API_KEY?.trim()) throw e;
-    console.warn("Groq falló; uso el modelo principal:", (e as Error).message?.slice(0, 200));
-    return llamar(MODELO_TEXTO);
+    const m = (e as Error).message ?? "";
+    // Límite de tokens por minuto de Groq: si pide esperar poco, se espera y se repite gratis antes de pagar el respaldo.
+    const espera = Number(/try again in ([\d.]+)s/i.exec(m)?.[1] ?? NaN);
+    if (espera > 0 && espera <= 8) {
+      await new Promise((r) => setTimeout(r, espera * 1000 + 300));
+      try { return await llamar(modeloTexto()); } catch { /* sigue al respaldo */ }
+    }
+    console.warn("Groq falló; uso el respaldo:", m.slice(0, 200));
+    return llamar(respaldo);
   }
 }
 /** Imágenes con IA salvo MK_IMAGEN_IA=0. Si la IA falla se informa el error; la tarjeta de marca solo se usa con MK_IMAGEN_IA=0. */

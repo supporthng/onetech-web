@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/sesion";
 import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
-import { ABIERTOS, ETAPAS_PROSPECTO as ESTADOS, ORIGENES, TEMPERATURAS, type Temperatura } from "@/lib/prospectos";
+import { ABIERTOS, ETAPAS_PROSPECTO as ESTADOS, ORIGENES, TEMPERATURAS, proximoContacto, type Temperatura } from "@/lib/prospectos";
 import { fecha } from "./comun";
 
 type Fila = {
@@ -18,6 +18,53 @@ const chip = (texto: string, fondo: string, color = "#0b0f17") => (
   <span style={{ display: "inline-block", marginRight: 6, padding: "1px 9px", borderRadius: 999, fontSize: 12, fontWeight: 700, background: fondo, color }}>{texto}</span>
 );
 const FONDO_TEMP: Record<Temperatura, string> = { caliente: "#FF8A65", tibio: "#FCD34D", frio: "#93C5FD" };
+
+const PRODUCTOS_WA = ["FactPOS", "FactHome", "FumiPOS", "Prezcio", "Equipos"];
+/** Quien escribió al WhatsApp de Onetech (el del teléfono, fuera de Valeria) se registra aquí en segundos para que entre al
+ *  embudo, tenga su fecha de seguimiento y cuente para la publicación de donde vino. */
+function NuevoDeWhatsApp({ listo }: { listo: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [pubs, setPubs] = useState<{ tema: string; red: string }[]>([]);
+  const [f, setF] = useState({ nombre: "", telefono: "", negocio: "", producto: "", publicacion: "", temperatura: "tibio" as Temperatura, nota: "" });
+  const [msg, setMsg] = useState("");
+  useEffect(() => {
+    if (!abierto || pubs.length) return;
+    sb().from("mk_publicaciones").select("tema, resultado").eq("estado", "publicada").gte("fecha", new Date(Date.now() - 21 * 86400_000).toISOString()).order("fecha", { ascending: false }).limit(30)
+      .then(({ data }) => setPubs(((data ?? []) as { tema: string; resultado: { facebook?: string; instagram?: string } | null }[])
+        .map((x) => ({ tema: x.tema, red: x.resultado?.facebook ?? x.resultado?.instagram ?? "" })).filter((x) => x.red)));
+  }, [abierto, pubs.length]);
+  const guardar = async () => {
+    const tel = f.telefono.replace(/\D/g, "");
+    if (!f.nombre.trim() && !tel) { setMsg("Pon al menos el nombre o el teléfono."); return; }
+    const telefono = tel ? (tel.length === 10 ? `1${tel}` : tel) : null;
+    const { error } = await sb().from("prospectos").insert({
+      nombre: f.nombre.trim(), telefono, negocio: f.negocio.trim() || null, producto: f.producto || null, origen: "whatsapp", pagina: "WhatsApp",
+      publicacion_red: f.publicacion || null, interes: f.publicacion ? `Escribió por WhatsApp desde «${pubs.find((p) => p.red === f.publicacion)?.tema ?? ""}»` : "Escribió por WhatsApp",
+      nota: f.nota.trim() || null, temperatura: f.temperatura, proximo_contacto: proximoContacto(f.temperatura).toISOString(),
+    });
+    if (error) { setMsg(error.message); return; }
+    setF({ nombre: "", telefono: "", negocio: "", producto: "", publicacion: "", temperatura: "tibio", nota: "" });
+    setMsg("Registrado ✅"); setAbierto(false); listo();
+  };
+  if (!abierto) return <button type="button" className="btn btn-azul" onClick={() => { setAbierto(true); setMsg(""); }}>＋ Registrar a quien escribió por WhatsApp{msg ? ` · ${msg}` : ""}</button>;
+  const campo = { className: "buscar", style: { width: "100%", maxWidth: "none" } };
+  return (
+    <div className="tarjeta" style={{ gap: 8 }}>
+      <b>🟢 Nuevo contacto de WhatsApp</b>
+      <input {...campo} placeholder="Nombre" value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
+      <input {...campo} placeholder="Teléfono (809…)" inputMode="tel" value={f.telefono} onChange={(e) => setF({ ...f, telefono: e.target.value })} />
+      <input {...campo} placeholder="Negocio (opcional)" value={f.negocio} onChange={(e) => setF({ ...f, negocio: e.target.value })} />
+      <select {...campo} value={f.producto} onChange={(e) => setF({ ...f, producto: e.target.value })}><option value="">¿Qué le interesa?</option>{PRODUCTOS_WA.map((p) => <option key={p}>{p}</option>)}</select>
+      <select {...campo} value={f.publicacion} onChange={(e) => setF({ ...f, publicacion: e.target.value })}><option value="">¿De qué publicación vino? (sale en su primer mensaje)</option>{pubs.map((p) => <option key={p.red} value={p.red}>{p.tema}</option>)}</select>
+      <div style={{ display: "flex", gap: 6 }}>{(Object.keys(TEMPERATURAS) as Temperatura[]).map((t) => (
+        <button key={t} type="button" className="ve-mini" aria-pressed={f.temperatura === t} onClick={() => setF({ ...f, temperatura: t })} style={{ outline: f.temperatura === t ? `2px solid ${FONDO_TEMP[t]}` : undefined }}>{TEMPERATURAS[t].icono} {TEMPERATURAS[t].nombre}</button>
+      ))}</div>
+      <input {...campo} placeholder="Nota (qué preguntó)" value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} />
+      {msg && <small style={{ color: "#FF8A80" }}>{msg}</small>}
+      <div style={{ display: "flex", gap: 8 }}><button type="button" className="btn btn-azul" onClick={guardar}>Guardar</button><button type="button" className="btn" onClick={() => setAbierto(false)}>Cancelar</button></div>
+    </div>
+  );
+}
 
 /** Prospectos: lo que capta Valeria en la web, las redes y WhatsApp, con su embudo y a quién contactar hoy. */
 export default function Prospectos() {
@@ -59,6 +106,7 @@ export default function Prospectos() {
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <p className="suave" style={{ margin: 0 }}>Personas que {NOMBRE_AGENTE} captó en la web, las redes y WhatsApp. Ella las califica (🔥 caliente, 🌤️ tibio, ❄️ frío), agenda cuándo volver a contactarlas y cada mañana te envía por correo a quién llamar.</p>
       {error && <p role="alert" style={{ color: "#FF8A80", margin: 0 }}>{error}</p>}
+      <NuevoDeWhatsApp listo={cargar} />
 
       <div className="tarjeta" style={{ gap: 12 }}>
         <b>Embudo de los últimos 30 días</b>

@@ -91,10 +91,13 @@ async function prospectoDeCampana(k: Campana, d: { origen: string; usuario?: str
   return (data as string | null) ?? null;
 }
 
+/** La campaña manda material propio: el de un sistema o, si no tiene sistema, lo que diga su nota (ej. la guía del e-CF). */
+const conMaterial = (k: Campana | null | undefined): boolean => !!(k && (k.sistema || k.nota?.trim()));
 function textoCampana(k: Campana, nombre?: string | null) {
   const s = SISTEMAS.find((x) => x.id === k.sistema);
   const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24;
   const hola = `¡${h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"}${nombre ? `, ${nombre.split(" ")[0]}` : ""}! 😊`;
+  if (!s && k.nota?.trim()) return `${hola} ${k.nota.trim()}\n\n${PREGUNTA[k.meta]}`;
   if (!s) return `${hola} ¿Sobre cuál de nuestros sistemas quieres información: FactPOS (punto de venta), FumiPOS (empresas de servicios) o Prezcio (verificadores de precios)?`;
   return `${hola} Aquí tienes lo que pediste de ${s.nombre}:\n🎬 Video (1 minuto): ${s.video}\n📄 Presentación: ${s.presentacion}\n🎁 Pruébalo gratis ${s.dias} días.${k.nota ? `\n${k.nota}` : ""}\n\n${PREGUNTA[k.meta]}`;
 }
@@ -150,7 +153,7 @@ async function mensaje(c: Cuenta, ig: boolean, ev: { sender: { id: string }; rec
   const mensajes: Mensaje[] = [...historial, { rol: "usuario" as const, texto: m.text.slice(0, 1500) }].slice(-16);
   // Un mensaje corto con la palabra de una campaña (ej. «FACTPOS») recibe el material directo.
   const k = m.text.trim().split(/\s+/).length <= 4 ? await campanaDe(c, m.text) : null;
-  if (k?.sistema) {
+  if (k && conMaterial(k)) {
     const t = textoCampana(k, nombre);
     await enviar(c, { id: usuario }, t);
     await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
@@ -181,7 +184,7 @@ async function comentario(c: Cuenta, ig: boolean, v: { id: string; texto: string
   const nombre1 = v.deNombre?.split(" ")[0];
   // «Comenta FACTPOS»: el material llega por privado y la conversación sigue en el DM con su meta.
   const camp = await campanaDe(c, v.texto);
-  if (camp?.sistema) {
+  if (camp && conMaterial(camp)) {
     const t = textoCampana(camp, v.deNombre);
     const quien = await enviar(c, { comment_id: v.id }, t).catch(() => null);
     const publicas = [`¡Listo${nombre1 ? `, ${nombre1}` : ""}! Te lo envié por mensaje 📩`, `¡Enviado${nombre1 ? `, ${nombre1}` : ""}! Revisa tus mensajes 📲`, `¡Hecho! Te escribí por privado${nombre1 ? `, ${nombre1}` : ""} 🙌`];
@@ -308,7 +311,7 @@ export async function procesarWhatsApp(v: WaValor) {
     const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
     const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;
     const meta = k?.meta ?? previa?.meta ?? "demo";
-    const r = k?.sistema ? null : await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta, usuario: m.from });
+    const r = conMaterial(k) ? null : await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta, usuario: m.from });
     const respuesta = r ? r.texto : textoCampana(k!, nombre);
     await waEnviar(v.metadata.phone_number_id, m.from, respuesta);
     if (k) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });
