@@ -6,7 +6,7 @@ import { NOMBRE_AGENTE } from "@/lib/agente-nombre";
 
 type Mensaje = { rol: "usuario" | "agente"; texto: string; acciones?: { tipo: string; texto: string; url: string }[] };
 const CLAVE = "onetech-agente";
-const SALUDO: Mensaje = { rol: "agente", texto: `¡Hola! 👋 Soy **${NOMBRE_AGENTE}**, la asistente virtual de Onetech. Le ayudo con FactPOS, FumiPOS, Prezcio y nuestros equipos: precios, planes o una demostración. ¿Qué tipo de negocio tiene?` };
+const SALUDO: Mensaje = { rol: "agente", texto: `¡Hola! 👋 Soy **${NOMBRE_AGENTE}**, la asistente virtual de Onetech. Te ayudo con FactPOS, FumiPOS, Prezcio y nuestros equipos: precios, planes o una demostración. ¿Qué tipo de negocio tiene?` };
 const SUGERENCIAS = ["¿Qué es FactPOS?", "¿Cuánto cuesta?", "Quiero una demostración", "Hablar con una persona"];
 
 /** Texto con **negritas**, enlaces y saltos de línea, sin HTML del modelo. */
