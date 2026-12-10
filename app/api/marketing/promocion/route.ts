@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminDe } from "@/lib/marketing";
+import { adminDe, servidor } from "@/lib/marketing";
 import { OBJETIVOS, ZONAS, cambiarEstado, cuenta, enlacePagos, promover, resultados } from "@/lib/meta-anuncios";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     if (b.accion === "cuenta") return NextResponse.json({ cuenta: await cuenta(), zonas: Object.fromEntries(Object.entries(ZONAS).map(([k, v]) => [k, v.nombre])), objetivos: Object.fromEntries(Object.entries(OBJETIVOS).map(([k, v]) => [k, v.nombre])) });
 
     if (b.accion === "crear") {
-      const { data: p } = await sb.from("mk_publicaciones").select("id,negocio_id,tema,estado,resultado").eq("id", b.publicacion ?? "").maybeSingle();
+      const { data: p } = await sb.from("mk_publicaciones").select("id,negocio_id,tema,texto,imagen,estado,resultado").eq("id", b.publicacion ?? "").maybeSingle();
       if (!p) return NextResponse.json({ error: "Publicación no encontrada" }, { status: 404 });
       const fb = (p.resultado as { facebook?: string } | null)?.facebook;
       if (p.estado !== "publicada" || !fb) return NextResponse.json({ error: "Solo se puede promocionar una publicación que ya salió en Facebook." }, { status: 400 });
@@ -24,7 +24,16 @@ export async function POST(req: Request) {
       const objetivo = b.objetivo && OBJETIVOS[b.objetivo] ? b.objetivo : "interaccion";
       const zona = b.zona && ZONAS[b.zona] ? b.zona : "rd";
       const diario = Number(b.diario), dias = Math.round(Number(b.dias));
-      const r = await promover({ fb, igId: con?.ig_id ?? null, nombre: p.tema, objetivo, zona, diario, dias });
+      let whatsapp: { telefono: string; texto: string; imagen: string } | undefined;
+      if (objetivo === "whatsapp") {
+        const { data: n } = await servidor().from("mk_wa_numeros").select("telefono").eq("negocio_id", p.negocio_id).eq("activo", true).order("predeterminado", { ascending: false }).limit(1).maybeSingle();
+        if (!n?.telefono) return NextResponse.json({ error: "Conecta primero un número de WhatsApp en la pestaña WhatsApp del portal." }, { status: 400 });
+        if (!p.imagen) return NextResponse.json({ error: "Esa publicación no tiene imagen para el anuncio." }, { status: 400 });
+        // Sin la línea de «escríbenos al…»: el botón del anuncio ya abre el chat.
+        const texto = String(p.texto ?? p.tema).split("\n").filter((l) => !/whatsapp al|wa\.me|809-\d{3}-\d{4}/i.test(l)).join("\n").trim();
+        whatsapp = { telefono: String(n.telefono).replace(/\D/g, ""), texto, imagen: String(p.imagen) };
+      }
+      const r = await promover({ fb, igId: con?.ig_id ?? null, nombre: p.tema, objetivo, zona, diario, dias, whatsapp });
       const { data, error } = await sb.from("mk_promociones").insert({ negocio_id: p.negocio_id, publicacion_id: p.id, tema: p.tema, objetivo, zona, presupuesto_diario: diario, moneda: r.moneda, dias,
         inicio: r.inicio, fin: r.fin, campaign_id: r.campaign_id, adset_id: r.adset_id, creative_id: r.creative_id, ad_id: r.ad_id }).select().single();
       if (error) return NextResponse.json({ error: `La promoción quedó creada en Meta, pero no se guardó aquí: ${error.message}` }, { status: 500 });

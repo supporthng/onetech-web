@@ -260,7 +260,7 @@ export async function procesarAviso(cuerpo: { object?: string; entry?: Entrada[]
 // ───────────── WhatsApp (API de WhatsApp Business de Meta) ─────────────
 // Se activa sola cuando existen WHATSAPP_TOKEN (token permanente de un usuario del sistema) en Vercel
 // y la app está suscrita a la cuenta de WhatsApp Business (campo «messages»).
-type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; user_id?: string; profile?: { name?: string } }[]; messages?: { from: string; from_user_id?: string; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[];
+type WaValor = { metadata?: { phone_number_id?: string }; contacts?: { wa_id?: string; user_id?: string; profile?: { name?: string } }[]; messages?: { from: string; from_user_id?: string; referral?: { source_type?: string; source_id?: string; headline?: string }; id: string; type: string; text?: { body?: string }; button?: { text?: string }; interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } } }[];
   statuses?: { id: string; status: string; errors?: { title?: string; message?: string }[] }[] };
 
 /** «No recibir más» (botón de las plantillas) o palabras de baja: la persona deja de recibir campañas. */
@@ -331,7 +331,7 @@ export async function procesarWhatsApp(v: WaValor) {
     const mensajes: Mensaje[] = [...(nueva ? [] : previa?.mensajes ?? []), { rol: "usuario" as const, texto: texto.slice(0, 1500) }].slice(-16);
     const k = texto.trim().split(/\s+/).length <= 4 ? await campanaDe({ ...c } as Cuenta, texto) : null;
     const meta = k?.meta ?? previa?.meta ?? "demo";
-    const r = conMaterial(k) ? null : await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: "WhatsApp", meta, usuario: m.from });
+    const r = conMaterial(k) ? null : await conversar({ mensajes, prospecto: previa?.prospecto ?? null, canal: "whatsapp", nombre: nombre ?? undefined, pagina: m.referral?.source_type === "ad" ? `Anuncio de WhatsApp${m.referral.headline ? ` · ${m.referral.headline.slice(0, 60)}` : ""}` : "WhatsApp", meta, usuario: m.from });
     const respuesta = r ? r.texto : textoCampana(k!, nombre);
     await waEnviar(v.metadata.phone_number_id, m.from, respuesta);
     if (k) await servidor().rpc("mk_campana_uso", { p_secreto: SECRETO(), p_id: k.id });

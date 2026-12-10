@@ -654,12 +654,12 @@ function CrearPieza({ cerrar, creada }: { cerrar: () => void; creada: () => void
 /* ---------------- Promocionar: anuncios de Meta con una publicación que ya salió ---------------- */
 type CuentaAds = { moneda: string; activa: boolean; tope: number; pago: string | null; aviso: string | null; nombre: string; pagos: string };
 type Promocion = { id: string; tema: string; objetivo: string; zona: string; presupuesto_diario: number; moneda: string; dias: number; inicio: string; fin: string; estado: string;
-  gasto: number; alcance: number; impresiones: number; interacciones: number; clics: number; error: string | null };
+  gasto: number; alcance: number; impresiones: number; interacciones: number; clics: number; conversaciones?: number; error: string | null };
 const dinero = (n: number, m: string) => `${m === "DOP" ? "RD$" : m === "USD" ? "US$" : `${m} `}${n.toLocaleString("es-DO", { maximumFractionDigits: 2 })}`;
 
 function Promocionar({ p, cerrar }: { p: Pub; cerrar: () => void }) {
   const [info, setInfo] = useState<{ cuenta: CuentaAds; zonas: Record<string, string>; objetivos: Record<string, string> } | null>(null);
-  const [objetivo, setObjetivo] = useState("interaccion");
+  const [objetivo, setObjetivo] = useState("whatsapp");
   const [zona, setZona] = useState("rd");
   const [diario, setDiario] = useState("");
   const [dias, setDias] = useState(5);
@@ -706,6 +706,7 @@ function Promocionar({ p, cerrar }: { p: Pub; cerrar: () => void }) {
             <input type="number" inputMode="decimal" min={1} max={info.cuenta.tope} value={diario} onChange={(e) => setDiario(e.target.value)} />
           </label>
           <div className="chips" role="group" aria-label="Días">{[3, 5, 7, 14].map((d) => <button key={d} type="button" aria-pressed={dias === d} onClick={() => setDias(d)}>{d} días</button>)}</div>
+          {objetivo === "whatsapp" && <small className="suave">El anuncio lleva el botón «Enviar mensaje»: abre un chat con el WhatsApp de Onetech, Valeria contesta al instante y guarda el prospecto.</small>}
           <small className="suave">Personas de 25 años en adelante; Meta busca a quienes más probablemente respondan. Total máximo: <b style={{ color: "var(--texto)" }}>{dinero(total, info.cuenta.moneda)}</b>{info.cuenta.pago ? ` · se cobra a ${info.cuenta.pago}` : ""}. <a href={info.cuenta.pagos} target="_blank" rel="noopener" style={{ color: "var(--azul-claro)" }}>Pagos en Meta</a></small>
           <button type="button" className="btn btn-azul" disabled={ocupado || monto <= 0 || monto > info.cuenta.tope} onClick={enviar}>{ocupado ? "Creando…" : `Promocionar por ${dinero(total, info.cuenta.moneda)}`}</button>
         </>
@@ -742,7 +743,9 @@ function Promociones() {
             <div className="va-kpis">
               <div className="va-kpi"><b>{dinero(x.gasto, x.moneda)}</b><small>Gastado</small></div>
               <div className="va-kpi"><b>{num(x.alcance)}</b><small>Personas</small></div>
-              <div className="va-kpi"><b>{num(x.interacciones || x.clics)}</b><small>Interacciones</small></div>
+              {x.objetivo === "whatsapp"
+                ? <div className="va-kpi"><b>{num(x.conversaciones ?? 0)}</b><small>Chats de WhatsApp{x.conversaciones ? ` · ${dinero(x.gasto / x.conversaciones, x.moneda)} c/u` : ""}</small></div>
+                : <div className="va-kpi"><b>{num(x.interacciones || x.clics)}</b><small>Interacciones</small></div>}
             </div>
             {x.estado === "activa" && <div className="va-acciones"><button type="button" className="btn btn-borde" onClick={() => cambiar(x, "pausar")}>Pausar</button></div>}
             {x.estado === "pausada" && new Date(x.fin) > new Date() && <div className="va-acciones"><button type="button" className="btn btn-azul" onClick={() => cambiar(x, "reanudar")}>Reanudar</button></div>}

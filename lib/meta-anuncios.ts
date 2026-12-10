@@ -26,6 +26,7 @@ export const ZONAS: Record<string, { nombre: string; geo: Record<string, unknown
 
 export const OBJETIVOS = {
   alcance: { nombre: "Que más gente la vea", objective: "OUTCOME_AWARENESS", optimization_goal: "REACH", destino: null },
+  whatsapp: { nombre: "Mensajes por WhatsApp (chat con Valeria)", objective: "OUTCOME_ENGAGEMENT", optimization_goal: "CONVERSATIONS", destino: "WHATSAPP" },
   interaccion: { nombre: "Más interacción (comentarios, me gusta, mensajes)", objective: "OUTCOME_ENGAGEMENT", optimization_goal: "POST_ENGAGEMENT", destino: "ON_POST" },
 } as const;
 
@@ -51,7 +52,9 @@ async function historiaDe(fb: string) {
   return id;
 }
 
-export type Promover = { fb: string; igId?: string | null; nombre: string; objetivo: keyof typeof OBJETIVOS; zona: string; diario: number; dias: number };
+export type Promover = { fb: string; igId?: string | null; nombre: string; objetivo: keyof typeof OBJETIVOS; zona: string; diario: number; dias: number;
+  /** Para «Mensajes por WhatsApp»: el número de Onetech (solo dígitos), el texto y la imagen de la publicación. */
+  whatsapp?: { telefono: string; texto: string; imagen: string } };
 
 /** Crea campaña, conjunto, creativo y anuncio; si algo falla a medio camino, borra lo creado para no dejar basura ni gasto. */
 export async function promover(p: Promover) {
@@ -70,14 +73,28 @@ export async function promover(p: Promover) {
     creados.push(camp.id);
     const inicio = new Date(Date.now() + 5 * 60_000), fin = new Date(inicio.getTime() + p.dias * 86400_000);
     const targeting = { geo_locations: zona.geo, age_min: 25, targeting_automation: { advantage_audience: 1 } };
+    const wa = p.objetivo === "whatsapp" ? p.whatsapp : undefined;
+    if (p.objetivo === "whatsapp" && !wa) throw new Error("Falta el número de WhatsApp para el anuncio.");
+    const pagina = historia.split("_")[0];
+    const promocionado: Record<string, string> = wa ? { promoted_object: JSON.stringify({ page_id: pagina, whatsapp_phone_number: `+${wa.telefono}` }) } : {};
     const base = { name: nombre, campaign_id: camp.id, daily_budget: String(Math.round(p.diario * 100)), billing_event: "IMPRESSIONS", optimization_goal: o.optimization_goal,
-      bid_strategy: "LOWEST_COST_WITHOUT_CAP", start_time: inicio.toISOString(), end_time: fin.toISOString(), status: "ACTIVE", access_token: tk, ...(o.destino ? { destination_type: o.destino } : {}) };
+      bid_strategy: "LOWEST_COST_WITHOUT_CAP", start_time: inicio.toISOString(), end_time: fin.toISOString(), status: "ACTIVE", access_token: tk, ...(o.destino ? { destination_type: o.destino } : {}), ...promocionado };
     // Facebook e Instagram si la cuenta de Instagram está conectada; si Meta no lo acepta, solo Facebook.
     const conIg = !!p.igId;
     const adset = await graph<{ id: string }>(`${act}/adsets`, { ...base, targeting: JSON.stringify({ ...targeting, publisher_platforms: conIg ? ["facebook", "instagram"] : ["facebook"] }) }, "POST")
       .catch((e) => { if (!conIg) throw e; return graph<{ id: string }>(`${act}/adsets`, { ...base, targeting: JSON.stringify({ ...targeting, publisher_platforms: ["facebook"] }) }, "POST"); });
-    const creativo = await graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, ...(p.igId ? { instagram_user_id: p.igId } : {}), access_token: tk }, "POST")
-      .catch(() => graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, access_token: tk }, "POST"));
+    // WhatsApp: anuncio nuevo con el texto y la imagen de la publicación y el botón «Enviar mensaje» que abre el chat.
+    const historiaWa = (ig: boolean) => ({
+      object_story_spec: JSON.stringify({ page_id: pagina, ...(ig && p.igId ? { instagram_user_id: p.igId } : {}), link_data: {
+        link: "https://api.whatsapp.com/send", message: wa!.texto.slice(0, 2000), picture: wa!.imagen,
+        call_to_action: { type: "WHATSAPP_MESSAGE", value: { app_destination: "WHATSAPP" } },
+      } }),
+    });
+    const creativo = wa
+      ? await graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, ...historiaWa(true), access_token: tk }, "POST")
+        .catch(() => graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, ...historiaWa(false), access_token: tk }, "POST"))
+      : await graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, ...(p.igId ? { instagram_user_id: p.igId } : {}), access_token: tk }, "POST")
+        .catch(() => graph<{ id: string }>(`${act}/adcreatives`, { name: nombre, object_story_id: historia, access_token: tk }, "POST"));
     const ad = await graph<{ id: string }>(`${act}/ads`, { name: nombre, adset_id: adset.id, creative: JSON.stringify({ creative_id: creativo.id }), status: "ACTIVE", access_token: tk }, "POST");
     await graph(camp.id, { status: "ACTIVE", access_token: tk }, "POST");
     return { campaign_id: camp.id, adset_id: adset.id, creative_id: creativo.id, ad_id: ad.id, moneda: c.moneda, inicio: inicio.toISOString(), fin: fin.toISOString() };
@@ -99,5 +116,7 @@ export async function resultados(campaign: string) {
     `${campaign}/insights`, { fields: "spend,reach,impressions,clicks,actions", date_preset: "maximum", access_token: token() });
   const d = r.data[0] ?? {};
   const accion = (t: string) => Number(d.actions?.find((a) => a.action_type === t)?.value ?? 0);
-  return { gasto: Number(d.spend ?? 0), alcance: Number(d.reach ?? 0), impresiones: Number(d.impressions ?? 0), clics: Number(d.clicks ?? 0), interacciones: accion("post_engagement") || accion("page_engagement") };
+  return { gasto: Number(d.spend ?? 0), alcance: Number(d.reach ?? 0), impresiones: Number(d.impressions ?? 0), clics: Number(d.clicks ?? 0), interacciones: accion("post_engagement") || accion("page_engagement"),
+    // Chats que empezaron por el anuncio (WhatsApp, Messenger o Instagram).
+    conversaciones: accion("onsite_conversion.messaging_conversation_started_7d") };
 }
