@@ -11,7 +11,7 @@ create or replace function public.mk_piloto_guardar(p_secreto text,p_negocio uui
 returns integer language plpgsql security definer set search_path to '' as $$
 declare n int;
 begin
- if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
  insert into public.mk_publicaciones(id,negocio_id,fecha,redes,formato,tema,texto,prompt_imagen,estado,imagen,imagenes,festivo,carrusel)
  select r.id,p_negocio,r.fecha,r.redes,r.formato,r.tema,r.texto,coalesce(r.prompt_imagen,''),r.estado,r.imagen,array[r.imagen],r.festivo,r.carrusel
  from jsonb_to_recordset(p_filas) as r(id uuid,fecha timestamptz,redes text[],formato text,tema text,texto text,prompt_imagen text,estado text,imagen text,festivo text,carrusel text[])
@@ -25,7 +25,7 @@ create or replace function public.mk_tomar_v2(p_secreto text,p_id uuid default n
 returns table(id uuid,negocio_id uuid,redes text[],texto text,imagen text,formato text,page_id text,ig_id text,page_token text,carrusel text[],resultado jsonb)
 language plpgsql security definer set search_path to '' as $$
 begin
- if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
  return query
  with t as (
  update public.mk_publicaciones p set estado='publicando',actualizado=now()
@@ -41,7 +41,7 @@ grant execute on function public.mk_tomar_v2(text,uuid) to anon,authenticated;
 create or replace function public.mk_resultado(p_secreto text,p_id uuid,p_ok boolean,p_resultado jsonb,p_error text)
 returns void language plpgsql security definer set search_path to '' as $$
 begin
- if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
  update public.mk_publicaciones set estado=case when p_ok then 'publicada' else 'error' end,
  resultado=coalesce(resultado,'{}'::jsonb)||coalesce(p_resultado,'{}'::jsonb),reintentar_al=null,error=p_error,actualizado=now() where id=p_id;
 end $$;
@@ -50,7 +50,7 @@ create or replace function public.mk_tomar(p_secreto text,p_id uuid default null
 returns table(id uuid,negocio_id uuid,redes text[],texto text,imagen text,formato text,page_id text,ig_id text,page_token text)
 language plpgsql security definer set search_path to '' as $$
 begin
- if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
  return query
  with t as (
  update public.mk_publicaciones p set estado='publicando',actualizado=now()
@@ -66,7 +66,7 @@ end $$;
 create or replace function public.mk_checkpoint(p_secreto text,p_id uuid,p_red text,p_meta_id text)
 returns void language plpgsql security definer set search_path to '' as $$
 begin
- if not privado.mk_secreto_ok(p_secreto) then raise exception 'No autorizado' using errcode='42501'; end if;
+ if privado.mk_secreto_ok(p_secreto) is not true then raise exception 'No autorizado' using errcode='42501'; end if;
  if p_red is null or p_red not in ('facebook','instagram') or coalesce(btrim(p_meta_id),'')='' then raise exception 'Resultado inválido'; end if;
  update public.mk_publicaciones set resultado=coalesce(resultado,'{}'::jsonb)||jsonb_build_object(p_red,p_meta_id),actualizado=now()
  where id=p_id and estado='publicando' and p_red=any(redes)
