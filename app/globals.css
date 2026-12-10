@@ -813,11 +813,9 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .va-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-2); }
 .va-form input, .va-form select { min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
 
-/* Franja de facturación electrónica en el inicio */
-.franja-ecf { border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); background: linear-gradient(90deg, rgba(61,123,255,.14), rgba(61,123,255,.04)); }
-.franja-ecf-interior { display: flex; align-items: center; gap: 22px; padding-top: 26px; padding-bottom: 26px; }
-.franja-ecf-icono { font-size: 34px; flex: none; }
-.franja-ecf b { font-family: var(--sora); font-size: 19px; color: #fff; }
-.franja-ecf p { margin: 4px 0 0; color: var(--texto-2); font-size: 15px; }
-.franja-ecf-acciones { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; flex: none; }
-@media (max-width: 860px) { .franja-ecf-interior { flex-direction: column; align-items: flex-start; } .franja-ecf-acciones { margin-left: 0; } }
+/* Aviso de facturación electrónica en la portada */
+.aviso-ecf { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin-bottom: 18px; padding: 7px 8px 7px 14px; border-radius: 999px; border: 1px solid rgba(61,123,255,.35); background: rgba(61,123,255,.10); color: var(--texto); font-size: 14px; font-weight: 600; text-decoration: none; }
+.aviso-ecf span { background: #3D7BFF; color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+.aviso-ecf b { font-weight: 600; } .aviso-ecf .corto { display: none; } .aviso-ecf span { white-space: nowrap; }
+@media (max-width: 480px) { .aviso-ecf .largo { display: none; } .aviso-ecf .corto { display: inline; } }
+.aviso-ecf:hover { background: rgba(61,123,255,.18); }
