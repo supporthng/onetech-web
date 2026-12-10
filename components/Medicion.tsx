@@ -6,7 +6,9 @@ import { useEffect, useRef } from "react";
 import { medir } from "@/lib/medir";
 
 const GA = process.env.NEXT_PUBLIC_GA_ID;
-const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
+// Píxel de Meta del conjunto de datos «Onetech Marketing». No es secreto (va a la vista en la página); la variable manda si está puesta.
+// Si en la variable se pegó el código completo de Meta, se toma solo el número.
+const PIXEL = /\d{12,20}/.exec(process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "")?.[0] || "1729641602173150";
 const PRIVADAS = /^\/(admin|cuenta|marketing)(\/|$)/;
 
 /** Google Analytics 4 + Pixel de Meta. No carga nada si las variables no están puestas, ni en el panel. */
