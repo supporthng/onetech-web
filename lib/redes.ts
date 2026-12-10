@@ -93,7 +93,8 @@ async function prospectoDeCampana(k: Campana, d: { origen: string; usuario?: str
 
 function textoCampana(k: Campana, nombre?: string | null) {
   const s = SISTEMAS.find((x) => x.id === k.sistema);
-  const hola = `¡Hola${nombre ? `, ${nombre.split(" ")[0]}` : ""}! Soy ${NOMBRE_AGENTE}, la asistente virtual de Onetech 😊`;
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Santo_Domingo", hour: "numeric", hour12: false }).format(new Date())) % 24;
+  const hola = `¡${h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"}${nombre ? `, ${nombre.split(" ")[0]}` : ""}! 😊`;
   if (!s) return `${hola} ¿Sobre cuál de nuestros sistemas quieres información: FactPOS (punto de venta), FumiPOS (empresas de servicios) o Prezcio (verificadores de precios)?`;
   return `${hola} Aquí tienes lo que pediste de ${s.nombre}:\n🎬 Video (1 minuto): ${s.video}\n📄 Presentación: ${s.presentacion}\n🎁 Pruébalo gratis ${s.dias} días.${k.nota ? `\n${k.nota}` : ""}\n\n${PREGUNTA[k.meta]}`;
 }
