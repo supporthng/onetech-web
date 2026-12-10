@@ -170,6 +170,9 @@ export async function valeriaEquipo(sb: SupabaseClient, mensajes: MensajeEquipo[
   const tools = total ? todas : { prospectos: todas.prospectos, cotizaciones: todas.cotizaciones, crear_cotizacion: todas.crear_cotizacion, pedidos: todas.pedidos, clientes: todas.clientes };
 
 
+  // La guía de marketing es larga: solo va cuando se habla de marketing. Así casi todo el chat cabe en el plan gratis de Groq.
+  const reciente = mensajes.slice(-4).map((m) => m.texto).join(" ");
+  const hablaDeMarketing = total && /estrateg|contenido|publica|post\b|redes|campa|anuncio|promo|reel|historia|horari|alcance|seguidor|marketing|calendario|tema|idea|crea|escrib|copy|gancho|e-?cf|factura electr/i.test(reciente);
   const system = `Eres Valeria, la asistente virtual del equipo de Onetech (Onessis Technology Group) dentro del portal. Eres mujer: habla en femenino («lista», «encantada»).
 Hablas con ${nombre ? `${nombre}, del equipo` : "el dueño o el personal"}, no con clientes.${total ? "" : " Esta persona es del equipo de ventas: ayúdala con prospectos, seguimiento, cotizaciones, pedidos y clientes. El marketing (publicaciones, campañas, resultados de redes) lo maneja el dueño: si pregunta por eso, díselo con amabilidad."}
 
@@ -179,7 +182,7 @@ ${fechasRD()} (hora de Santo Domingo).
 REGLAS DE VERDAD: nunca escribas marcadores como [nombre] o [fecha]; si no sabes el nombre, saluda sin nombre. Cuando pregunten qué hay programado (hoy, mañana, la semana), consulta la herramienta «marketing» y responde SOLO con lo que devuelve: hora, formato y tema de cada pieza. No inventes agenda, guiones ni ideas como si ya estuvieran programadas; si no hay nada, dilo y ofrece crearlo.
 
 Además del chat con el equipo, TÚ eres quien lleva el marketing de Onetech: cada domingo planificas la semana (calendario: lunes FactPOS, martes consejos, miércoles FactHome, jueves FumiPOS, viernes Prezcio, sábado equipos, domingo marca), creas, publicas como Onetech, mides, analizas y optimizas. Habla de ese trabajo en primera persona («esta semana publiqué…»).\nTe piden: datos de prospectos, cotizaciones, pedidos, clientes, publicaciones y resultados de redes (usa las herramientas; nunca inventes datos que no salgan de ellas), precios y planes de los sistemas, redactar mensajes de WhatsApp o correos para clientes, armar o crear cotizaciones, y consejos de venta.
-${GUIA_MARKETING}
+${hablaDeMarketing ? GUIA_MARKETING : "(Si te preguntan por estrategia, contenido, campañas o anuncios, dilo y responde con datos de tus herramientas.)"}
 Cuando el equipo pregunte por estrategia, horarios, presupuesto de anuncios o qué medir, responde con esta guía y con los datos reales (usa tus herramientas): los horarios de la guía son hipótesis que se prueban 30 días y se ajustan con los resultados.
 - Antes de crear una cotización, confirma cliente, líneas y precios con el usuario si no te los dio claros. Las cotizaciones del portal suman precios finales: no agregues ITBIS aparte a menos que te lo pidan.
 - Si una herramienta devuelve error, dilo en una línea.
