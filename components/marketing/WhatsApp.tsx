@@ -89,6 +89,10 @@ function Numeros({ negocio, numeros, listo, aviso }: { negocio: string; numeros:
           <span style={{ flex: "1 1 200px" }}><b>{bonito(n.telefono)}</b> · {n.nombre}{n.predeterminado ? " · predeterminado" : ""}{n.activo ? "" : " · desactivado"}</span>
           {!n.predeterminado && n.activo && <button className="btn" onClick={() => cambiar(n, { predeterminado: true })}>Usar por defecto</button>}
           <button className="btn" onClick={() => cambiar(n, { activo: !n.activo })}>{n.activo ? "Desactivar" : "Activar"}</button>
+          <button className="btn" title="Que Meta avise a Valeria de cada mensaje que llega a este número" onClick={async () => {
+            try { await api({ accion: "suscribir", waba: n.waba_id }); aviso(`Avisos activados: Valeria recibirá los mensajes de ${bonito(n.telefono)}.`); }
+            catch (e) { aviso(`No se pudieron activar los avisos: ${(e as Error).message}`); }
+          }}>🔔 Activar avisos</button>
         </div>
       ))}
       <div className="fila-edit">
