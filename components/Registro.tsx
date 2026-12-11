@@ -77,6 +77,10 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
   const [rubros, setRubros] = useState<RubroServi[]>(RUBROS_SERVI);
   useEffect(() => {
     if (marca.slug !== "fumipos") return;
+    // Viene de la página de un rubro: ya va elegido
+    const pedido = new URLSearchParams(location.search).get("rubro");
+    const elegido = RUBROS_SERVI.find((r) => r.codigo === pedido);
+    if (elegido) { setRubro(elegido.codigo); setGiro(elegido.nombre); }
     fetch("https://portal.factservi.app/api/rubros", { signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { rubros?: RubroServi[] } | null) => { if (d?.rubros?.length) setRubros(d.rubros); })
