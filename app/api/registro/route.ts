@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 
   const documento = t(b.documento, 20).replace(/\D/g, "");
   const tipoDoc = b.tipoDoc === "cedula" ? "Cédula" : "RNC";
-  const empresa = t(b.empresa), contacto = t(b.contacto, 80), ciudad = t(b.ciudad, 60), giro = t(b.giro, 60), cantidad = t(b.cantidad, 20);
+  const empresa = t(b.empresa), contacto = t(b.contacto, 80), ciudad = t(b.ciudad, 60), giro = t(b.giro, 60), rubro = t(b.rubro, 40), cantidad = t(b.cantidad, 20);
   const correo = t(b.correo, 120).toLowerCase();
   let telefono = t(b.telefono, 20).replace(/\D/g, "");
   if (telefono.length === 10) telefono = "1" + telefono;
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return NextResponse.json({ error: "Revisa el correo" }, { status: 400 });
 
   const dias = PRUEBA[p.slug];
-  const interes = [`Registro para descargar ${p.nombre} (prueba de ${dias} días)`, giro, cantidad && `${cantidad} ${b.unidad ? t(b.unidad, 20) : ""}`.trim(), ciudad].filter(Boolean).join(" · ");
+  const interes = [`Registro para descargar ${p.nombre} (prueba de ${dias} días)`, giro && rubro ? `Rubro: ${giro}` : giro, cantidad && `${cantidad} ${b.unidad ? t(b.unidad, 20) : ""}`.trim(), ciudad].filter(Boolean).join(" · ");
   const negocio = documento ? `${empresa} · ${tipoDoc} ${documento}` : empresa;
   const { error } = await servidor().rpc("agente_prospecto", {
     p_secreto: SECRETO(), p_id: null,

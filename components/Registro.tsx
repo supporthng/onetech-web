@@ -10,6 +10,14 @@ const GIROS: Record<Marca["slug"], { giros: string[]; unidad: string; pregunta: 
   fumipos: { giros: ["Fumigación", "Mantenimiento de equipos", "Limpieza", "Instalaciones", "Taller o servicio a vehículos", "Otro"], unidad: "técnicos", pregunta: "¿Cuántos técnicos?" },
   prezcio: { giros: ["Supermercado", "Farmacia", "Ferretería", "Tienda o almacén", "Otro"], unidad: "verificadores", pregunta: "¿Cuántos verificadores?" },
 };
+/** Rubros de FactServi: se leen del portal; si no responde, estos */
+type RubroServi = { codigo: string; nombre: string; descripcion: string };
+const RUBROS_SERVI: RubroServi[] = [
+  { codigo: "fumigacion", nombre: "Fumigación y control de plagas", descripcion: "Rutas, certificados, garantías y control de plagas por cliente y sucursal." },
+  { codigo: "aire_acondicionado", nombre: "Aire acondicionado y refrigeración", descripcion: "Mantenimientos preventivos, reparaciones e instalaciones, con el historial de cada equipo." },
+  { codigo: "agua", nombre: "Distribución de agua (botellones)", descripcion: "Rutas de entrega, venta de botellones con cobro al entregar y envases prestados." },
+];
+
 const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", facthome: "https://facthome.app", fumipos: "https://portal.factservi.app/login", prezcio: "https://prezcio.app/entrar" };
 const CLAVE = (s: string) => `onetech-registro-${s}`;
 const registrado = (s: string) => { try { return !!localStorage.getItem(CLAVE(s)); } catch { return false; } };
@@ -65,6 +73,15 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
   const [correo, setCorreo] = useState("");
   const [ciudad, setCiudad] = useState("");
   const [giro, setGiro] = useState("");
+  const [rubro, setRubro] = useState("");
+  const [rubros, setRubros] = useState<RubroServi[]>(RUBROS_SERVI);
+  useEffect(() => {
+    if (marca.slug !== "fumipos") return;
+    fetch("https://portal.factservi.app/api/rubros", { signal: AbortSignal.timeout(5000) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { rubros?: RubroServi[] } | null) => { if (d?.rubros?.length) setRubros(d.rubros); })
+      .catch(() => {});
+  }, [marca.slug]);
   const [cantidad, setCantidad] = useState("1");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -112,6 +129,7 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
       if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return setError("Revisa el correo.");
       return setPaso(3);
     }
+    if (marca.slug === "fumipos" && !rubro) return setError("Elige a qué se dedica tu negocio.");
     enviar();
   }
 
@@ -120,7 +138,7 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
     try {
       const r = await fetch("/api/registro", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ producto: marca.slug, tipoDoc, documento: digitos, empresa, telefono, contacto, correo, ciudad, giro, cantidad, unidad: g.unidad }),
+        body: JSON.stringify({ producto: marca.slug, tipoDoc, documento: digitos, empresa, telefono, contacto, correo, ciudad, giro, rubro: rubro || undefined, cantidad, unidad: g.unidad }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setError(d.error || "No pudimos registrar. Intenta de nuevo."); setEnviando(false); return; }
@@ -188,9 +206,22 @@ function VentanaRegistro({ marca, cerrar, listo }: { marca: Marca; cerrar: () =>
             </>}
 
             {paso === 3 && <>
+              {marca.slug === "fumipos" ? (
+                <div className="registro-campo" role="radiogroup" aria-label="¿A qué se dedica tu negocio?"><span>¿A qué se dedica tu negocio?</span>
+                  <div className="registro-rubros">
+                    {rubros.map((r) => (
+                      <button key={r.codigo} type="button" role="radio" aria-checked={rubro === r.codigo} className={`registro-rubro${rubro === r.codigo ? " activo" : ""}`} onClick={() => { setRubro(r.codigo); setGiro(r.nombre); }}>
+                        <b>{r.nombre}</b>{r.descripcion && <small>{r.descripcion}</small>}
+                      </button>
+                    ))}
+                  </div>
+                  <em>Te dejamos listo el sistema para tu rubro: servicios, checklists y menú.</em>
+                </div>
+              ) : (
               <label className="registro-campo"><span>Tipo de negocio</span>
                 <select value={giro} onChange={(e) => setGiro(e.target.value)}><option value="">Elige uno</option>{g.giros.map((x) => <option key={x}>{x}</option>)}</select>
               </label>
+              )}
               <label className="registro-campo"><span>{g.pregunta}</span><input inputMode="numeric" value={cantidad} onChange={(e) => setCantidad(e.target.value.replace(/\D/g, "").slice(0, 3))} /></label>
               <p className="registro-nota">Al registrarte aceptas los <a href="/terminos" target="_blank">términos</a> y la <a href="/privacidad" target="_blank">privacidad</a>. Te escribimos solo para ayudarte con la instalación.</p>
             </>}
