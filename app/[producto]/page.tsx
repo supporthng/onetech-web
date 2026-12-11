@@ -8,6 +8,7 @@ import { ECF, PREGUNTAS, PRUEBA, descargas } from "@/lib/contenido-producto";
 import Contacto from "@/components/Contacto";
 import { BotonRegistro, PuertaDescargas } from "@/components/Registro";
 import { SITIO } from "@/lib/sitio";
+import { MODULO_EXTRA } from "@/lib/rubros-servi";
 import { PRODUCTOS, SOPORTE_ANUAL, desde, producto, type Producto, rutaDe } from "@/lib/datos";
 
 export const dynamicParams = false;
@@ -159,8 +160,9 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
                 return (
                   <div key={r.nombre} className="tarjeta rama" style={{ ["--c" as string]: c }}>
                     <span className="punto" />
-                    <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}</h3>
+                    <h3 className="h3" style={{ fontSize: 17 }}>{r.nombre}{r.pronto && <small className="suave" style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, letterSpacing: ".08em", textTransform: "uppercase" }}>pronto</small>}</h3>
                     <p style={{ margin: 0, fontSize: 14 }} className="suave">{r.texto}</p>
+                    {r.href && <Link href={r.href} style={{ marginTop: "auto", paddingTop: 6, fontSize: 14, fontWeight: 600, color: c, textDecoration: "none" }}>Ver FactServi para este rubro →</Link>}
                     {r.edicion && <Link href={`/comprar?p=${p.slug}&e=${r.edicion}`} style={{ marginTop: "auto", paddingTop: 6, fontSize: 14, fontWeight: 600, color: c, textDecoration: "none" }}>Comprar esta edición →</Link>}
                   </div>
                 );
@@ -178,6 +180,7 @@ export default async function PaginaProducto({ params }: { params: Promise<{ pro
               <p>{p.porNegocio ? "Todas las funciones en todos los planes; cambian los lectores, las sucursales y los usuarios." : p.slug === "fumipos" ? "Todas las funciones en todos los niveles; cambian los equipos y el soporte." : "Cambian las cajas y el soporte; el verificador de precios y la consulta de precios desde el celular vienen del plan Pro en adelante."}</p>
             </div>
             <Precios p={p} />
+            {p.slug === "fumipos" && <p style={{ margin: "14px 0 0", fontSize: 14 }} className="suave"><b style={{ color: p.color }}>Opcional · {MODULO_EXTRA.nombre}:</b> {MODULO_EXTRA.texto}</p>}
             <p style={{ margin: "20px 0 0", fontSize: 13 }} className="suave">{p.notaPrecios ?? `${p.slug === "factpos" ? "La instalación tiene un costo adicional. " : ""}También hay licencia de pago único con el primer año de soporte incluido; luego RD$ ${SOPORTE_ANUAL.toLocaleString("es-DO")} al año (opcional). Precios en pesos; PayPal cobra el equivalente en US$.`}</p>
           </div>
         </section>
@@ -269,7 +272,7 @@ const PLATAFORMA = {
 const VENTAJAS: Record<Producto["slug"], [string, string][]> = {
   factpos: [["e-CF", "Facturación electrónica DGII"], ["Sin internet", "Cada caja sigue vendiendo"], ["Multisucursal", "Todo desde una administración"], ["4 ediciones", "Para tu tipo de negocio"]],
   facthome: [["A plazos", "Meses, quincenas o semanas"], ["Cobranza", "Rutas y app del cobrador"], ["Entregas", "Con firma, series y garantía"], ["e-CF", "Facturación electrónica DGII"]],
-  fumipos: [["En ruta", "Agenda y rutas por técnico"], ["Sin internet", "App del técnico offline"], ["e-CF", "Facturación electrónica DGII"], ["7 tipos", "De negocios de servicios"]],
+  fumipos: [["En ruta", "Agenda y rutas por técnico"], ["Sin internet", "App del técnico offline"], ["e-CF", "Facturación electrónica DGII"], ["13 rubros", "Cada uno llega listo"]],
   prezcio: [["Al instante", "Precios desde tu sistema o Excel"], ["Sin internet", "El verificador sigue mostrando"], ["Ofertas", "En pantalla, por día y hora"], ["QR", "Consulta desde el celular"]],
 };
 

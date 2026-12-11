@@ -1,3 +1,4 @@
+import { RUBROS_SERVI } from "@/lib/rubros-servi";
 // Contenido del sitio de Onetech. Cambia aquí los textos, contactos y precios.
 
 export const EMPRESA = {
@@ -98,7 +99,7 @@ export type Producto = {
   funciones: string[];
   dominio: string;
   /** Ediciones o tipos de negocio que el sistema maneja (tomado de su código). */
-  ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string; edicion?: string }[] };
+  ramas?: { titulo: string; nota: string; items: { nombre: string; texto: string; edicion?: string; href?: string; pronto?: boolean }[] };
   /** Ediciones con precio propio. Si existen, el precio y el plan salen de la edición elegida. */
   ediciones?: Edicion[];
   /** Precio en RD$ por sucursal. null = por definir (no se puede comprar todavía). */
@@ -186,7 +187,7 @@ export const PRODUCTOS: Producto[] = [
     logo: "/productos/factservi.svg",
     paleta: ["#0B2530", "#5EEAD4", "#2DD4BF", "#0F766E"],
     titulo: "Gestión para empresas de servicios",
-    para: "Fumigación, mantenimiento de equipos, limpieza, instalaciones, servicio a vehículos y talleres.",
+    para: "Fumigación, aire acondicionado, agua en botellones, limpieza, piscinas, mantenimiento, instalaciones, talleres y más: cada rubro llega listo.",
     funciones: [
       "Rutas, agenda, servicios recurrentes y asignación por técnico",
       "App del técnico que funciona sin internet",
@@ -195,17 +196,9 @@ export const PRODUCTOS: Producto[] = [
       "Inventario, compras, flotilla, reportes y DGII 606, 607 y 608",
     ],
     ramas: {
-      titulo: "Tipos de negocio de FactServi",
-      nota: "Al configurar tu empresa eliges el tipo de negocio y FactServi adapta sus documentos: constancia o reporte de servicio, conduce u orden de trabajo.",
-      items: [
-        { nombre: "Fumigación y control de plagas", texto: "Constancias de servicio, frecuencias y garantías." },
-        { nombre: "Mantenimiento de equipos", texto: "Plantas eléctricas, aires acondicionados, ascensores y más." },
-        { nombre: "Limpieza y desinfección", texto: "Servicios recurrentes por cliente y sucursal." },
-        { nombre: "Instalaciones", texto: "Cámaras, alarmas, redes, aires y cercos eléctricos." },
-        { nombre: "Servicio a vehículos", texto: "Lavado a domicilio, mecánica y polarizado." },
-        { nombre: "Taller mecánico", texto: "Reparación de vehículos en el local, con órdenes de taller." },
-        { nombre: "Otros servicios en sitio", texto: "Cualquier negocio que envía técnicos a casa del cliente." },
-      ],
+      titulo: "Un FactServi para cada rubro",
+      nota: "Al instalarlo eliges a qué se dedica tu negocio y FactServi llega listo: sus servicios, frecuencias, checklists, documentos y menú. Los nombres y los módulos los ajustas tú.",
+      items: RUBROS_SERVI.map((r) => ({ nombre: r.nombre, texto: r.gancho, href: `/factservi/${r.ruta}`, pronto: !r.activo })),
     },
     dominio: "factservi.app",
     incluyeTodos: ["Administración desde el celular", "Rutas por región y técnico, con agenda del día", "Servicios recurrentes: cada N días, semanas o meses", "App del técnico que funciona sin internet", "Recordatorios al cliente por WhatsApp", "Clientes con varias sucursales", "Garantías automáticas y reprogramación de visitas", "Cotizaciones, contratos y facturación e-CF", "Importa tus clientes desde Excel", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],

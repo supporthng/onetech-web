@@ -824,3 +824,9 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .aviso-ecf b { font-weight: 600; } .aviso-ecf .corto { display: none; } .aviso-ecf span { white-space: nowrap; }
 @media (max-width: 480px) { .aviso-ecf .largo { display: none; } .aviso-ecf .corto { display: inline; } }
 .aviso-ecf:hover { background: rgba(61,123,255,.18); }
+
+/* Enlaces a los rubros de FactServi */
+.rubros-enlaces { display: flex; flex-wrap: wrap; gap: 10px; }
+.rubro-enlace { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--grafito-2); color: var(--texto); text-decoration: none; font-size: 15px; font-weight: 600; transition: border-color .15s, transform .15s; }
+.rubro-enlace:hover { border-color: #5EEAD4; transform: translateY(-1px); }
+.rubro-enlace small { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--texto-3); }
