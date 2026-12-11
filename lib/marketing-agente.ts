@@ -1,4 +1,6 @@
 import { ORIGENES } from "@/lib/prospectos";
+import { laminasDe } from "@/lib/imagen-carrusel";
+
 import { randomUUID } from "crypto";
 import { SECRETO, servidor } from "@/lib/marketing";
 import { planear, type Perfil } from "@/lib/marketing-plan";
@@ -7,6 +9,9 @@ import { avisarVentas } from "@/lib/agente";
 import { actualizarMetricas, mejoresHoras, puntaje, resultados, type Resultado } from "@/lib/marketing-metricas";
 import { noticiaDeLaSemana } from "@/lib/marketing-noticias";
 import type { Testimonio } from "@/lib/marketing-plan";
+
+/** Del feed de la semana, cuántos van en carrusel (el formato principal): 4 de 7; el resto, una sola imagen. */
+const carruselesDe = (feed: number) => Math.round((feed * 4) / 7);
 
 type Pendiente = { campanas?: { palabra: string; sistema: string | null }[]; perfil: Perfil & { piloto_auto: boolean; piloto_feed: number; piloto_historias: number; piloto_reels: number; piloto_enfoque: string; piloto_indicaciones: string }; previas: string[]; hechos: string[]; conectado: boolean };
 
@@ -88,12 +93,13 @@ export async function correrAgente(forzar?: string) {
         noticiaDeLaSemana(),
         sb.rpc("mk_testimonio_siguiente", { p_secreto: SECRETO() }).then(({ data }) => (data as Testimonio | null) ?? null, () => null),
       ]);
-      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido: [aprendido, deProspectos].filter(Boolean).join("\n"), reels: p.piloto_reels, campanas: n.campanas, horas: mejoresHoras(res), ganchos, noticias, testimonio });
+      const { filas, fin } = await planear(p, { desde: semana, cantidad: p.piloto_feed, historias: p.piloto_historias, enfoque: p.piloto_enfoque, indicaciones: p.piloto_indicaciones, previas: n.previas, aprendido: [aprendido, deProspectos].filter(Boolean).join("\n"), reels: p.piloto_reels, carruseles: carruselesDe(p.piloto_feed), campanas: n.campanas, horas: mejoresHoras(res), ganchos, noticias, testimonio });
       const fiestas = await filasFestivos(p.id, semana, fin, p.nombre, n.hechos);
       const estado = p.piloto_auto ? "aprobada" : "borrador";
       const todas = [...filas, ...fiestas].map((f) => {
         const id = randomUUID();
-        return { ...f, id, estado, imagen: f.formato === "reel" ? `${SITIO}/api/marketing/reel/${id}.mp4` : `${SITIO}/api/marketing/img/${id}.png`, festivo: (f as { festivo?: string }).festivo ?? null };
+        return { ...f, id, estado, imagen: f.formato === "reel" ? `${SITIO}/api/marketing/reel/${id}.mp4`
+          : `${SITIO}/api/marketing/img/${id}.png${(() => { const l = laminasDe((f as { guion?: unknown }).guion); return l ? `?carrusel=${l.length}` : ""; })()}`, festivo: (f as { festivo?: string }).festivo ?? null };
       });
       // Una historia en video por semana, rotando entre Onetech y los productos (miércoles 7:30 p.m.).
       const semanaN = Math.floor(new Date(`${semana}T12:00:00Z`).getTime() / (7 * 86400000));

@@ -10,7 +10,7 @@ export const Plan = z.object({
   publicaciones: z.array(z.object({
     dia: z.number().int().min(0).max(30).describe("Días después de la fecha de inicio (0 = el mismo día)"),
     hora: z.string().describe("Hora local de República Dominicana, formato HH:MM"),
-    formato: z.enum(["feed", "historia", "reel"]).describe("feed = publicación normal; historia = historia vertical; reel = video corto de un tip"),
+    formato: z.enum(["feed", "carrusel", "historia", "reel"]).describe("feed = publicación de una sola imagen; carrusel = publicación del feed de 5 láminas; historia = historia vertical; reel = video corto de un tip"),
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
     tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
@@ -19,6 +19,10 @@ export const Plan = z.object({
     escena_problema: z.string().describe("SOLO reels (en lo demás, vacío): escena 2 del video, el problema del dueño de negocio en máximo 9 palabras, por ejemplo «Cuadres que no cuadran y mercancía que se pierde»"),
     escena_solucion: z.string().describe("SOLO reels (en lo demás, vacío): escena 3, cómo lo resuelve el sistema nombrándolo, máximo 10 palabras, por ejemplo «FactPOS cuadra tu caja solo, en segundos»"),
     escena_llamado: z.string().describe("SOLO reels (en lo demás, vacío): escena 4, el llamado en máximo 7 palabras, por ejemplo «Pide tu demo gratis por WhatsApp»"),
+    laminas: z.array(z.object({
+      titulo: z.string().describe("Lo que va en grande en la lámina, máximo 9 palabras"),
+      texto: z.string().describe("Frase de apoyo debajo, máximo 22 palabras"),
+    })).describe("SOLO carruseles (en lo demás, lista vacía): 5 láminas en orden: 1 portada con el gancho que obliga a deslizar; 2 el problema en palabras del dueño; 3 lo que le cuesta; 4 la solución con 2 o 3 funciones concretas del sistema; 5 el llamado (escríbenos por WhatsApp o pide tu demostración). Si la marca tiene e-CF, la lámina 4 lo menciona"),
     testimonio: z.boolean().describe("true solo en la publicación hecha con el testimonio real que te dieron"),
   })),
 });
@@ -53,15 +57,19 @@ export type Perfil = { id: string; nombre: string; descripcion: string; publico:
   /** Fecha de lanzamiento de cada marca nueva (marca → AAAA-MM-DD); las que no están se tratan como conocidas. */
   lanzamientos?: Lanzamientos | null };
 export type Guion = { problema: string; solucion: string; llamado: string };
-export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null; guion?: Guion | null };
+/** Un carrusel se guarda como publicación del feed con sus láminas en guion. */
+export type GuionCarrusel = { laminas: { titulo: string; texto: string }[] };
+export type Fila = { negocio_id: string; fecha: string; redes: string[]; formato: "feed" | "historia" | "reel"; tema: string; texto: string; prompt_imagen: string; estado: string; gancho?: string | null; testimonio_id?: string | null; guion?: Guion | GuionCarrusel | null };
 export type Testimonio = { id: string; nombre: string; negocio: string | null; sistema: string | null; estrellas: number; texto: string };
 
 /** La IA arma el plan de la semana y lo devuelve listo para guardar (sin guardarlo). */
-export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; ganchos?: string; noticias?: string; testimonio?: Testimonio | null }): Promise<{ filas: Fila[]; fin: string }> {
+export async function planear(p: Perfil, o: { desde: string; cantidad: number; historias: number; enfoque?: string; indicaciones?: string; previas: string[]; aprendido?: string; reels?: number; carruseles?: number; campanas?: { palabra: string; sistema: string | null }[]; horas?: string; ganchos?: string; noticias?: string; testimonio?: Testimonio | null }): Promise<{ filas: Fila[]; fin: string }> {
   const { desde, enfoque = "mezcla", indicaciones = "" } = o;
-  const n = Math.max(0, Math.min(14, o.cantidad)), nh = Math.max(0, Math.min(14, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
-  const cantidad = n, historias = nh;
-  const dias = Math.max(cantidad, historias, 7);
+  // Del feed, «carruseles» van en láminas y el resto con una sola imagen. Las historias pueden ser varias al día.
+  const total = Math.max(0, Math.min(14, o.cantidad));
+  const nc = Math.max(0, Math.min(total, o.carruseles ?? 0)), n = total - nc;
+  const nh = Math.max(0, Math.min(28, o.historias)), nr = Math.max(0, Math.min(7, o.reels ?? 0));
+  const dias = Math.max(total, 7);
   const fin = new Date(new Date(`${desde}T12:00:00Z`).getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
   const fiestas = festivosEntre(desde, fin);
   const previas = o.previas.map((tema) => ({ tema }));
@@ -94,21 +102,22 @@ ${ENFOQUE[enfoque] ?? ENFOQUE.mezcla}
 ${calendario}
 ${GUIA_MARKETING}
 Textos de 40 a 120 palabras, con saltos de línea, un llamado a la acción y 4 a 7 hashtags al final. Horas del feed entre 8:00 y 20:30. Instagram siempre lleva imagen.
-REELS: video de 4 escenas con la estructura de 30 segundos de la guía (llena escena_problema, escena_solucion y escena_llamado; en feed e historias déjalas vacías); el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
-HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed (mañana temprano o noche); van en Facebook e Instagram.`;
+${nc ? `CARRUSELES: publicación del feed de 5 láminas (llena laminas; en lo demás, lista vacía). Es el formato principal: úsalo para la historia completa dolor → costo → solución → e-CF → llamado. El tema es el gancho de la portada; el texto es la descripción con un llamado y hashtags. Una sola imagen (formato "feed") queda para mensajes rápidos: una fecha, un dato, una oferta autorizada o un testimonio. Nunca dos publicaciones del feed el mismo día.
+` : ""}REELS: video de 4 escenas con la estructura de 30 segundos de la guía (llena escena_problema, escena_solucion y escena_llamado; en feed e historias déjalas vacías); el tema es el gancho que va escrito en grande en el video (máximo 9 palabras, que dé ganas de quedarse: una promesa, un número, una pregunta); el texto es la descripción con el tip completo, un llamado a la acción y hashtags; horas de 12:00 a 13:00 o de 19:00 a 21:00; en Facebook e Instagram.
+HISTORIAS: una sola idea que se entiende en 3 segundos (un dato, una pregunta que pica, un antes/después, una oferta o un "¿sabías que…?"); el texto es la frase de la imagen, de máximo 14 palabras, con gancho; en tema pon un resumen de 3 a 6 palabras; horas distintas a las del feed; van en Facebook e Instagram.${nh > 7 ? ` Reparte unas ${Math.round(nh / 7)} por día, cada una con otro ángulo del tema del día: mañana (7:00 a 9:00) el dolor como pregunta; tarde (15:00 a 17:00) la prueba o un consejo práctico; noche (20:00 a 21:30) una pregunta para responder o un dato del e-CF. No repitas la frase del feed.` : " Mañana temprano o noche."}`;
   const lanzamiento = guiaLanzamiento(p.lanzamientos, desde);
   // El modelo a veces entrega menos de lo pedido: se le vuelve a pedir lo que falte (hasta 2 vueltas más), sin repetir temas ni horas.
   const hechas: z.infer<typeof Plan>["publicaciones"] = [];
   const cuantas = (fmt: string) => hechas.filter((x) => x.formato === fmt).length;
   for (let vuelta = 0; vuelta < 3; vuelta++) {
-    const faltan = { feed: n - cuantas("feed"), historia: nh - cuantas("historia"), reel: nr - cuantas("reel") };
-    if (faltan.feed <= 0 && faltan.historia <= 0 && faltan.reel <= 0) break;
+    const faltan = { feed: n - cuantas("feed"), carrusel: nc - cuantas("carrusel"), historia: nh - cuantas("historia"), reel: nr - cuantas("reel") };
+    if (faltan.feed <= 0 && faltan.carrusel <= 0 && faltan.historia <= 0 && faltan.reel <= 0) break;
     const pedir = (model: Parameters<typeof generateText>[0]["model"]) => generateText({
       model,
       output: Output.object({ schema: Plan }),
       providerOptions: conUso("planificacion", { groq: { structuredOutputs: true } }),
       system: "Eres el community manager de una empresa en República Dominicana. Escribes con energía y personalidad, en español dominicano: frases cortas, un gancho fuerte al inicio que detenga el scroll, y siempre directo al beneficio (más ventas, menos errores, más control, tiempo libre). Nada genérico ni neutral; evita frases vacías como «hecho en RD», «soluciones innovadoras» o «calidad y servicio». Nunca inventas testimonios, cifras, premios ni clientes. Usas solo los datos del negocio que te dan.",
-      prompt: `${lanzamiento ? `${lanzamiento}\n\n` : ""}Crea exactamente ${Math.max(0, faltan.feed)} publicaciones del feed (formato "feed"), ${Math.max(0, faltan.historia)} historias (formato "historia") y ${Math.max(0, faltan.reel)} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${Math.max(n, nh, 7)} días a partir de ${desde}. La lista debe traer esa cantidad exacta de cada formato.
+      prompt: `${lanzamiento ? `${lanzamiento}\n\n` : ""}Crea exactamente ${Math.max(0, faltan.carrusel)} carruseles (formato "carrusel"), ${Math.max(0, faltan.feed)} publicaciones del feed de una sola imagen (formato "feed"), ${Math.max(0, faltan.historia)} historias (formato "historia") y ${Math.max(0, faltan.reel)} reels (formato "reel") para Facebook e Instagram, repartidas en los próximos ${dias} días a partir de ${desde}. La lista debe traer esa cantidad exacta de cada formato.
 ${hechas.length ? `YA ESTÁN HECHAS (no repitas sus temas ni sus horas): ${hechas.map((x) => `${x.formato} día ${x.dia} ${x.hora}: ${x.tema}`).join("; ")}\n` : ""}
 ${cuerpo}`
     });
@@ -116,7 +125,8 @@ ${cuerpo}`
     const r = await pedir(modeloTexto()).catch(() => pedir(MODELO_TEXTO)).catch((e) => { if (vuelta === 0) throw e; return null; });
     if (!r) break;
     for (const x of r.output.publicaciones) {
-      const f = x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed";
+      const f = x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : x.formato === "carrusel" && x.laminas?.length >= 3 ? "carrusel" : "feed";
+      if (f === "feed" && x.formato === "carrusel") x.formato = "feed";
       if (faltan[f] > 0) { hechas.push(x); faltan[f]--; }
     }
   }
@@ -125,7 +135,8 @@ ${cuerpo}`
     const [h, m] = (x.hora.match(/^(\d{1,2}):(\d{2})/)?.slice(1) ?? ["12", "00"]).map(Number);
     const f = new Date(base.getTime() + x.dia * 86400000 + (h * 60 + m) * 60000);
     return { negocio_id: p.id, fecha: f.toISOString(), redes: x.redes, formato: x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : "feed", tema: x.tema, texto: x.texto, prompt_imagen: x.prompt_imagen, estado: "borrador", gancho: x.gancho ?? null, testimonio_id: x.testimonio && o.testimonio ? o.testimonio.id : null,
-      guion: x.formato === "reel" && x.escena_problema?.trim() ? { problema: x.escena_problema.trim(), solucion: x.escena_solucion.trim(), llamado: x.escena_llamado.trim() } : null };
+      guion: x.formato === "reel" && x.escena_problema?.trim() ? { problema: x.escena_problema.trim(), solucion: x.escena_solucion.trim(), llamado: x.escena_llamado.trim() }
+        : x.formato === "carrusel" ? { laminas: x.laminas.slice(0, 10).map((l) => ({ titulo: l.titulo.trim(), texto: l.texto.trim() })) } : null };
   });
   return { filas, fin };
 }

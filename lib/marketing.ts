@@ -130,6 +130,16 @@ export type Tarea = { id: string; redes: string[]; texto: string; imagen: string
 export const MAX_INTENTOS = 3;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Las URL de las láminas si la publicación es un carrusel (la imagen lleva ?carrusel=N), o null. */
+export function carruselDe(t: Pick<Tarea, "imagen" | "formato">): string[] | null {
+  if (!t.imagen || (t.formato && t.formato !== "feed")) return null;
+  let u: URL;
+  try { u = new URL(t.imagen); } catch { return null; }
+  const n = Number(u.searchParams.get("carrusel"));
+  if (!Number.isInteger(n) || n < 2 || n > 10) return null;
+  return Array.from({ length: n }, (_, i) => { const x = new URL(u); x.searchParams.delete("carrusel"); x.searchParams.set("lamina", String(i)); return x.toString(); });
+}
+
 /** Publica una publicación en Facebook y/o Instagram y guarda el resultado. */
 export async function publicar(t: Tarea) {
   // En un reintento solo se publica en la red que falló: lo que ya salió queda como estaba.
@@ -169,6 +179,17 @@ export async function publicar(t: Tarea) {
     } catch (e) { errores.push(`Historia de Facebook: ${(e as Error).message}`); }
   }
   const reel = t.formato === "reel";
+  // Carrusel: la imagen lleva ?carrusel=N y cada lámina se pide con ?lamina=i.
+  const laminas = carruselDe(t);
+  if (laminas && falta("facebook")) {
+    try {
+      // Facebook: se suben las láminas sin publicarlas y se publican juntas en una sola publicación.
+      const ids: string[] = [];
+      for (const url of laminas) ids.push((await graph<{ id: string }>(`${t.page_id}/photos`, { url, published: "false", access_token: t.page_token }, "POST")).id);
+      const r = await graph<{ id: string }>(`${t.page_id}/feed`, { message: textoFb, attached_media: JSON.stringify(ids.map((media_fbid) => ({ media_fbid }))), access_token: t.page_token }, "POST");
+      resultado.facebook = r.id;
+    } catch (e) { errores.push(`Carrusel de Facebook: ${(e as Error).message}`); }
+  }
   if (reel && falta("facebook")) {
     try {
       // Reel de Facebook: se abre la subida, Meta descarga el video del enlace y se publica con su descripción.
@@ -179,7 +200,7 @@ export async function publicar(t: Tarea) {
       resultado.facebook = ini.video_id;
     } catch (e) { errores.push(`Reel de Facebook: ${(e as Error).message}`); }
   }
-  if (!historia && !reel && falta("facebook")) {
+  if (!historia && !reel && !laminas && falta("facebook")) {
     try {
       const r = t.imagen
         ? await graph<{ post_id?: string; id: string }>(`${t.page_id}/photos`, { url: t.imagen, caption: textoFb, access_token: t.page_token }, "POST")
@@ -191,17 +212,29 @@ export async function publicar(t: Tarea) {
     try {
       if (!t.ig_id) throw new Error("la página no tiene una cuenta de Instagram profesional vinculada");
       if (!t.imagen) throw new Error("Instagram necesita una imagen");
-      const c = await graph<{ id: string }>(`${t.ig_id}/media`, reel
+      const listo = async (id: string, veces: number) => {
+        for (let i = 0; i < veces; i++) {
+          const s = await graph<{ status_code?: string }>(id, { fields: "status_code", access_token: t.page_token! });
+          if (s.status_code === "FINISHED") return;
+          if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");
+          await espera(2000);
+        }
+      };
+      // Carrusel de Instagram: un contenedor por lámina y luego el carrusel con todas.
+      const hijos: string[] = [];
+      if (laminas) for (const url of laminas) {
+        const h = await graph<{ id: string }>(`${t.ig_id}/media`, { image_url: url, is_carousel_item: "true", access_token: t.page_token }, "POST");
+        await listo(h.id, 8);
+        hijos.push(h.id);
+      }
+      const c = await graph<{ id: string }>(`${t.ig_id}/media`, laminas
+        ? { media_type: "CAROUSEL", children: hijos.join(","), caption: textoIg, access_token: t.page_token }
+        : reel
         ? { video_url: t.imagen, media_type: "REELS", caption: textoIg, share_to_feed: "true", access_token: t.page_token }
         : historia
         ? { [video ? "video_url" : "image_url"]: t.imagen, media_type: "STORIES", access_token: t.page_token }
         : { image_url: t.imagen, caption: textoIg, access_token: t.page_token }, "POST");
-      for (let i = 0; i < (reel ? 45 : video ? 25 : 6); i++) {
-        const s = await graph<{ status_code?: string }>(c.id, { fields: "status_code", access_token: t.page_token });
-        if (s.status_code === "FINISHED") break;
-        if (s.status_code === "ERROR") throw new Error(video ? "Instagram no pudo procesar el video" : "Instagram no pudo procesar la imagen");
-        await espera(2000);
-      }
+      await listo(c.id, reel ? 45 : video ? 25 : laminas ? 10 : 6);
       const p = await graph<{ id: string }>(`${t.ig_id}/media_publish`, { creation_id: c.id, access_token: t.page_token }, "POST");
       resultado.instagram = p.id;
     } catch (e) { errores.push(`Instagram: ${(e as Error).message}`); }
