@@ -616,6 +616,11 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .registro-pasos .hecho { border-color: color-mix(in srgb, var(--c) 50%, var(--borde)); }
 .registro-campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 14px; }
 .registro-campo > span { font-weight: 600; color: var(--texto-2); }
+.registro-rubros { display: grid; gap: 8px; }
+.registro-rubro { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-radius: 12px; border: 1px solid #2a3345; background: #0b0f17; color: #fff; font: inherit; cursor: pointer; transition: border-color .15s, background .15s; }
+.registro-rubro small { color: var(--texto-3); font-size: 13px; line-height: 1.35; }
+.registro-rubro:hover { border-color: #3a4560; }
+.registro-rubro.activo { border-color: var(--azul); background: color-mix(in srgb, var(--azul) 12%, #0b0f17); box-shadow: 0 0 0 2px color-mix(in srgb, var(--azul) 35%, transparent); }
 .registro-campo em { font-style: normal; color: var(--texto-3); font-weight: 400; }
 .registro-campo input, .registro-campo select { width: 100%; min-width: 0; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--borde); background: #0b0f17; color: var(--texto); font: inherit; font-size: 16px; }
 .registro-campo input:focus, .registro-campo select:focus { outline: 2px solid var(--c); outline-offset: 1px; }
