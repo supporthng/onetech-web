@@ -107,10 +107,16 @@ export const PREGUNTAS: Record<Producto["slug"], [string, string][]> = {
   ],
   facthome: [
     ["¿Qué planes de financiamiento puedo dar?", "Los que tú definas: por meses, quincenas o semanas, con inicial, interés y cargos. El sistema arma la tabla de cuotas, imprime el contrato y lleva cada pago."],
-    ["¿Cómo cobro las cuotas?", "En la caja, en la oficina o en la calle: cada cobrador tiene su ruta en la app FactHome Cobrador, registra el abono y entrega el recibo. Ves la mora y los clientes atrasados al día."],
+    ["¿Cómo cobro las cuotas?", "En la caja, en la oficina o en la calle: cada cobrador tiene su ruta en la app FactHome Cobrador, registra el abono y entrega el recibo. En el centro de cobranzas ves la mora, los clientes atrasados y a quién cobrar primero."],
+    ["¿Me ayuda a decidir a quién darle crédito?", "Sí. Cada solicitud muestra un puntaje con el historial del cliente (contratos anteriores, atrasos y pagos) y se puede pasar a revisión antes de aprobarla."],
     ["¿Maneja las entregas?", "Sí. Programas la entrega, el cliente firma al recibir y quedan los números de serie y la garantía de cada artículo."],
     ["¿Funciona si se cae el internet?", "Sí. Cada tienda trabaja con su propio servidor, así que las cajas siguen vendiendo y se sincroniza cuando vuelve la conexión."],
     ["¿Factura con la DGII?", "Sí: e-CF firmado en la tienda, notas de crédito y el padrón de la DGII para completar el nombre del cliente con su RNC o cédula."],
+    ["¿Lleva la contabilidad?", "Sí. Cargas el catálogo de cuentas que trae (o armas el tuyo) y cada venta, cobro, compra, pago a proveedor, movimiento de banco y nómina hace su asiento solo. Tienes libro diario y mayor, balanza, estado de resultados y balance general cuando quieras."],
+    ["¿Saca el 606, el 607 y el 608?", "Sí. Escoges el mes, revisas lo que va y lo que falta corregir, y bajas el archivo para subirlo a la Oficina Virtual de la DGII."],
+    ["¿Puedo llevar los bancos y los pagos a proveedores?", "Sí. Registras tus cuentas de banco, depósitos, transferencias y caja chica, concilias cada cuenta con el estado del banco y controlas lo que debes a cada proveedor con sus vencimientos."],
+    ["¿Hace la nómina?", "Sí: quincenal o mensual, con los descuentos de TSS e ISR al día, volantes de pago, el resumen para la TSS y el IR-3, la regalía pascual y la liquidación cuando un empleado sale (preaviso, cesantía y vacaciones)."],
+    ["¿Cada empleado ve solo lo suyo?", "Sí. Vienen roles listos (gerente de tienda, encargado de cobros, cobrador, vendedor y contabilidad) y puedes crear los tuyos con los permisos que quieras."],
     ["Uso FactPOS Mueblería, ¿qué pasa conmigo?", "Sigues igual: tu sistema y tu licencia se mantienen. FactHome es la versión que ahora damos a las mueblerías nuevas."],
   ],
   fumipos: [
