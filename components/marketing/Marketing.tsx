@@ -505,9 +505,10 @@ function Agente({ n, conectado, guardado }: { n: Negocio; conectado: boolean; gu
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
         <label className="campo-form" style={{ flex: "1 1 160px" }}>Publicaciones por semana
           <input type="number" min={0} max={14} value={f.piloto_feed} onChange={(e) => setF({ ...f, piloto_feed: Math.max(0, Math.min(14, +e.target.value)) })} onBlur={() => guardar()} />
+          <small className="suave">{Math.round((f.piloto_feed * 4) / 7)} en carrusel y el resto con una imagen</small>
         </label>
         <label className="campo-form" style={{ flex: "1 1 160px" }}>Historias por semana
-          <input type="number" min={0} max={14} value={f.piloto_historias} onChange={(e) => setF({ ...f, piloto_historias: Math.max(0, Math.min(14, +e.target.value)) })} onBlur={() => guardar()} />
+          <input type="number" min={0} max={28} value={f.piloto_historias} onChange={(e) => setF({ ...f, piloto_historias: Math.max(0, Math.min(28, +e.target.value)) })} onBlur={() => guardar()} />
         </label>
         <label className="campo-form" style={{ flex: "1 1 160px" }}>Reels por semana
           <input type="number" min={0} max={7} value={f.piloto_reels} onChange={(e) => setF({ ...f, piloto_reels: Math.max(0, Math.min(7, +e.target.value)) })} onBlur={() => guardar()} />
