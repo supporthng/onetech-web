@@ -48,7 +48,7 @@ export const RUBROS_SERVI: RubroServi[] = [
     ejemplos: ["Entrega de botellones", "Pedido fijo semanal", "Venta de dispensadores"],
   },
   {
-    codigo: "limpieza", ruta: "limpieza", nombre: "Limpieza y desinfección", corto: "Limpieza", activo: false,
+    codigo: "limpieza", ruta: "limpieza", nombre: "Limpieza y desinfección", corto: "Limpieza", activo: true,
     gancho: "Que cada área quede marcada como limpia, con foto, y el cliente lo vea.",
     sub: "Servicios recurrentes por cliente y sucursal, checklist de áreas, insumos por servicio y la constancia firmada.",
     servicio: "limpieza", tecnico: "técnico",
@@ -57,7 +57,7 @@ export const RUBROS_SERVI: RubroServi[] = [
     ejemplos: ["Limpieza de oficina", "Limpieza profunda", "Desinfección"],
   },
   {
-    codigo: "piscinas", ruta: "piscinas", nombre: "Mantenimiento de piscinas", corto: "Piscinas", activo: false,
+    codigo: "piscinas", ruta: "piscinas", nombre: "Mantenimiento de piscinas", corto: "Piscinas", activo: true,
     gancho: "El pH y el cloro de cada piscina, medidos y guardados en cada visita.",
     sub: "Lecturas con rango normal y alerta cuando algo se sale, químicos aplicados, visitas semanales y venta de productos en la visita.",
     servicio: "mantenimiento", tecnico: "técnico",
@@ -84,7 +84,7 @@ export const RUBROS_SERVI: RubroServi[] = [
     ejemplos: ["Plomería", "Electricidad", "Pintura", "Reparaciones menores"],
   },
   {
-    codigo: "equipos", ruta: "equipos", nombre: "Mantenimiento de equipos", corto: "Equipos", activo: false,
+    codigo: "equipos", ruta: "equipos", nombre: "Mantenimiento de equipos", corto: "Equipos", activo: true,
     gancho: "Plantas eléctricas, ascensores y bombas: cada equipo con su historial y su próximo mantenimiento.",
     sub: "Ficha de cada equipo del cliente, mantenimientos preventivos programados y checklist técnico por visita.",
     servicio: "mantenimiento", tecnico: "técnico",

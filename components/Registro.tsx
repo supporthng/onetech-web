@@ -16,6 +16,9 @@ const RUBROS_SERVI: RubroServi[] = [
   { codigo: "fumigacion", nombre: "Fumigación y control de plagas", descripcion: "Rutas, certificados, garantías y control de plagas por cliente y sucursal." },
   { codigo: "aire_acondicionado", nombre: "Aire acondicionado y refrigeración", descripcion: "Mantenimientos preventivos, reparaciones e instalaciones, con el historial de cada equipo." },
   { codigo: "agua", nombre: "Distribución de agua (botellones)", descripcion: "Rutas de entrega, venta de botellones con cobro al entregar y envases prestados." },
+  { codigo: "limpieza", nombre: "Limpieza y desinfección", descripcion: "Servicios recurrentes por cliente y sucursal, con checklist de áreas." },
+  { codigo: "piscinas", nombre: "Mantenimiento de piscinas", descripcion: "Lecturas de pH y cloro con alertas, químicos y mantenimiento semanal." },
+  { codigo: "equipos", nombre: "Mantenimiento de equipos (plantas, ascensores…)", descripcion: "Plantas eléctricas, ascensores y bombas: historial por equipo y mantenimientos programados." },
 ];
 
 const ENTRAR: Record<Marca["slug"], string> = { factpos: "https://portal.factpos.app", facthome: "https://facthome.app", fumipos: "https://portal.factservi.app/login", prezcio: "https://prezcio.app/entrar" };
