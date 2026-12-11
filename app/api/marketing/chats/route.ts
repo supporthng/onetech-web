@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { adminDe, equipoDe, servidor } from "@/lib/marketing";
+import { SECRETO, adminDe, equipoDe, servidor } from "@/lib/marketing";
+import { numeroWhatsApp } from "@/lib/meta-anuncios";
 import { waEnviar } from "@/lib/redes";
 
 export const runtime = "nodejs";
@@ -16,7 +17,9 @@ export async function POST(req: Request) {
 
   if (b.accion === "config" || b.accion === "valeria") {
     const eq = await equipoDe(req);
-    const { data: neg } = await servidor().from("mk_negocios").select("id, responder_whatsapp").order("creado").limit(1).maybeSingle();
+    const { data: cfg } = await servidor().rpc("mk_wa_config", { p_secreto: SECRETO() });
+    const c0 = (cfg as { negocio_id: string; responder_whatsapp: boolean }[] | null)?.[0];
+    const neg = c0 ? { id: c0.negocio_id, responder_whatsapp: c0.responder_whatsapp } : null;
     if (!neg) return NextResponse.json({ error: "No hay negocio configurado" }, { status: 404 });
     if (b.accion === "valeria") {
       if (!eq?.total) return NextResponse.json({ error: "Solo el dueño puede encender o apagar a Valeria" }, { status: 403 });
@@ -52,8 +55,8 @@ export async function POST(req: Request) {
     const texto = (b.texto ?? "").trim().slice(0, 4000);
     if (!texto) return NextResponse.json({ error: "Escribe el mensaje" }, { status: 400 });
     if (!process.env.WHATSAPP_TOKEN) return NextResponse.json({ error: "Falta WHATSAPP_TOKEN en Vercel" }, { status: 500 });
-    // Ventas no lee mk_wa_numeros (solo administración total); el número se busca con el servidor.
-    const { data: n } = await servidor().from("mk_wa_numeros").select("phone_number_id").eq("negocio_id", conv.negocio_id).eq("activo", true).order("predeterminado", { ascending: false }).limit(1).maybeSingle();
+    // Ventas no lee mk_wa_numeros (solo administración total): el número se busca con una función del servidor.
+    const n = await numeroWhatsApp(conv.negocio_id);
     if (!n?.phone_number_id) return NextResponse.json({ error: "No hay un número de WhatsApp activo" }, { status: 400 });
     try { await waEnviar(n.phone_number_id, conv.usuario, texto, false); }
     catch (e) {
