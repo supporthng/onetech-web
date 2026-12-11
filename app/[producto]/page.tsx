@@ -298,7 +298,7 @@ const CARGA = {
 
 const ICONOS: Record<Producto["slug"], React.ReactNode[]> = {
   factpos: [I.caja, I.factura, I.inventario, I.dinero, I.nube],
-  facthome: [I.dinero, I.grafica, I.ruta, I.inventario, I.factura, I.caja, I.dinero, I.conector, I.grafica, I.factura, I.herramienta, I.nube],
+  facthome: [I.dinero, I.grafica, I.ruta, I.inventario, I.factura, I.caja, I.dinero, I.caja, I.grafica, I.factura, I.herramienta, I.nube],
   fumipos: [I.ruta, I.telefono, I.factura, I.herramienta, I.grafica],
   prezcio: [I.escaner, I.nube, I.etiqueta, I.grafica, I.qr, I.telefono],
 };
