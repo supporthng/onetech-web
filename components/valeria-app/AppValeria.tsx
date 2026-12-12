@@ -471,7 +471,7 @@ function Campanas() {
         <form className="va-tarjeta va-form" onSubmit={(e) => { e.preventDefault(); crear(); }}>
           <h2>Nueva campaña «Comenta»</h2>
           <label>Palabra que van a comentar
-            <input value={nueva.palabra} autoFocus maxLength={20} placeholder="Ej.: FUMIPOS" autoCapitalize="characters"
+            <input value={nueva.palabra} autoFocus maxLength={20} placeholder="Ej.: FACTSERVI" autoCapitalize="characters"
               onChange={(e) => setNueva({ ...nueva, palabra: e.target.value })} />
             {nueva.palabra && <small className="suave">Quedará como <b>{limpia(nueva.palabra) || "…"}</b></small>}
           </label>
