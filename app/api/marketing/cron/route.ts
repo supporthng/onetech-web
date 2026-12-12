@@ -9,7 +9,8 @@ async function correr(req: Request) {
   // Las vistas previas nunca deben reclamar publicaciones de la base compartida.
   if (process.env.VERCEL_ENV !== "production") return NextResponse.json({error:"Publicación automática deshabilitada fuera de producción"}, {status:403});
   const token = process.env.MK_CRON_TOKEN?.trim();
-  if (token && req.headers.get("authorization") !== `Bearer ${token}`) return NextResponse.json({error:"No autorizado"}, {status:401});
+  if (!token) return NextResponse.json({error:"Cron sin configuración"}, {status:503});
+  if (req.headers.get("authorization") !== `Bearer ${token}`) return NextResponse.json({error:"No autorizado"}, {status:401});
   if (!SECRETO()) return NextResponse.json({error:"Publicador sin configuración"}, {status:503});
   const db = servidor();
   const args = { p_secreto: SECRETO(), p_id: null };
