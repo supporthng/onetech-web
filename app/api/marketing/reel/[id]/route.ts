@@ -20,5 +20,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     try { mp4 = await crearReelSimple(p.tema, variante); version = `sencillo (${(e as Error).message.slice(0, 120).replace(/[^\x20-\x7E]/g, " ")})`; }
     catch (e2) { return Response.json({ error: (e2 as Error).message.slice(0, 300), primero: (e as Error).message.slice(0, 300) }, { status: 500 }); }
   }
-  return new Response(Buffer.from(mp4), { headers: { "Content-Type": "video/mp4", "Content-Length": String(mp4.length), "Cache-Control": "public, max-age=86400, s-maxage=604800", "X-Reel": version } });
+  const cabeceras = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400, s-maxage=604800", "X-Reel": version };
+  // El iPhone (Safari) solo reproduce un video si el servidor responde por partes (206); sin eso, sale el ícono tachado.
+  const rango = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
+  if (rango && (rango[1] || rango[2])) {
+    const total = mp4.length;
+    let inicio = rango[1] ? Number(rango[1]) : Math.max(0, total - Number(rango[2]));
+    let fin = rango[1] && rango[2] ? Math.min(Number(rango[2]), total - 1) : total - 1;
+    if (inicio >= total || inicio > fin) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${total}` } });
+    inicio = Math.max(0, inicio); fin = Math.max(inicio, fin);
+    return new Response(Buffer.from(mp4.subarray(inicio, fin + 1)), { status: 206, headers: { ...cabeceras, "Content-Length": String(fin - inicio + 1), "Content-Range": `bytes ${inicio}-${fin}/${total}` } });
+  }
+  return new Response(Buffer.from(mp4), { headers: { ...cabeceras, "Content-Length": String(mp4.length) } });
 }
