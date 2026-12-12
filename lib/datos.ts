@@ -183,7 +183,7 @@ export const PRODUCTOS: Producto[] = [
     ],
     dominio: "facthome.app",
     incluyeTodos: ["Tu negocio desde el celular o la computadora", "Caja rápida con catálogo y fotos de productos", "Venta a plazos y planes de financiamiento", "Solicitud y evaluación de crédito, y contratos", "Cobranza, rutas de cobro y app del cobrador", "Entregas con firma, series y garantías", "Facturación electrónica e-CF y NCF ante la DGII", "Inventario por sucursal y almacén central", "Cotizaciones y apartados", "Cuentas por pagar, bancos y caja chica", "Contabilidad, balance general y estado de resultados", "Formatos 606, 607 y 608", "Nómina, TSS, ISR y regalía pascual", "Roles por puesto: gerente, cobros, cobrador, vendedor y contabilidad", "Sigue vendiendo sin internet", "Reportes por sucursal", "Actualizaciones y soporte"],
-    ...niveles(2390, 53900, NIVELES_FACTPOS),
+    ...niveles(3490, 79900, NIVELES_FACTPOS),
   },
   {
     slug: "fumipos",
@@ -208,7 +208,7 @@ export const PRODUCTOS: Producto[] = [
     },
     dominio: "factservi.app",
     incluyeTodos: ["Administración desde el celular", "Rutas por región y técnico, con agenda del día", "Servicios recurrentes: cada N días, semanas o meses", "App del técnico que funciona sin internet", "Recordatorios al cliente por WhatsApp", "Clientes con varias sucursales", "Garantías automáticas y reprogramación de visitas", "Cotizaciones, contratos y facturación e-CF", "Importa tus clientes desde Excel", "Inventario, flotilla y reportes DGII", "Actualizaciones y soporte"],
-    ...niveles(2390, 53900, NIVELES_FUMIPOS),
+    ...niveles(2190, 49900, NIVELES_FUMIPOS),
   },
   {
     slug: "prezcio",

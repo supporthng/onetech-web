@@ -15,7 +15,7 @@ export const FLYERS = {
     nombre: "FactServi", logo: FUMIPOS, fondo: "#0B2530", tarjeta: "#12333F", acento: "#5EEAD4",
     t1: "Tus técnicos, rutas y facturas", t2: "en un solo sistema.",
     puntos: ["Rutas y servicios recurrentes por técnico", "App del técnico que funciona sin internet", "Constancias, contratos y facturación e-CF"],
-    precio: "2,390", url: "onetechrd.com/factservi",
+    precio: "2,190", url: "onetechrd.com/factservi",
   },
   prezcio: {
     nombre: "Prezcio", logo: PREZCIO, fondo: "#0B1F33", tarjeta: "#13304C", acento: "#FFD23F",
