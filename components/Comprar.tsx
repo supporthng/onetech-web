@@ -52,8 +52,12 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
   const precio = t.precios[periodo];
   const edicionId = t.edicion?.id ?? null;
   const nivelId = t.nivel?.id ?? null;
-  // Solo las formas de pago que el sistema ofrece (Prezcio no tiene pago único)
-  const periodos = PERIODOS.filter((x) => (t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
+  // Solo las formas de pago que ofrece el nivel elegido (Prezcio no tiene pago único; FactPOS Lite es solo anual)
+  const periodos = PERIODOS.filter((x) => (t.nivel?.precios.mensual != null || t.nivel?.precios.anual != null || t.nivel?.precios.unico != null ? [t.nivel] : t.niveles ?? [t]).some((v) => v.precios[x.id] != null));
+  const maxN = t.nivel?.maxSucursales ?? 50;
+  // Al elegir un nivel que no tiene esa forma de pago (Lite solo anual), pasar a la que sí tiene; y respetar su tope de sucursales
+  useEffect(() => { if (precio == null && periodos.length && !periodos.some((x) => x.id === periodo)) setPeriodo(periodos[0].id); }, [nivelId, periodo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (n > maxN) setN(maxN); }, [maxN, n]);
   const k = (p.ediciones ? 1 : 0) + (t.niveles ? 1 : 0);
   const sePuede = !!CLIENT_ID && precio != null && datosOk && !entrega;
   const extrasMonto = precio != null ? precioExtras(p, extras, periodo, nivelId) : 0;
@@ -137,7 +141,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
                   <button key={x.id} type="button" aria-pressed={activo} onClick={() => setNivel(x.id)}
                     style={{ textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6, background: activo ? "rgba(96,165,250,.10)" : "transparent", border: `1.5px solid ${activo ? p.color : "var(--borde)"}`, color: "inherit", font: "inherit" }}>
                     <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 16, color: activo ? p.color : "#fff" }}>{x.nombre}</span>
-                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "A medida"}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.porDia && x.precios[periodo] == null ? `Desde RD$ ${x.porDia} al día · pago anual` : x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "A medida"}</span>
                     <span style={{ fontSize: 13, lineHeight: 1.4 }} className="suave">{x.incluye}</span>
                   </button>
                 );
@@ -154,8 +158,8 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
           <div style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
             <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Quitar una sucursal" onClick={() => setN(Math.max(1, n - 1))}>−</button>
             <output aria-live="polite" style={{ minWidth: 40, textAlign: "center", fontFamily: "var(--sora)", fontWeight: 800, fontSize: 24 }}>{n}</output>
-            <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Agregar una sucursal" onClick={() => setN(Math.min(50, n + 1))}>+</button>
-            <span style={{ fontSize: 14 }} className="suave">la licencia se cobra por sucursal</span>
+            <button type="button" className="btn btn-borde" style={{ width: 48, padding: 0 }} aria-label="Agregar una sucursal" onClick={() => setN(Math.min(maxN, n + 1))}>+</button>
+            <span style={{ fontSize: 14 }} className="suave">{maxN === 1 ? "este plan es para una sucursal" : "la licencia se cobra por sucursal"}</span>
           </div>
         </Paso>}
         {p.extras && periodo !== "unico" && (

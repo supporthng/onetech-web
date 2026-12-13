@@ -14,7 +14,9 @@ export default function Precios({ p }: { p: Producto }) {
   const e = ediciones.find((x) => x.id === ed);
   const niveles = e?.niveles ?? p.niveles ?? [];
   if (!niveles.length) return null;
-  const destacado = niveles.length >= 3 ? 1 : -1;
+  // Destacado: Pro (o el del medio si no hay Pro)
+  const iPro = niveles.findIndex((n) => n.id === "pro");
+  const destacado = iPro >= 0 ? iPro : niveles.length >= 3 ? 1 : -1;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -42,6 +44,7 @@ export default function Precios({ p }: { p: Producto }) {
       <div className="planes" style={{ ["--c" as string]: p.color }}>
         {niveles.map((n, i) => {
           const v = anual ? n.precios.anual : n.precios.mensual;
+          const funciones = n.funciones ?? p.incluyeTodos;
           const dest = i === destacado;
           const items = n.incluye.split(/ · |\. /).map((s) => s.replace(/\.$/, "")).map((s) => s.charAt(0).toUpperCase() + s.slice(1)).filter(Boolean);
           return (
@@ -49,17 +52,18 @@ export default function Precios({ p }: { p: Producto }) {
               {dest && <span className="insignia" style={{ background: p.color, color: p.paleta[0] }}>Más elegido</span>}
               <h3 className="h3">{n.nombre}</h3>
               <div className="monto">
-                {v != null ? <><b>{rd(v)}</b><span>{anual ? "/ año" : "/ mes"}</span></> : <b style={{ fontSize: 28 }}>A medida</b>}
+                {n.porDia ? <><small style={{ fontSize: 15, marginRight: 6 }}>Desde</small><b>{rd(n.porDia)}</b><span>/ día</span></>
+                  : v != null ? <><b>{rd(v)}</b><span>{anual ? "/ año" : "/ mes"}</span></> : <b style={{ fontSize: 28 }}>A medida</b>}
               </div>
-              <p className="suave" style={{ margin: 0, fontSize: 13 }}>{v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
+              <p className="suave" style={{ margin: 0, fontSize: 13 }}>{n.porDia ? `Pago anual de ${rd(n.precios.anual ?? 0)} · contrato de 1 año` : v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
               <ul>{items.map((it) => <li key={it}>{it}</li>)}</ul>
-              {p.incluyeTodos && (
+              {funciones && (
                 <>
                   <p className="incluye-titulo">Funciones incluidas</p>
-                  <ul className="todos">{p.incluyeTodos.map((it) => <li key={it}>{it}</li>)}</ul>
+                  <ul className="todos">{funciones.map((it) => <li key={it}>{it}</li>)}</ul>
                 </>
               )}
-              {v != null
+              {v != null || n.porDia
                 ? <Link className="btn" href={`/comprar?p=${p.slug}${e ? `&e=${e.id}` : ""}&n=${n.id}`}
                     style={dest ? { background: p.color, color: p.paleta[0] } : { border: `1px solid ${p.color}`, color: p.color, background: "transparent" }}>Elegir {n.nombre}</Link>
                 : <a className="btn" href="#contacto" style={{ border: `1px solid ${p.color}`, color: p.color }}>Pedir cotización</a>}

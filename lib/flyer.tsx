@@ -9,19 +9,19 @@ export const FLYERS = {
     nombre: "FactPOS", logo: FACTPOS, fondo: "#0E1B26", tarjeta: "#15283A", acento: "#60A5FA",
     t1: "Vende rápido y factura e-CF,", t2: "aunque se vaya el internet.",
     puntos: ["Caja rápida con ofertas y precios por cliente", "Facturación electrónica e-CF con la DGII", "Inventario y ventas en tu celular"],
-    precio: "1,790", url: "onetechrd.com/factpos",
+    precio: "25", unidad: "al día", url: "onetechrd.com/factpos",
   },
   fumipos: {
     nombre: "FactServi", logo: FUMIPOS, fondo: "#0B2530", tarjeta: "#12333F", acento: "#5EEAD4",
     t1: "Tus técnicos, rutas y facturas", t2: "en un solo sistema.",
     puntos: ["Rutas y servicios recurrentes por técnico", "App del técnico que funciona sin internet", "Constancias, contratos y facturación e-CF"],
-    precio: "2,190", url: "onetechrd.com/factservi",
+    precio: "2,190", unidad: "al mes", url: "onetechrd.com/factservi",
   },
   prezcio: {
     nombre: "Prezcio", logo: PREZCIO, fondo: "#0B1F33", tarjeta: "#13304C", acento: "#FFD23F",
     t1: "Que tus clientes vean", t2: "el precio al instante.",
     puntos: ["Escanean y ven el precio y tus ofertas", "Funciona aun sin internet", "Precios directo de tu sistema, solos"],
-    precio: "1,990", url: "onetechrd.com/prezcio",
+    precio: "1,990", unidad: "al mes", url: "onetechrd.com/prezcio",
   },
 } as const;
 export type Flyer = keyof typeof FLYERS;
@@ -64,7 +64,7 @@ export async function flyer(slug: Flyer, foto: string | null): Promise<Uint8Arra
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: 290, padding: "22px 26px", borderRadius: 24, background: p.tarjeta }}>
               <span style={{ fontSize: 22, color: "#B8C4D6" }}>Desde</span>
               <span style={{ fontFamily: "Sora", fontSize: 44, lineHeight: 1.1 }}>{`RD$ ${p.precio}`}</span>
-              <span style={{ fontSize: 22, color: "#B8C4D6" }}>al mes · sin tarjeta</span>
+              <span style={{ fontSize: 22, color: "#B8C4D6" }}>{`${p.unidad} · sin tarjeta`}</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", flex: 1, padding: "22px 30px", borderRadius: 24, background: p.acento, color: p.fondo }}>
               <span style={{ fontSize: 24 }}>Registra tu empresa y descárgalo</span>

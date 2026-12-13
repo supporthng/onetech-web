@@ -23,7 +23,7 @@ export function calcular(slug: string, edicion: string | null, nivel: string | n
   const t = tarifa(p, edicion, nivel);
   const precio = t.precios[periodo];
   if (precio == null) return null;
-  const n = p.porNegocio ? 1 : Math.max(1, Math.min(50, Math.floor(sucursales)));
+  const n = p.porNegocio ? 1 : Math.max(1, Math.min(t.nivel?.maxSucursales ?? 50, Math.floor(sucursales)));
   const ex = precioExtras(p, extras, periodo, t.nivel?.id);
   const extrasTxt = periodo === "unico" ? "" : (p.extras ?? [])
     .filter((x) => !extraIncluido(x, t.nivel?.id))

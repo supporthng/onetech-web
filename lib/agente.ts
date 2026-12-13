@@ -5,7 +5,9 @@ import { publico, rd } from "@/lib/tienda";
 
 /** Lo que el agente sabe: sale de los mismos datos que la web, así no se desactualiza. */
 const dinero = (v: number | null | undefined) => (v == null ? "se cotiza" : rd(v));
-const nivel = (n: Nivel) => `   - ${n.nombre}: ${dinero(n.precios.mensual)}/mes, ${dinero(n.precios.anual)}/año${n.precios.unico ? `, pago único ${dinero(n.precios.unico)}` : ""}. ${n.incluye}`;
+const nivel = (n: Nivel) => n.porDia
+  ? `   - ${n.nombre} (FactPOS Lite): desde RD$ ${n.porDia} al día, solo pago anual (${dinero(n.precios.anual)} al año, contrato de 1 año). ${n.incluye}. Trae: ${(n.funciones ?? []).join(", ")}.`
+  : `   - ${n.nombre}: ${dinero(n.precios.mensual)}/mes, ${dinero(n.precios.anual)}/año${n.precios.unico ? `, pago único ${dinero(n.precios.unico)}` : ""}. ${n.incluye}`;
 
 /** Qué sistemas se mencionan (por nombre o por tipo de negocio), para darle a Valeria solo la información que hace falta. */
 const SEÑALES: Record<string, RegExp> = {

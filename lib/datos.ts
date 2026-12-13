@@ -33,7 +33,15 @@ export const extraIncluido = (x: Extra, nivel: string | null | undefined) => !!n
 type Planes = { mensual: string | null; anual: string | null };
 
 /** Nivel de un plan (Básico, Pro, Empresarial): cambia límites y soporte, no las funciones. */
-export type Nivel = { id: string; nombre: string; incluye: string; precios: Record<Periodo, number | null>; planes: Planes };
+export type Nivel = {
+  id: string; nombre: string; incluye: string; precios: Record<Periodo, number | null>; planes: Planes;
+  /** Lo que trae este nivel, si no son las funciones de todo el sistema (FactPOS Lite trae menos). */
+  funciones?: string[];
+  /** Enganche en pesos al día (FactPOS Lite: RD$ 25). */
+  porDia?: number;
+  /** Máximo de sucursales que se pueden comprar con este nivel. */
+  maxSucursales?: number;
+};
 
 export type Edicion = {
   id: string;
@@ -62,6 +70,33 @@ const NIVELES_FUMIPOS: [string, string, string] = [
   "Equipos sin límite · soporte prioritario y capacitación de tu personal",
 ];
 
+
+/**
+ * FactPOS Lite (plan «Emprendedores»): todo en una computadora, solo pago anual con contrato de 1 año.
+ * El enganche es «desde 25 pesos al día»: RD$ 9,125 al año (25 × 365), tratado como los demás precios de la web.
+ * En FactPOS el plan se reconoce por el nombre «Emprendedores» (250 e-CF al mes, 3 usuarios, 1 sucursal y 1 caja).
+ */
+const LITE: Nivel = {
+  id: "emprendedores",
+  nombre: "Emprendedores",
+  incluye: "FactPOS Lite · todo en una computadora: 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y 2 usuarios · contrato anual",
+  precios: { mensual: null, anual: 25 * 365, unico: null },
+  planes: { mensual: null, anual: null },
+  porDia: 25,
+  maxSucursales: 1,
+  funciones: [
+    "Ventas y facturación con e-CF y NCF ante la DGII",
+    "Cotizaciones y facturas por cobrar",
+    "Productos e inventario con ajustes",
+    "Compras a suplidores",
+    "Clientes y cuentas por cobrar",
+    "Cierre de caja impreso",
+    "Tus ventas y reportes en el celular",
+    "Sigue vendiendo sin internet",
+    "Respaldo diario de tu información",
+    "Actualizaciones y soporte",
+  ],
+};
 
 /** Pago anual en todos los sistemas: 12 meses por el precio de 11 (un mes gratis). */
 export const MESES_ANUAL = 11;
@@ -149,14 +184,15 @@ export const PRODUCTOS: Producto[] = [
     },
     // Precio de cada edición en RD$ por sucursal, con sus niveles Básico, Pro y Empresarial.
     ediciones: [
-      { id: "base", nombre: "FactPOS", ...niveles(1790, 41900, NIVELES_FACTPOS) },
-      { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2690, 59900, NIVELES_FACTPOS) },
-      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2990, 65900, NIVELES_FACTPOS) },
-      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(2090, 47900, NIVELES_FACTPOS) },
+      // La edición base suma FactPOS Lite (Emprendedores) antes de Básico; su precio de edición sigue siendo el de Básico.
+      ((b) => ({ id: "base", nombre: "FactPOS", ...b, niveles: [LITE, ...b.niveles] }))(niveles(1490, 35900, NIVELES_FACTPOS)),
+      { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2290, 50900, NIVELES_FACTPOS) },
+      { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2490, 55900, NIVELES_FACTPOS) },
+      { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(1790, 40900, NIVELES_FACTPOS) },
     ],
     dominio: "factpos.app",
     incluyeTodos: ["Tu negocio desde el celular o la computadora: inventario, ventas y reportes", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
-    precios: { mensual: 1790, anual: 1790 * MESES_ANUAL, unico: 41900 },
+    precios: { mensual: 1490, anual: 1490 * MESES_ANUAL, unico: 35900 },
     planes: { mensual: null, anual: null },
   },
   {
@@ -265,6 +301,8 @@ export const aUSD = (rd: number) => Math.round((rd / TASA) * 100) / 100;
 
 /** Precio mensual más bajo del sistema (entre sus ediciones), para mostrar "Desde RD$ …". */
 export function desde(p: Producto) {
+  const dia = [...(p.ediciones ?? []).flatMap((e) => e.niveles ?? []), ...(p.niveles ?? [])].map((n) => n.porDia).filter((x): x is number => x != null);
+  if (dia.length) return `Desde RD$ ${Math.min(...dia)} al día`;
   const v = [p.precios.mensual, ...(p.ediciones ?? []).map((e) => e.precios.mensual), ...(p.niveles ?? []).map((n) => n.precios.mensual)].filter((x): x is number => x != null);
   return v.length ? `Desde RD$ ${Math.min(...v).toLocaleString("es-DO")} al mes${p.porNegocio ? "" : " por sucursal"}` : null;
 }
@@ -277,7 +315,8 @@ export const rutaDe = (p: Pick<Producto, "slug" | "ruta">) => p.ruta ?? p.slug;
 export function tarifa(p: Producto, edicion: string | null | undefined, nivel?: string | null) {
   const e = p.ediciones?.find((x) => x.id === edicion) ?? p.ediciones?.[0];
   const lista = e?.niveles ?? (e ? undefined : p.niveles);
-  const n = lista?.find((x) => x.id === nivel) ?? lista?.[0];
+  // Sin nivel elegido: el primero con precio mensual (Básico), no FactPOS Lite, que es solo anual
+  const n = lista?.find((x) => x.id === nivel) ?? lista?.find((x) => x.precios.mensual != null) ?? lista?.[0];
   const base = e?.nombre ?? p.nombre;
   return {
     edicion: e ?? null,

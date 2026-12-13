@@ -15,7 +15,7 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
   const t = tarifa(p, edicion, nivel);
   const base = t.precios[periodo];
   if (base == null) return null;
-  const n = p.porNegocio ? 1 : Math.max(1, Math.min(50, Math.floor(sucursales)));
+  const n = p.porNegocio ? 1 : Math.max(1, Math.min(t.nivel?.maxSucursales ?? 50, Math.floor(sucursales)));
   const per = PERIODOS.find((x) => x.id === periodo)!;
   const lic = Math.max(1, Math.min(20, Math.floor(licencias) || 1));
   const lineas: LineaDesglose[] = [];
