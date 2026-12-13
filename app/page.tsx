@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icono } from "@/components/ui";
 import Contacto from "@/components/Contacto";
-import { CONTACTO, EMPRESA, EQUIPOS, PASOS, PRODUCTOS, rutaDe } from "@/lib/datos";
+import { CONTACTO, EMPRESA, EQUIPOS, LITE, PASOS, PRODUCTOS, rutaDe } from "@/lib/datos";
 
 const SECTORES = ["Supermercados", "Colmados", "Farmacias", "Restaurantes y bares", "Fumigadoras", "Mueblerías", "Autolavados", "Talleres", "Oficinas", "Empresas de servicios"];
 
@@ -25,6 +25,38 @@ const TRAZOS: Record<string, React.ReactNode> = {
 export default function Inicio() {
   return (
     <>
+      {/* ---------- FactPOS Lite: el enganche ---------- */}
+      <section className="lite" id="lite" aria-labelledby="lite-titulo">
+        <div className="lite-brillo" aria-hidden="true" />
+        <div className="contenedor lite-interior">
+          <div className="lite-texto">
+            <p className="lite-sello">Nuevo · FactPOS Lite</p>
+            <h2 id="lite-titulo" className="lite-titulo">Facturación electrónica <span>desde</span></h2>
+            <div className="lite-precio" aria-label={`RD$ ${LITE.porDia} al día`}>
+              <small>RD$</small><b>{LITE.porDia}</b><em>al día</em>
+            </div>
+            <p className="lite-lead">Vende, factura con e-CF ante la DGII, cotiza y controla tu inventario desde una sola computadora. Todo lo que tu negocio necesita para empezar.</p>
+            <div className="acciones">
+              <Link href="/factpos#descargas" className="btn lite-btn">Pruébalo 15 días gratis</Link>
+              <Link href="/comprar?p=factpos&e=base&n=emprendedores" className="btn btn-borde">Lo quiero</Link>
+            </div>
+            <p className="lite-letra">Plan anual de RD$ {(LITE.precios.anual ?? 0).toLocaleString("en-US")} · 1 sucursal y 1 caja · hasta 250 e-CF al mes · 3 usuarios</p>
+            <p className="lite-incluye">Incluye</p>
+            <ul className="lite-funciones">
+              {(LITE.funciones ?? []).map((f) => <li key={f}>{f}</li>)}
+            </ul>
+          </div>
+          <div className="lite-pantalla">
+            <div className="lite-marco">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/materiales/factpos-caja.webp" alt="Pantalla real de la caja de FactPOS con una venta en curso" width={1200} height={750} loading="eager" />
+            </div>
+            <div className="lite-chapa lite-chapa-1">🧾 Factura electrónica e-CF</div>
+            <div className="lite-chapa lite-chapa-2">⚡ Funciona sin internet</div>
+          </div>
+        </div>
+      </section>
+
       {/* ---------- Portada ---------- */}
       <section className="inicio-portada" id="inicio">
         <div className="rejilla-fondo" aria-hidden="true" />

@@ -76,7 +76,7 @@ const NIVELES_FUMIPOS: [string, string, string] = [
  * El enganche es «desde 25 pesos al día»: RD$ 9,125 al año (25 × 365), tratado como los demás precios de la web.
  * En FactPOS el plan se reconoce por el nombre «Emprendedores» (250 e-CF al mes, 3 usuarios, 1 sucursal y 1 caja).
  */
-const LITE: Nivel = {
+export const LITE: Nivel = {
   id: "emprendedores",
   nombre: "Emprendedores",
   incluye: "FactPOS Lite · todo en una computadora: 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y 2 usuarios · contrato anual",
