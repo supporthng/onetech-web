@@ -2,14 +2,14 @@ import { PERIODOS, PRODUCTOS, TASA, aUSD, extraIncluido, precioExtras, tarifa, t
 
 /**
  * Desglose de un precio para cotizaciones y propuestas: cada línea con su monto y el porqué.
- * Los montos son en RD$ y sin ITBIS; el ITBIS (18%) se muestra aparte. Usa las mismas reglas que el cobro (lib/paypal.ts).
+ * Los montos son en RD$ y sin ITBIS: los sistemas se compran en línea sin ITBIS. Solo si se pide (conItbis) se suma el 18% aparte. Usa las mismas reglas que el cobro (lib/paypal.ts).
  */
 export type LineaDesglose = { concepto: string; detalle: string; monto: number };
 export type Desglose = { producto: string; plan: string; periodo: string; lineas: LineaDesglose[]; subtotal: number; itbis: number; total: number; totalUsd: number };
 
 const ITBIS = 0.18;
 
-export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}, licencias = 1, conItbis = true): Desglose | null {
+export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}, licencias = 1, conItbis = false): Desglose | null {
   const p = PRODUCTOS.find((x) => x.slug === slug);
   if (!p) return null;
   const t = tarifa(p, edicion, nivel);
