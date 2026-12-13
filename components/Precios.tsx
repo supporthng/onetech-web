@@ -55,7 +55,7 @@ export default function Precios({ p }: { p: Producto }) {
                 {n.porDia ? <><small style={{ fontSize: 15, marginRight: 6 }}>Desde</small><b>{rd(n.porDia)}</b><span>/ día</span></>
                   : v != null ? <><b>{rd(v)}</b><span>{anual ? "/ año" : "/ mes"}</span></> : <b style={{ fontSize: 28 }}>A medida</b>}
               </div>
-              <p className="suave" style={{ margin: 0, fontSize: 13 }}>{n.porDia ? `Pago anual de ${rd(n.precios.anual ?? 0)} · contrato de 1 año` : v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
+              <p className="suave" style={{ margin: 0, fontSize: 13 }}>{n.porDia ? <>Equivale a <b style={{ color: "var(--texto)" }}>{rd(Math.round((n.precios.anual ?? 0) / 12))} al mes</b> · pago anual de {rd(n.precios.anual ?? 0)}</> : v == null ? "Cotizamos según tu operación" : p.porNegocio ? "por negocio" : "por sucursal"}</p>
               <ul>{items.map((it) => <li key={it}>{it}</li>)}</ul>
               {funciones && (
                 <>

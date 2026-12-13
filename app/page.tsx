@@ -35,6 +35,7 @@ export default function Inicio() {
             <div className="lite-precio" aria-label={`RD$ ${LITE.porDia} al día`}>
               <small>RD$</small><b>{LITE.porDia}</b><em>al día</em>
             </div>
+            <p className="lite-mes">Equivale a <b>RD$ {Math.round((LITE.precios.anual ?? 0) / 12).toLocaleString("en-US")} al mes</b></p>
             <p className="lite-lead">Vende, factura con e-CF ante la DGII, cotiza y controla tu inventario desde una sola computadora. Todo lo que tu negocio necesita para empezar.</p>
             <div className="acciones">
               <Link href="/factpos#descargas" className="btn lite-btn">Pruébalo 15 días gratis</Link>

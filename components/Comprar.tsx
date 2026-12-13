@@ -141,7 +141,7 @@ export default function Comprar({ inicial, edicionInicial, nivelInicial }: { ini
                   <button key={x.id} type="button" aria-pressed={activo} onClick={() => setNivel(x.id)}
                     style={{ textAlign: "left", cursor: "pointer", borderRadius: 14, padding: "14px 16px", display: "flex", flexDirection: "column", gap: 6, background: activo ? "rgba(96,165,250,.10)" : "transparent", border: `1.5px solid ${activo ? p.color : "var(--borde)"}`, color: "inherit", font: "inherit" }}>
                     <span style={{ fontFamily: "var(--sora)", fontWeight: 800, fontSize: 16, color: activo ? p.color : "#fff" }}>{x.nombre}</span>
-                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.porDia && x.precios[periodo] == null ? `Desde RD$ ${x.porDia} al día · pago anual` : x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "A medida"}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{x.porDia && x.precios[periodo] == null ? `RD$ ${x.porDia} al día (RD$ ${Math.round((x.precios.anual ?? 0) / 12)} al mes) · pago anual` : x.precios[periodo] != null ? `${fmt(x.precios[periodo]!)} ${per.nota}` : "A medida"}</span>
                     <span style={{ fontSize: 13, lineHeight: 1.4 }} className="suave">{x.incluye}</span>
                   </button>
                 );

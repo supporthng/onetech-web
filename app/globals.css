@@ -845,6 +845,8 @@ button.va-linea { width: 100%; background: transparent; border: 0; border-top: 1
 .lite-precio small { font-size: clamp(26px, 3vw, 40px); font-weight: 700; color: #A3E635; margin-top: 14px; }
 .lite-precio b { font-size: clamp(120px, 16vw, 200px); font-weight: 800; letter-spacing: -.06em; background: linear-gradient(180deg, #ffffff 20%, #A3E635 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lite-precio em { align-self: flex-end; font-style: normal; font-size: clamp(24px, 2.6vw, 34px); font-weight: 700; color: #fff; margin-bottom: 18px; }
+.lite-mes { display: inline-block; margin: 0 0 18px; padding: 8px 16px; border-radius: 12px; background: rgba(163,230,53,.12); border: 1px solid rgba(163,230,53,.35); font-size: 18px; color: var(--texto-2); }
+.lite-mes b { color: #A3E635; font-family: var(--sora); }
 .lite-lead { margin: 0 0 18px; font-size: 18px; color: var(--texto-2); max-width: 560px; }
 .lite-funciones { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; }
 .lite-funciones li { position: relative; padding-left: 28px; font-size: 15px; color: var(--texto); }
