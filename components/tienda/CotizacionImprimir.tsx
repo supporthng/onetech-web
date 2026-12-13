@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { sb } from "@/lib/sesion";
 
-type Q = { numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number; detalle?: string }[]; total: number; vence: string; nota: string | null; creado: string };
+type Q = { numero: number; cliente: { nombre?: string; negocio?: string; telefono?: string }; items: { nombre: string; precio: number; cantidad: number; detalle?: string }[]; total: number; itbis?: boolean; vence: string; nota: string | null; creado: string };
 const fecha = (s: string) => new Date(s.length === 10 ? s + "T12:00:00" : s).toLocaleDateString("es-DO", { day: "numeric", month: "short", year: "numeric" });
 const n2 = (v: number) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -58,6 +58,8 @@ export default function CotizacionImprimir() {
           </tbody>
         </table>
 
+        {c.itbis && (() => { const sub = c.items.reduce((s, i) => s + i.precio * i.cantidad, 0); return (
+          <div className="cot-sub"><div><span>Subtotal</span><span>{n2(sub)}</span></div><div><span>ITBIS 18%</span><span>{n2(c.total - sub)}</span></div></div>); })()}
         <div className="cot-total"><div><span>Total RD$</span><b>{n2(c.total)}</b></div></div>
 
         <div className="cot-pie">

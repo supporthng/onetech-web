@@ -9,7 +9,7 @@ export type Desglose = { producto: string; plan: string; periodo: string; lineas
 
 const ITBIS = 0.18;
 
-export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}, licencias = 1): Desglose | null {
+export function desglose(slug: string, edicion: string | null, nivel: string | null, periodo: Periodo, sucursales: number, extras: Record<string, number> = {}, licencias = 1, conItbis = true): Desglose | null {
   const p = PRODUCTOS.find((x) => x.slug === slug);
   if (!p) return null;
   const t = tarifa(p, edicion, nivel);
@@ -43,7 +43,7 @@ export function desglose(slug: string, edicion: string | null, nivel: string | n
   // Una licencia por razón social: cada una lleva su propio RNC y su certificado, así que todo se repite por cada una
   if (lic > 1) for (const l of lineas) { l.detalle = l.detalle.replace(/\.?$/, ".") + ` Se repite en cada una de las ${lic} licencias (una por razón social).`; l.monto *= lic; l.concepto += ` × ${lic} licencias`; }
   const subtotal = lineas.reduce((a, l) => a + l.monto, 0);
-  const itbis = Math.round(subtotal * ITBIS);
+  const itbis = conItbis ? Math.round(subtotal * ITBIS) : 0;
   return { producto: p.nombre, plan: t.nombre, periodo: per.nombre, lineas, subtotal, itbis, total: subtotal + itbis, totalUsd: aUSD(subtotal + itbis) };
 }
 export { TASA };

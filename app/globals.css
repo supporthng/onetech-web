@@ -686,6 +686,8 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 .cot-tabla th:last-child, .cot-tabla td:last-child { padding-right: 0; }
 .cot-tabla td { padding: 9px 8px; border-bottom: 1px solid #e3dfd6; text-align: right; vertical-align: top; white-space: nowrap; }
 .cot-tabla td:first-child { white-space: normal; }
+.cot-sub { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-bottom: 8px; font-size: 13px; color: #334155; }
+.cot-sub > div { display: flex; gap: 28px; min-width: 240px; justify-content: space-between; }
 .cot-total { display: flex; justify-content: flex-end; }
 .cot-total > div { display: flex; align-items: baseline; gap: 20px; padding: 14px 20px; border-radius: 12px; background: #8DB8FF; color: #0b1220; }
 .cot-total span { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }

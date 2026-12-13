@@ -5,7 +5,7 @@ import { sb } from "@/lib/sesion";
 import { rd } from "@/lib/tienda";
 import { fecha, wa, type Item } from "./comun";
 
-type Cot = { id: string; numero: number; clave: string; cliente: { nombre?: string; negocio?: string; telefono?: string; correo?: string }; items: Item[]; total: number; vence: string; estado: string; nota: string | null; pedido_id: string | null; creado: string };
+type Cot = { id: string; numero: number; clave: string; cliente: { nombre?: string; negocio?: string; telefono?: string; correo?: string }; items: Item[]; total: number; itbis?: boolean; vence: string; estado: string; nota: string | null; pedido_id: string | null; creado: string };
 type Prod = { id: string; nombre: string; precio: number; existencia: number };
 const en15 = () => { const d = new Date(); d.setDate(d.getDate() + 15); return d.toISOString().slice(0, 10); };
 const enlaceDe = (c: Cot) => `${location.origin}/tienda/cotizacion?id=${c.id}&clave=${c.clave}`;
@@ -52,14 +52,17 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
   const items = f.items ?? [];
   const setItems = (x: Item[]) => setF({ ...f, items: x });
   const cli = (k: keyof NonNullable<Cot["cliente"]>, v: string) => setF({ ...f, cliente: { ...f.cliente, [k]: v } });
-  const total = items.reduce((s, i) => s + (Number(i.precio) || 0) * (Number(i.cantidad) || 0), 0);
+  const subtotal = items.reduce((s, i) => s + (Number(i.precio) || 0) * (Number(i.cantidad) || 0), 0);
+  // ITBIS opcional: por defecto no se menciona; si se marca, se suma el 18% aparte (igual que calcula la base)
+  const itbis = f.itbis ? Math.round(subtotal * 1.18) - subtotal : 0;
+  const total = subtotal + itbis;
 
   async function guardar(): Promise<Cot | null> {
     if (!f.cliente?.nombre?.trim()) { setAviso("Escribe el nombre del cliente."); return null; }
     const lineas = items.filter((i) => i.nombre.trim() && i.cantidad > 0).map((i) => ({ ...i, nombre: i.nombre.trim(), detalle: i.detalle?.trim() || undefined, precio: Number(i.precio) || 0, cantidad: Math.max(1, Math.floor(Number(i.cantidad))) }));
     if (!lineas.length) { setAviso("Agrega al menos una línea."); return null; }
     setOcupado(true);
-    const datos = { cliente: f.cliente, items: lineas, vence: f.vence, nota: f.nota?.trim() || null };
+    const datos = { cliente: f.cliente, items: lineas, vence: f.vence, nota: f.nota?.trim() || null, itbis: !!f.itbis };
     const r = f.id ? await sb().from("cotizaciones").update(datos).eq("id", f.id).select().single() : await sb().from("cotizaciones").insert(datos).select().single();
     setOcupado(false);
     if (r.error) { setAviso(r.error.message); return null; }
@@ -94,7 +97,7 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
             <div key={k} className="linea-cot">
               <input aria-label="Descripción" value={i.nombre} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, nombre: e.target.value } : x)))} />
               <input aria-label="Cantidad" type="number" min={1} value={i.cantidad} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, cantidad: Number(e.target.value) } : x)))} />
-              <input aria-label="Precio RD$ con ITBIS" type="number" min={0} value={i.precio} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, precio: Number(e.target.value) } : x)))} />
+              <input aria-label="Precio RD$" type="number" min={0} value={i.precio} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, precio: Number(e.target.value) } : x)))} />
               <b>{rd((Number(i.precio) || 0) * (Number(i.cantidad) || 0))}</b>
               <button type="button" className="btn btn-borde" aria-label="Quitar línea" onClick={() => setItems(items.filter((_, j) => j !== k))}>✕</button>
               <textarea aria-label="Detalle o características (opcional)" rows={2} style={{ gridColumn: "1 / -1" }} placeholder="Detalle o características de esta línea (opcional): sale en letra pequeña debajo de la descripción" value={i.detalle ?? ""} onChange={(e) => setItems(items.map((x, j) => (j === k ? { ...x, detalle: e.target.value } : x)))} />
@@ -107,7 +110,13 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
             </select>
             <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { producto_id: null, nombre: "", precio: 0, cantidad: 1 }])}>+ Línea libre (servicio, instalación…)</button>
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, fontSize: 18 }}>Total con ITBIS <b style={{ fontFamily: "var(--sora)" }}>{rd(total)}</b></div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+              <input type="checkbox" checked={!!f.itbis} onChange={(e) => setF({ ...f, itbis: e.target.checked })} /> Agregar ITBIS (18%) aparte
+            </label>
+            {f.itbis && <span className="suave" style={{ fontSize: 14 }}>Subtotal {rd(subtotal)} · ITBIS 18% {rd(itbis)}</span>}
+            <div style={{ display: "flex", gap: 10, fontSize: 18 }}>Total <b style={{ fontFamily: "var(--sora)" }}>{rd(total)}</b></div>
+          </div>
         </div>
         <label className="campo-form">Condiciones (opcional, una por línea)<textarea rows={4} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder={"Garantía de los equipos\nTiempo de instalación\nForma de pago…"} /></label>
       </fieldset>
