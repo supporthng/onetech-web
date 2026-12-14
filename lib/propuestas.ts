@@ -1,5 +1,5 @@
 /** Propuestas por WhatsApp de cada sistema: textos y materiales. Los enlaces pasan por /p/<código>/<qué>, que cuenta quién los abre. */
-export type SistemaId = "factpos" | "facthome" | "fumipos" | "prezcio";
+export type SistemaId = "onetech" | "factpos" | "facthome" | "fumipos" | "prezcio";
 export type Que = "video" | "presentacion" | "web" | "hablar";
 
 export const CONTACTO_NOMBRE = "Onessis De Leon";
@@ -30,6 +30,37 @@ Puede probarlo *gratis por ${dias} días*. ¿Le gustaría que coordinemos una de
 const lista = (v: string[]) => v.map((x) => `✅ ${x}`).join("\n");
 
 export const SISTEMAS: Sistema[] = [
+  {
+    // Presentación de la empresa con todos los sistemas, para cuando el cliente aún no sabe cuál necesita
+    id: "onetech", nombre: "Onetech", color: "#2DD4BF", dias: 15,
+    video: `${base}/historia-onetech.mp4`, presentacion: `${base}/presentacion-onetech.pdf`,
+    previaVideo: `${base}/onetech-video.jpg`, previaPresentacion: `${base}/presentacion-onetech.jpg`,
+    descripcion: "Software dominicano para vender, facturar con e-CF y controlar tu negocio: FactPOS, FactHome, FactServi y Prezcio.",
+    plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
+
+Somos una empresa dominicana de tecnología, desde 2016. Hacemos sistemas para que su negocio venda, facture con *e-CF ante la DGII* y se controle desde el celular:
+
+🛒 *FactPOS*: punto de venta para colmados, minimarkets, supermercados, farmacias, bares y tiendas. Facturación electrónica desde *RD$25 al día*.
+🛋️ *FactHome*: ventas a crédito, cobranza y entregas para mueblerías y tiendas de electrodomésticos.
+🧰 *FactServi*: rutas, técnicos, constancias y cobros para empresas de servicios.
+🏷️ *Prezcio*: verificadores de precios en pantalla para tiendas y supermercados.
+
+Todos funcionan aunque se vaya el internet, con soporte en español por WhatsApp. También instalamos equipos: computadoras, impresoras, lectores y redes.
+
+📊 Presentación con todos los sistemas y precios:
+{presentacion}
+
+🎬 Conózcanos en 30 segundos:
+{video}
+
+🌐 Vea todos los productos:
+{web}
+
+Puede probar cualquiera *gratis por 15 días*. ¿Me cuenta a qué se dedica su negocio y le recomiendo el ideal?
+
+📲 *Solicite información* por WhatsApp:
+{hablar}`,
+  },
   {
     id: "factpos", nombre: "FactPOS", color: "#60A5FA", dias: 15,
     video: `${base}/factpos-promo.mp4`, presentacion: `${base}/presentacion-factpos.pdf`,
