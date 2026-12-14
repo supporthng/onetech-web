@@ -5,6 +5,11 @@ export type Que = "video" | "presentacion" | "web" | "hablar";
 export const CONTACTO_NOMBRE = "Onessis De Leon";
 export const WEB_PRODUCTOS = "https://www.onetechrd.com/#productos";
 
+/** Web y redes de Onetech, a la vista en cada propuesta. */
+const REDES = `🌐 Página web: https://www.onetechrd.com
+📸 Instagram: https://www.instagram.com/onetechrd
+👍 Facebook: https://www.facebook.com/111622920532233`;
+
 type Sistema = {
   id: SistemaId; nombre: string; color: string; dias: number;
   video: string; presentacion: string; previaVideo: string; previaPresentacion: string;
@@ -21,6 +26,8 @@ const cierre = (nombre: string, dias: number, otros: string) => `🎬 Vea el vid
 
 🌐 Conozca nuestros demás productos (${otros}):
 {web}
+
+${REDES}
 
 Puede probarlo *gratis por ${dias} días*. ¿Le gustaría que coordinemos una demostración esta semana?
 
@@ -53,8 +60,7 @@ Todos funcionan aunque se vaya el internet, con soporte en español por WhatsApp
 🎬 Conózcanos en menos de un minuto:
 {video}
 
-🌐 Vea todos los productos:
-{web}
+${REDES}
 
 Puede probar cualquiera *gratis por 15 días*. ¿Me cuenta a qué se dedica su negocio y le recomiendo el ideal?
 
