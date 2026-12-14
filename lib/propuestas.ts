@@ -33,7 +33,7 @@ export const SISTEMAS: Sistema[] = [
   {
     // Presentación de la empresa con todos los sistemas, para cuando el cliente aún no sabe cuál necesita
     id: "onetech", nombre: "Onetech", color: "#2DD4BF", dias: 15,
-    video: `${base}/historia-onetech.mp4`, presentacion: `${base}/presentacion-onetech.pdf`,
+    video: `${base}/video-onetech.mp4`, presentacion: `${base}/presentacion-onetech.pdf`,
     previaVideo: `${base}/onetech-video.jpg`, previaPresentacion: `${base}/presentacion-onetech.jpg`,
     descripcion: "Software dominicano para vender, facturar con e-CF y controlar tu negocio: FactPOS, FactHome, FactServi y Prezcio.",
     plantilla: `¡Hola {nombre}! 👋 Le saluda {contacto}, de Onetech.
@@ -50,7 +50,7 @@ Todos funcionan aunque se vaya el internet, con soporte en español por WhatsApp
 📊 Presentación con todos los sistemas y precios:
 {presentacion}
 
-🎬 Conózcanos en 30 segundos:
+🎬 Conózcanos en menos de un minuto:
 {video}
 
 🌐 Vea todos los productos:
