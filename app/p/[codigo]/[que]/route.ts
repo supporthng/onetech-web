@@ -27,7 +27,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ codigo: str
     : `https://wa.me/${CONTACTO.whatsapp}?text=${encodeURIComponent(`Hola, vi la propuesta de ${s.nombre} y quiero más información`)}`;
 
   if (bot && q !== "web") {
-    const t = q === "video" ? `${s.nombre} · Video (1 minuto)` : q === "presentacion" ? `${s.nombre} · Presentación con planes y precios` : `${s.nombre} · Solicite información por WhatsApp`;
+    const t = q === "video" ? `${s.nombre} · Video (1 minuto)` : q === "presentacion" ? `${s.nombre} · ${s.id === "onetech" ? "Presentación de nuestros sistemas" : "Presentación con planes y precios"}` : `${s.nombre} · Solicite información por WhatsApp`;
     const img = q === "video" ? s.previaVideo : s.previaPresentacion;
     const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(t)}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Onetech"><meta property="og:title" content="${esc(t)}">

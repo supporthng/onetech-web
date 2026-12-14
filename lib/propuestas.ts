@@ -47,7 +47,7 @@ Somos una empresa dominicana de tecnología, desde 2016. Hacemos sistemas para q
 
 Todos funcionan aunque se vaya el internet, con soporte en español por WhatsApp. También instalamos equipos: computadoras, impresoras, lectores y redes.
 
-📊 Presentación con todos los sistemas y precios:
+📊 Presentación con todos los sistemas:
 {presentacion}
 
 🎬 Conózcanos en menos de un minuto:
