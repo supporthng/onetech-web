@@ -8,7 +8,7 @@ export const WEB_PRODUCTOS = "https://www.onetechrd.com/#productos";
 /** Web y redes de Onetech, a la vista en cada propuesta. */
 const REDES = `🌐 Página web: https://www.onetechrd.com
 📸 Instagram: https://www.instagram.com/onetechrd
-👍 Facebook: https://www.facebook.com/111622920532233`;
+📘 Facebook: https://www.facebook.com/onessistechnology`;
 
 type Sistema = {
   id: SistemaId; nombre: string; color: string; dias: number;
