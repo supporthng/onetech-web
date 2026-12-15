@@ -4,12 +4,15 @@ on:
     paths:
       - 'docs/sql/valeria-carruseles-propuesta.sql'
       - '.github/workflows/valeria-sql.yml'
+      - 'app/api/marketing/**'
+      - 'lib/marketing-*.ts'
   push:
     branches:
       - marketing-identidad-historias
     paths:
       - 'docs/sql/valeria-carruseles-propuesta.sql'
       - '.github/workflows/valeria-sql.yml'
+      - 'app/api/marketing/**'
       - 'lib/marketing-*.ts'
   workflow_dispatch:
 permissions:
