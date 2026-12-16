@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL } from "@/lib/tienda";
 import { imagenMarca } from "@/lib/imagen-marca";
@@ -10,30 +11,56 @@ export async function crearCarruselAutonomo(negocio:string,grupo:string,producto
   const sb=createClient(SUPABASE_URL,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const bucket=sb.storage.from("marketing");
   const raiz=negocio+"/carruseles";
+  const manifiesto=raiz+"/"+grupo+".json";
+  // A missing object must be distinguished from an unavailable storage service.
+  async function recuperar() {
+    const {data,error}=await bucket.list(raiz,{search:grupo+".json",limit:100});
+    if(error) throw error;
+    if(!data?.some(x=>x.name===grupo+".json")) return null;
+    const r=await bucket.download(manifiesto);
+    if(r.error || !r.data) throw new Error("Manifiesto no verificable");
+    const c=JSON.parse(await r.data.text());
+    if(c.id!==grupo || c.producto!==producto || JSON.stringify(c.laminas)!==JSON.stringify(laminas)
+      || !Array.isArray(c.imagenes) || c.imagenes.length!==laminas.length
+      || !c.imagenes.every((u:unknown,i:number)=>typeof u==="string" &&
+        (u===bucket.getPublicUrl(raiz+"/"+grupo+"/"+i+".png").data.publicUrl ||
+         (u.startsWith(bucket.getPublicUrl(raiz+"/"+grupo+"/intentos/").data.publicUrl) && u.endsWith("/"+i+".png")))))
+      throw new Error("Manifiesto existente incompatible; requiere conciliación");
+    return c;
+  }
+  const existente=await recuperar();
+  if(existente) return existente;
+  const intento=raiz+"/"+grupo+"/intentos/"+randomUUID();
   const rutas:string[]=[];
+  let manifiestoIntentado=false;
   try {
     const imagenes:string[]=[];
     for(const [i,titulo] of laminas.entries()){
-      const ruta=raiz+"/"+grupo+"/"+i+".png";
+      const ruta=intento+"/"+i+".png";
       const datos=await imagenMarca(titulo,producto,i);
+      rutas.push(ruta); // Even a timed-out upload may have succeeded.
       const {error}=await bucket.upload(ruta,Buffer.from(datos),{contentType:"image/png",upsert:false});
       if(error)throw error;
-      rutas.push(ruta);
       imagenes.push(bucket.getPublicUrl(ruta).data.publicUrl);
     }
     const coleccion={id:grupo,producto,laminas,imagenes,fecha:new Date().toISOString()};
-    const {error}=await bucket.upload(raiz+"/"+grupo+".json",Buffer.from(JSON.stringify(coleccion)),{contentType:"application/json",upsert:false});
+    manifiestoIntentado=true;
+    const {error}=await bucket.upload(manifiesto,Buffer.from(JSON.stringify(coleccion)),{contentType:"application/json",upsert:false});
     if(error)throw error;
     return coleccion;
   } catch(e) {
+    if(manifiestoIntentado) {
+      // Never remove assets after an uncertain manifest write: it may reference them.
+      const ganador=await recuperar();
+      if(ganador) return ganador;
+      throw new AggregateError([e],"Resultado del manifiesto incierto; conservar imágenes para conciliación");
+    }
     if(rutas.length) {
       try {
         const {error}=await bucket.remove(rutas);
         if(error) throw error;
       } catch {
-        // Do not delete paths that were not confirmed as uploaded by this attempt.
-        // A failed rollback requires reconciliation before another attempt.
-        throw new AggregateError([e], "Carrusel incompleto: limpieza no confirmada; requiere conciliación");
+        throw new AggregateError([e],"Carrusel incompleto: limpieza no confirmada; requiere conciliación");
       }
     }
     throw e;
