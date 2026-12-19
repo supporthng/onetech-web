@@ -39,8 +39,9 @@ export default function Productos() {
           <button key={p.id} type="button" className="fila-admin" onClick={() => setEdit(p)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.fotos[0] ? <img src={foto(p.fotos[0])!} alt="" /> : <span className="sin-foto mini" aria-hidden="true">{p.nombre.slice(0, 1)}</span>}
-            <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}><b>{p.nombre}</b><small className="suave" style={{ display: "block" }}>{cats.find((c) => c.id === p.categoria_id)?.nombre ?? "Sin categoría"}{!p.activo ? " · oculto" : ""}{p.destacado ? " · destacado" : ""}</small></span>
-            <span style={{ textAlign: "right" }}><b>{rd(p.precio)}</b>{costos[p.id] && <small className="suave" style={{ display: "block" }}>Costo {rd(costos[p.id].costo)} · gana {ganancia(Number(p.precio), costos[p.id].costo)}</small>}<small className={p.existencia > 0 ? "suave" : ""} style={{ display: "block", color: p.existencia > 0 ? undefined : "#FF8A80" }}>{p.existencia} en existencia</small></span>
+            <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}><b>{p.nombre}</b><small className="suave" style={{ display: "block" }}>{cats.find((c) => c.id === p.categoria_id)?.nombre ?? "Sin categoría"}{!p.activo ? " · oculto" : ""}{p.destacado ? " · destacado" : ""}</small>
+              {costos[p.id] && <small className="suave" style={{ display: "block" }}>Costo {rd(costos[p.id].costo)} · gana {ganancia(Number(p.precio), costos[p.id].costo)}</small>}</span>
+            <span style={{ textAlign: "right", flexShrink: 0, whiteSpace: "nowrap" }}><b>{rd(p.precio)}</b><small className={p.existencia > 0 ? "suave" : ""} style={{ display: "block", color: p.existencia > 0 ? undefined : "#FF8A80" }}>{p.existencia} en existencia</small></span>
           </button>
         ))}
         {ver.length === 0 && <p className="suave">Todavía no hay productos. Agrega el primero.</p>}
