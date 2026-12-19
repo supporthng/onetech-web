@@ -18,7 +18,8 @@ export default function ValeriaEquipo({ completa = false, ventas = false }: { co
   // Voz: hablarle con el micrófono y, si se activa, que lea sus respuestas.
   const [conVoz, setConVoz] = useState(false);
   useEffect(() => { try { setConVoz(localStorage.getItem("valeria-voz") === "1"); } catch {} }, []);
-  const dictado = useDictado((t, final) => { setTexto(t); if (final) enviar(t, true); });
+  // Habla todo lo que necesites (con pausas); al tocar ■ o Enviar, se manda completo.
+  const dictado = useDictado((t, final) => { setTexto(t); if (final && t.trim()) enviar(t, true); });
 
   useEffect(() => { try { const g = sessionStorage.getItem(CLAVE); if (g) setMsgs(JSON.parse(g)); } catch {} }, []);
   useEffect(() => { try { sessionStorage.setItem(CLAVE, JSON.stringify(msgs.slice(-30))); } catch {} fin.current?.scrollIntoView({ block: "end" }); }, [msgs, abierta]);
@@ -64,14 +65,14 @@ export default function ValeriaEquipo({ completa = false, ventas = false }: { co
             <div ref={fin} />
           </div>
           {dictado.error && <small style={{ color: "#FF8A80", padding: "0 14px" }}>{dictado.error}</small>}
-          <form className="ve-form" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
+          <form className="ve-form" onSubmit={(e) => { e.preventDefault(); if (dictado.escuchando) dictado.parar(); else enviar(texto); }}>
             {dictado.disponible && (
               <button type="button" className={"ve-mic" + (dictado.escuchando ? " activo" : "")} onClick={dictado.escuchando ? dictado.parar : dictado.empezar}
-                aria-label={dictado.escuchando ? "Dejar de escuchar" : "Hablarle a Valeria"} disabled={pensando}>{dictado.escuchando ? "■" : "🎤"}</button>
+                aria-label={dictado.escuchando ? "Terminar y enviar" : "Hablarle a Valeria"} disabled={pensando}>{dictado.escuchando ? "■" : "🎤"}</button>
             )}
-            <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} placeholder={dictado.escuchando ? "Te escucho…" : "Escribe o habla a Valeria…"} aria-label="Mensaje para Valeria"
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); enviar(texto); } }} />
-            <button type="submit" className="btn btn-azul" disabled={pensando || !texto.trim()}>Enviar</button>
+            <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} placeholder={dictado.escuchando ? "Te escucho… toca ■ cuando termines" : "Escribe o habla a Valeria…"} aria-label="Mensaje para Valeria"
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (dictado.escuchando) dictado.parar(); else enviar(texto); } }} />
+            <button type="submit" className="btn btn-azul" disabled={pensando || (!texto.trim() && !dictado.escuchando)}>Enviar</button>
           </form>
         </div>
       )}

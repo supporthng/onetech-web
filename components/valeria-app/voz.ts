@@ -11,39 +11,72 @@ type Reconocedor = {
 };
 type ConReconocedor = Window & { SpeechRecognition?: new () => Reconocedor; webkitSpeechRecognition?: new () => Reconocedor };
 
-/** Dictado: mientras escucha va entregando el texto; al terminar, el texto final. */
+/** Dictado continuo: escucha hasta que la persona toca parar (aunque haga pausas para pensar) y va entregando el texto.
+ *  Al parar entrega el texto completo con final = true. El iPhone corta el reconocimiento tras un silencio:
+ *  cuando pasa, se vuelve a encender solo y se suma lo dicho antes. */
 export function useDictado(alTexto: (texto: string, final: boolean) => void) {
   const [escuchando, setEscuchando] = useState(false);
   const [error, setError] = useState("");
   const rec = useRef<Reconocedor | null>(null);
+  const sesion = useRef({ activo: false, base: "", actual: "", inicio: 0 });
   const cb = useRef(alTexto); cb.current = alTexto;
   const [disponible, setDisponible] = useState(false);
   useEffect(() => { const w = window as ConReconocedor; setDisponible(!!(w.SpeechRecognition ?? w.webkitSpeechRecognition)); }, []);
 
-  const parar = useCallback(() => { rec.current?.stop(); }, []);
-  const empezar = useCallback(() => {
+  const unir = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join(" ");
+  /** Termina y entrega el texto completo (final). */
+  const terminar = useCallback(() => {
+    const s = sesion.current;
+    if (!s.activo) return;
+    s.activo = false;
+    const r = rec.current; rec.current = null;
+    if (r) { r.onend = null; r.onresult = null; r.onerror = null; try { r.stop(); } catch {} }
+    setEscuchando(false);
+    const total = unir(s.base, s.actual);
+    s.base = ""; s.actual = "";
+    cb.current(total, true);
+  }, []);
+
+  const arrancar = useCallback(() => {
     const w = window as ConReconocedor;
     const Clase = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Clase) { setError("Este navegador no reconoce la voz. Usa Chrome en Android o Safari en iPhone."); return; }
-    hablar(""); // si Valeria está hablando, se calla para escuchar
+    const s = sesion.current;
+    if (!Clase || !s.activo) return;
     const r = new Clase();
-    r.lang = "es-DO"; r.continuous = false; r.interimResults = true;
-    let texto = "";
+    r.lang = "es-DO"; r.continuous = true; r.interimResults = true;
     r.onresult = (e) => {
-      let parcial = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) texto += t; else parcial += t;
-      }
-      cb.current((texto + parcial).trim(), false);
+      // Se rearma con todos los resultados de esta vuelta: así no se repiten frases (Safari reenvía las finales).
+      let t = "";
+      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      s.actual = t;
+      cb.current(unir(s.base, t), false);
     };
-    r.onerror = (e) => setError(e.error === "not-allowed" || e.error === "service-not-allowed" ? "Permite el micrófono para hablarle a Valeria." : e.error === "no-speech" ? "No te escuché. Toca el micrófono y habla." : "");
-    r.onend = () => { setEscuchando(false); rec.current = null; if (texto.trim()) cb.current(texto.trim(), true); };
-    rec.current = r; setError(""); setEscuchando(true);
-    try { r.start(); } catch { setEscuchando(false); }
-  }, []);
-  useEffect(() => () => rec.current?.stop(), []);
-  return { escuchando, empezar, parar, error, disponible };
+    r.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { setError("Permite el micrófono para hablarle a Valeria."); terminar(); }
+      // «no-speech» y «aborted» son pausas: se sigue escuchando.
+    };
+    r.onend = () => {
+      if (rec.current !== r) return;
+      s.base = unir(s.base, s.actual); s.actual = "";
+      // Tope de 5 minutos por si quedó encendido sin querer.
+      if (!s.activo || Date.now() - s.inicio > 5 * 60_000) { terminar(); return; }
+      try { arrancar(); } catch { terminar(); }
+    };
+    rec.current = r;
+    try { r.start(); } catch { setError("Toca el micrófono para seguir hablando."); terminar(); }
+  }, [terminar]);
+
+  const empezar = useCallback(() => {
+    const w = window as ConReconocedor;
+    if (!(w.SpeechRecognition ?? w.webkitSpeechRecognition)) { setError("Este navegador no reconoce la voz. Usa Chrome en Android o Safari en iPhone."); return; }
+    hablar(""); // si Valeria está hablando, se calla para escuchar
+    sesion.current = { activo: true, base: "", actual: "", inicio: Date.now() };
+    setError(""); setEscuchando(true);
+    arrancar();
+  }, [arrancar]);
+
+  useEffect(() => () => { sesion.current.activo = false; const r = rec.current; rec.current = null; if (r) { r.onend = null; try { r.stop(); } catch {} } }, []);
+  return { escuchando, empezar, parar: terminar, error, disponible };
 }
 
 /** Valeria lee en voz alta (voz en español del teléfono). Texto vacío = callarse. */
