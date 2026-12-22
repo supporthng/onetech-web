@@ -3,7 +3,7 @@ import { imagenFestiva, imagenHistoria, productoDe, titularVisual, zonaFoto } fr
 import { capturaMarketing } from "@/lib/capturas-marketing";
 import { esPresentacion, imagenOnetech, imagenPresentacion } from "@/lib/imagen-presentacion";
 import { imagenLamina, laminasDe } from "@/lib/imagen-carrusel";
-import { CAJA, LECTOR, NATURAL, PERSONAS_RD } from "@/lib/escenas";
+import { CAJA, LECTOR, NATURAL, personasRd } from "@/lib/escenas";
 import { IMAGEN_IA, SECRETO, generarFoto } from "@/lib/marketing";
 
 /** Estilos que no usan foto (respaldo si la foto con IA no sale): pantalla real (dos veces), editorial y minimalista. */
@@ -27,7 +27,7 @@ async function fotoDe(nota: { foto: string }, id: string, p: { tema: string; tex
   if (guardada) { nota.foto = "guardada"; return { datos: new Uint8Array(Buffer.from(guardada.datos, "base64")), tipo: guardada.tipo }; }
   if (!IMAGEN_IA) { nota.foto = "ia apagada"; return undefined; }
   const escena = (producto && ESCENAS[producto]) || "Dominican small business owner at work in a real local shop or office.";
-  const prompt = `Candid everyday photo in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Natural expressions, realistic anatomy and hands. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks. ${PERSONAS_RD} ${NATURAL}`;
+  const prompt = `Candid everyday photo in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Natural expressions, realistic anatomy and hands. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks. ${personasRd(id)} ${NATURAL}`;
   try {
     const f = await generarFoto({ prompt, aspectRatio: proporcion, uso: "imagen" });
     const g = await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: id, p_datos: Buffer.from(f.datos).toString("base64"), p_tipo: f.tipo });

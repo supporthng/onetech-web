@@ -14,7 +14,7 @@ export const Plan = z.object({
     redes: z.array(z.enum(["facebook", "instagram"])).min(1),
     tema: z.string().describe("El gancho: frase corta y potente, máximo 8 palabras; va escrita en grande en la imagen"),
     texto: z.string().describe("Feed: texto final con llamado a la acción y hashtags. Historia: SOLO la frase que va escrita en la imagen, máximo 14 palabras, sin hashtags"),
-    prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen. Las personas son dominicanas jóvenes (22 a 40 años) con rasgos afrocaribeños y mestizos; no pongas edades mayores salvo que la escena lo pida"),
+    prompt_imagen: z.string().describe("Descripción en inglés de la imagen a generar, sin texto escrito dentro de la imagen. Las personas son dominicanas jóvenes (22 a 40 años), de todos los tonos de piel del país (blancos, indios, mulatos y negros), variando entre publicaciones; no pongas edades mayores salvo que la escena lo pida"),
     gancho: z.enum(["pregunta", "dato", "error_comun", "historia", "lista", "reto", "beneficio"]).describe("Estilo del gancho (prueba A/B): pregunta que pica, dato o número, error común, mini historia, lista de 3, reto o pregunta para comentar, beneficio directo"),
     escena_problema: z.string().describe("SOLO reels (en lo demás, vacío): escena 2 del video, el problema del dueño de negocio en máximo 9 palabras, por ejemplo «Cuadres que no cuadran y mercancía que se pierde»"),
     escena_solucion: z.string().describe("SOLO reels (en lo demás, vacío): escena 3, cómo lo resuelve el sistema nombrándolo, máximo 10 palabras, por ejemplo «FactPOS cuadra tu caja solo, en segundos»"),
