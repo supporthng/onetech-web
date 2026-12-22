@@ -19,8 +19,9 @@ export function personasRd(semilla: string) {
   return `PEOPLE: real people from the Dominican Republic, which is a mixed country: skin tones from white to tan to brown to black, all common; ${MEZCLAS[h % MEZCLAS.length]}. Mostly young adults between 22 and 40 years old; at most one older person, only if the scene requires it. Look like everyday people in Santo Domingo or Santiago, not generic stock models.`;
 }
 
-/** Que la foto parezca tomada con un celular en un negocio real, no una foto de estudio ni de banco de imágenes (lo pidió el dueño). */
-export const NATURAL = "STYLE: candid smartphone photo taken by a coworker, everyday snapshot, not a professional shoot. Ordinary indoor or daylight lighting with fluorescent or window light, no golden hour, no dramatic cinematic light, no bokeh-heavy portrait look. Slight imperfections: a bit of grain, not perfectly centered, real everyday clutter, worn surfaces, ordinary clothes. People busy with their task, not posing, not looking at the camera, no model-like faces, no perfect skin or teeth, no stock photo smiles. Plain natural colors, no filter, no HDR, no heavy retouching.";
+/** Foto comercial pero creíble (lo pidió el dueño: ni de banco de imágenes ni triste). Negocio limpio y bien puesto,
+ *  buena luz y gente con buena energía, sin pose de modelo ni luz de cine. */
+export const NATURAL = "STYLE: professional commercial photo for a business ad, but believable and natural. A clean, bright, well-organized and attractive modern Dominican business, nicely stocked shelves, good even lighting (bright daylight or clean store lights), fresh and vivid but true colors. People look well-groomed, confident and in a good mood, with genuine relaxed smiles, busy with their task, not posing for the camera. If the scene shows a problem, show it lightly (mild doubt or a busy moment), never sad, stressed, dirty, run-down or tragic. No peeling walls, no dim or gloomy light, no dramatic cinematic grading, no heavy bokeh, no plastic skin.";
 
 /** Negocios donde trabaja FactPOS: cada foto toma uno según la publicación, para no mostrar siempre colmados (lo pidió el dueño). */
 const NEGOCIOS_POS = [
