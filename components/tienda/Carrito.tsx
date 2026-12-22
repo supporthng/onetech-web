@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState } from "react";
 
+/** Máximo por producto en el carrito. Lo que no hay en existencia se vende «por pedido» (se pide al proveedor). */
+const TOPE = 99;
+
 export type Linea = { id: string; slug: string; nombre: string; precio: number; foto: string | null; existencia: number; cantidad: number };
 type Ctx = { lineas: Linea[]; poner: (l: Omit<Linea, "cantidad">, cantidad?: number) => void; cambiar: (id: string, cantidad: number) => void; vaciar: () => void; total: number; cuenta: number };
 
@@ -20,10 +23,10 @@ export function ProveedorCarrito({ children }: { children: React.ReactNode }) {
 
   const poner: Ctx["poner"] = (l, cantidad = 1) => setLineas((xs) => {
     const ya = xs.find((x) => x.id === l.id);
-    if (ya) return xs.map((x) => x.id === l.id ? { ...x, ...l, cantidad: Math.min(l.existencia, x.cantidad + cantidad) } : x);
-    return [...xs, { ...l, cantidad: Math.min(l.existencia, cantidad) }];
+    if (ya) return xs.map((x) => x.id === l.id ? { ...x, ...l, cantidad: Math.min(TOPE, x.cantidad + cantidad) } : x);
+    return [...xs, { ...l, cantidad: Math.min(TOPE, cantidad) }];
   });
-  const cambiar: Ctx["cambiar"] = (id, cantidad) => setLineas((xs) => cantidad <= 0 ? xs.filter((x) => x.id !== id) : xs.map((x) => x.id === id ? { ...x, cantidad: Math.min(x.existencia, cantidad) } : x));
+  const cambiar: Ctx["cambiar"] = (id, cantidad) => setLineas((xs) => cantidad <= 0 ? xs.filter((x) => x.id !== id) : xs.map((x) => x.id === id ? { ...x, cantidad: Math.min(TOPE, cantidad) } : x));
   const vaciar = () => setLineas([]);
   const total = lineas.reduce((t, x) => t + x.precio * x.cantidad, 0);
   const cuenta = lineas.reduce((t, x) => t + x.cantidad, 0);
@@ -51,10 +54,9 @@ export function BotonCarrito() {
 export function Agregar({ l, grande }: { l: Omit<Linea, "cantidad">; grande?: boolean }) {
   const { poner } = useCarrito();
   const [ok, setOk] = useState(false);
-  if (l.existencia <= 0) return <span className="agotado">Agotado</span>;
   return (
     <button type="button" className={`btn ${grande ? "btn-azul" : "btn-borde"} agregar`} onClick={() => { poner(l); setOk(true); setTimeout(() => setOk(false), 1600); }}>
-      {ok ? "✓ Agregado" : "Agregar al carrito"}
+      {ok ? "✓ Agregado" : l.existencia > 0 ? "Agregar al carrito" : "Pedir por encargo"}
     </button>
   );
 }

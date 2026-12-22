@@ -70,7 +70,7 @@ export async function equiposTienda(texto: string) {
   const { data } = await q;
   return {
     tienda: "https://www.onetechrd.com/tienda",
-    productos: (data ?? []).map((p) => ({ nombre: p.nombre, marca: p.marca, resumen: p.resumen, precio: rd(p.precio), antes: p.precio_antes ? rd(p.precio_antes) : null, disponible: p.existencia > 0, garantia: p.garantia, enlace: `https://www.onetechrd.com/tienda/${p.slug}` })),
+    productos: (data ?? []).map((p) => ({ nombre: p.nombre, marca: p.marca, resumen: p.resumen, precio: rd(p.precio), antes: p.precio_antes ? rd(p.precio_antes) : null, disponible: p.existencia > 0 ? "en existencia" : "por pedido (se encarga al proveedor; se confirma la entrega por WhatsApp)", garantia: p.garantia, enlace: `https://www.onetechrd.com/tienda/${p.slug}` })),
   };
 }
 

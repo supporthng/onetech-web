@@ -97,7 +97,7 @@ export default function Pagar({ contraEntrega, transferencia, envio, zonas = [] 
               <div className="cantidad">
                 <button type="button" aria-label="Quitar uno" onClick={() => cambiar(l.id, l.cantidad - 1)}>−</button>
                 <output>{l.cantidad}</output>
-                <button type="button" aria-label="Agregar uno" disabled={l.cantidad >= l.existencia} onClick={() => cambiar(l.id, l.cantidad + 1)}>+</button>
+                <button type="button" aria-label="Agregar uno" disabled={l.cantidad >= 99} onClick={() => cambiar(l.id, l.cantidad + 1)}>+</button>
               </div>
               <b className="linea-total">{rd(l.precio * l.cantidad)}</b>
             </div>
