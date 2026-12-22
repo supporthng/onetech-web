@@ -42,7 +42,7 @@ export default async function Ficha({ params }: { params: Promise<{ slug: string
               <b className="precio" style={{ fontSize: 34 }}>{rd(p.precio)}</b>
               <span className="suave" style={{ fontSize: 13, marginLeft: 8 }}>ITBIS incluido</span>
             </div>
-            <span className={p.existencia > 0 ? "stock" : "stock no"}>{p.existencia > 0 ? (p.existencia <= 3 ? `Quedan ${p.existencia}` : "Disponible") : "Agotado por ahora"}</span>
+            <span className={p.existencia > 0 ? "stock" : "stock no"}>{p.existencia > 0 ? (p.existencia <= 3 ? `Quedan ${p.existencia}` : "Disponible") : "Por pedido · te confirmamos la entrega por WhatsApp"}</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               <Agregar grande l={{ id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), foto: fotos[0] ?? null, existencia: p.existencia }} />
               {consulta && <a className="btn btn-borde" href={consulta} target="_blank" rel="noopener">Preguntar por WhatsApp</a>}

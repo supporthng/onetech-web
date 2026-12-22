@@ -60,7 +60,7 @@ function Tarjeta({ p, estado, recargar }: { p: Pedido; estado: (p: Pedido, e: st
   const subtotal = p.items.reduce((s, i) => s + i.precio * i.cantidad, 0);
 
   function copiarParaFactPOS() {
-    const lineas = p.items.map((i) => `${i.cantidad} x ${i.nombre} @ ${i.precio}`).join("\n");
+    const lineas = p.items.map((i) => `${i.cantidad} x ${i.nombre} @ ${i.precio}${Number((i as { por_pedido?: number }).por_pedido) > 0 ? ` (${(i as { por_pedido?: number }).por_pedido} por pedido)` : ""}`).join("\n");
     const txt = [
       `Pedido #${p.numero} — Tienda Onetech`,
       p.cliente.comprobante ? `Comprobante: Crédito fiscal (B01 / E31)` : `Comprobante: Consumo`,
@@ -83,7 +83,7 @@ function Tarjeta({ p, estado, recargar }: { p: Pedido; estado: (p: Pedido, e: st
       </div>
       <div className="pedido-cols">
         <div style={{ fontSize: 14 }}>
-          {p.items.map((i, k) => <div key={k}>{i.cantidad} × {i.nombre} <span className="suave">({rd(i.precio)})</span></div>)}
+          {p.items.map((i, k) => <div key={k}>{i.cantidad} × {i.nombre} <span className="suave">({rd(i.precio)})</span>{Number((i as { por_pedido?: number }).por_pedido) > 0 && <b style={{ color: "#E9A23B", marginLeft: 6 }}>· {(i as { por_pedido?: number }).por_pedido} por pedido (pedir al proveedor)</b>}</div>)}
           {p.envio > 0 || p.zona ? <div className="suave" style={{ marginTop: 6 }}>Subtotal {rd(subtotal)} · Envío {p.zona ? `(${p.zona}) ` : ""}{Number(p.envio) ? rd(p.envio) : "gratis"}</div> : null}
           {p.nota_cliente && <div style={{ marginTop: 6 }}><i>«{p.nota_cliente}»</i></div>}
         </div>

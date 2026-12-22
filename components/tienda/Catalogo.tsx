@@ -43,7 +43,7 @@ export default function Catalogo({ categorias, productos }: { categorias: Catego
                   <div>
                     {p.precio_antes && p.precio_antes > p.precio && <s className="antes">{rd(p.precio_antes)}</s>}
                     <b className="precio">{rd(p.precio)}</b>
-                    <span className={p.existencia > 0 ? "stock" : "stock no"}>{p.existencia > 0 ? (p.existencia <= 3 ? `Quedan ${p.existencia}` : "Disponible") : "Agotado"}</span>
+                    <span className={p.existencia > 0 ? "stock" : "stock no"}>{p.existencia > 0 ? (p.existencia <= 3 ? `Quedan ${p.existencia}` : "Disponible") : "Por pedido"}</span>
                   </div>
                   <Agregar l={{ id: p.id, slug: p.slug, nombre: p.nombre, precio: Number(p.precio), foto: f, existencia: p.existencia }} />
                 </div>
