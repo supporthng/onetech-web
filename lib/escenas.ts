@@ -21,3 +21,32 @@ export function personasRd(semilla: string) {
 
 /** Que la foto parezca tomada con un celular en un negocio real, no una foto de estudio ni de banco de imágenes (lo pidió el dueño). */
 export const NATURAL = "STYLE: candid smartphone photo taken by a coworker, everyday snapshot, not a professional shoot. Ordinary indoor or daylight lighting with fluorescent or window light, no golden hour, no dramatic cinematic light, no bokeh-heavy portrait look. Slight imperfections: a bit of grain, not perfectly centered, real everyday clutter, worn surfaces, ordinary clothes. People busy with their task, not posing, not looking at the camera, no model-like faces, no perfect skin or teeth, no stock photo smiles. Plain natural colors, no filter, no HDR, no heavy retouching.";
+
+/** Negocios donde trabaja FactPOS: cada foto toma uno según la publicación, para no mostrar siempre colmados (lo pidió el dueño). */
+const NEGOCIOS_POS = [
+  "a small Dominican minimarket with snacks, drinks and cleaning products",
+  "a Dominican liquor store (licorería) with shelves of rum, beer boxes and a cooler",
+  "a Dominican hardware store (ferretería) with tools, paint cans, screws and pipes",
+  "a Dominican clothing and shoe store with racks of clothes and shoe boxes",
+  "a Dominican neighborhood pharmacy with medicine shelves behind the counter",
+  "a Dominican car wash and auto detailing shop with a car being cleaned in the bay",
+  "a casual Dominican restaurant or bar with tables and a cashier counter",
+  "a Dominican mechanic workshop (taller) with a car on a lift and auto parts on shelves",
+  "a small Dominican colmado with products on wooden shelves",
+];
+/** Empresas de servicios de FactServi. */
+const NEGOCIOS_SERVI = [
+  "a Dominican pest control technician in uniform treating a house or a business",
+  "a Dominican cleaning company crew cleaning an office",
+  "a Dominican pool maintenance technician cleaning a pool at a house",
+  "a Dominican air conditioning technician installing or repairing a split unit",
+  "a Dominican maintenance technician fixing electrical or plumbing work at a business",
+];
+const semillaN = (s: string) => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
+/** La escena de la foto según el sistema: el tipo de negocio rota entre publicaciones. */
+export function escenaNegocio(producto: string | null, semilla: string): string | null {
+  const h = semillaN(semilla);
+  if (producto === "FactPOS") return `Setting: ${NEGOCIOS_POS[h % NEGOCIOS_POS.length]}. A cashier or the owner at the counter, with a modern point-of-sale computer, receipt printer or barcode scanner when the scene shows the solution; paper notebook and calculator when it shows the problem. Screens angled away, not readable.`;
+  if (producto === "FactServi") return `${NEGOCIOS_SERVI[h % NEGOCIOS_SERVI.length]}, using a phone or tablet to check the service order. Never a retail checkout or cash register.`;
+  return null;
+}
