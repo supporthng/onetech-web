@@ -19,7 +19,7 @@ export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3.1-image
  *  · Gemini (GOOGLE_GENERATIVE_AI_API_KEY, de Google AI Studio): gratis con límites amplios; aguanta la planificación.
  *  · Gateway: se usa solo si los gratis fallan y MK_GATEWAY no es "0" (necesita saldo). */
 const groqModelo = () => { const k = process.env.GROQ_API_KEY?.trim(); return k ? createGroq({ apiKey: k })(process.env.MK_MODELO_GROQ || "openai/gpt-oss-120b") : null; };
-const geminiModelo = () => { const k = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(); return k ? createGoogleGenerativeAI({ apiKey: k })(process.env.MK_MODELO_GEMINI || "gemini-2.5-flash") : null; };
+const geminiModelo = () => { const k = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(); return k ? createGoogleGenerativeAI({ apiKey: k })(process.env.MK_MODELO_GEMINI || "gemini-3.5-flash-lite") : null; };
 export const usarGateway = () => process.env.MK_GATEWAY !== "0";
 type Modelo = NonNullable<ReturnType<typeof groqModelo>> | string;
 /** Modelo gratis principal (Groq o Gemini); si no hay ninguno, el del Gateway. */
