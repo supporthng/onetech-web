@@ -66,7 +66,21 @@ export async function crearCarruselAutonomo(negocio:string,grupo:string,producto
     if(manifiestoIntentado) {
       // Never remove assets after an uncertain manifest write: it may reference them.
       const ganador=await recuperar();
-      if(ganador) return ganador;
+      if(ganador) {
+        // Only clean this attempt after verifying the immutable winning manifest.
+        const referenciadas=new Set<string>(ganador.imagenes);
+        const sobrantes=rutas.filter(r=>!referenciadas.has(bucket.getPublicUrl(r).data.publicUrl));
+        if(sobrantes.length) {
+          try {
+            const {error}=await bucket.remove(sobrantes);
+            if(error) throw error;
+          } catch {
+            // A cleanup failure must not trigger another generation or publication.
+            console.warn("Valeria: limpieza de intento perdedor pendiente", {grupo,intento});
+          }
+        }
+        return ganador;
+      }
       throw new AggregateError([e],"Resultado del manifiesto incierto; conservar imágenes para conciliación");
     }
     if(rutas.length) {
