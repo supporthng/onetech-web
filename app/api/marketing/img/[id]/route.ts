@@ -26,7 +26,7 @@ async function fotoDe(nota: { foto: string }, id: string, p: { tema: string; tex
   if (!IMAGEN_IA) { nota.foto = "ia apagada"; return undefined; }
   // FactPOS y FactServi rotan el tipo de negocio (ferretería, tienda de ropa, licorería, taller, limpieza…), no siempre colmados.
   const escena = escenaNegocio(producto, id) ?? (producto && ESCENAS[producto]) ?? "Dominican small business owner at work in a real local shop or office.";
-  const prompt = `Candid everyday photo in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Natural expressions, realistic anatomy and hands. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks. ${personasRd(id)} ${NATURAL}`;
+  const prompt = `Commercial photo in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Natural expressions, realistic anatomy and hands. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks. ${personasRd(id)} ${NATURAL}`;
   try {
     const f = await generarFoto({ prompt, aspectRatio: proporcion, uso: "imagen" });
     const g = await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: id, p_datos: Buffer.from(f.datos).toString("base64"), p_tipo: f.tipo });
