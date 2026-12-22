@@ -4,7 +4,7 @@ import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto, ES
 import { SUPABASE_URL } from "@/lib/tienda";
 import { capturaMarketing } from "@/lib/capturas-marketing";
 
-import { CAJA, FACTPOS, LECTOR, PERSONAS_RD, PREZCIO } from "@/lib/escenas";
+import { CAJA, FACTPOS, LECTOR, NATURAL, PERSONAS_RD, PREZCIO } from "@/lib/escenas";
 
 export const runtime = "nodejs";
 
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       ? "Show the commercial problem described by the headline, not its solution. Neutral or mildly concerned expressions, no staged smiles. Do not introduce equipment that contradicts the problem."
       : marca?.escena ?? (PREZCIO.test(contexto) ? LECTOR : FACTPOS.test(contexto) ? CAJA : "");
   const identidad = marca?.nombre ?? (FACTPOS.test(contexto) ? "FactPOS" : PREZCIO.test(contexto) ? "Prezcio" : "");
-  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Strictly depict only the selected product domain: ${marca?.nombre ?? "Onetech"}. Never mix products. Every face and head fully inside the frame, never cut by the edges. The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions. ${PERSONAS_RD}`;
+  const visual = `Documentary commercial photograph in a real Dominican business, natural ambient light, realistic anatomy and equipment, candid everyday gestures, moderate colors, one main action. ${problema ? "No forced smiles or celebratory expressions." : "Relaxed natural expressions, subtle smiles only when appropriate."} No advertising text, typography, logos or watermarks. Avoid readable fictional interfaces: show screens from the side or with natural reflections. Strictly depict only the selected product domain: ${marca?.nombre ?? "Onetech"}. Never mix products. Every face and head fully inside the frame, never cut by the edges. The headline determines the scene: ${p.tema}. Scene requirements above override conflicting style or description instructions. ${PERSONAS_RD} ${NATURAL}`;
   try {
     // Fecha especial: Valeria vestida para el día felicita con la marca.
     if (p.festivo) {
