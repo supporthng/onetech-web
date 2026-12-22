@@ -132,3 +132,18 @@ jobs:
             end;
           end $$;
           SQL
+      - name: Verify concurrent claim
+        shell: bash
+        run: |
+          set -euo pipefail
+          k=00000000-0000-0000-0000-000000000003
+          psql -v ON_ERROR_STOP=1 -c "insert into public.mk_publicaciones(id,fecha,redes,formato,estado) values('$k',now(),array['facebook','instagram'],'feed','aprobada')"
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          for i in $(seq 1 8); do
+            psql -XAt -v ON_ERROR_STOP=1 -c "select count(*) from public.mk_tomar_v2('fixture','$k')" > "$tmp/$i" &
+            pids[$i]=$!
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+          test "$(cat "$tmp"/[1-8] | sort | tr '\n' ' ')" = "0 0 0 0 0 0 0 1 "
+          test "$(psql -XAt -v ON_ERROR_STOP=1 -c "select estado from public.mk_publicaciones where id='$k'")" = publicando
