@@ -57,17 +57,21 @@ export async function generarFoto(o: { prompt: string; aspectRatio?: `${number}:
   const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID?.trim(), token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
   let error: unknown;
   if (cuenta && token) {
-    // Primero FLUX schnell; si tarda o falla, SDXL Lightning (también gratis y más rápido). Cada intento dice su tiempo.
-    const modelos = [process.env.MK_MODELO_CF || "@cf/black-forest-labs/flux-1-schnell", "@cf/bytedance/stable-diffusion-xl-lightning"];
+    // FLUX.2 klein (rápido, pide multipart), luego FLUX schnell y Leonardo Lucid Origin. Cada intento dice su tiempo.
+    const modelos = [process.env.MK_MODELO_CF || "@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-1-schnell", "@cf/leonardo/lucid-origin"];
+    const [ancho, alto] = o.aspectRatio === "9:16" ? [768, 1344] : o.aspectRatio === "3:4" ? [896, 1152] : [1024, 1024];
     const fallos: string[] = [];
     for (const modelo of modelos) {
       const t0 = Date.now();
       try {
-        const flux = modelo.includes("flux");
+        const prompt = o.prompt.slice(0, 2000);
+        let body: BodyInit, tipoCuerpo: Record<string, string> = { "Content-Type": "application/json" };
+        if (modelo.includes("flux-2")) {
+          const fd = new FormData(); fd.append("prompt", prompt); fd.append("width", String(ancho)); fd.append("height", String(alto));
+          body = fd; tipoCuerpo = {};
+        } else body = JSON.stringify(modelo.includes("flux-1") ? { prompt, steps: 4 } : { prompt, width: ancho, height: alto, steps: 25 });
         const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo}`, {
-          method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify(flux ? { prompt: o.prompt.slice(0, 2000), steps: 4 } : { prompt: o.prompt.slice(0, 2000), width: 1024, height: 1024 }),
-          signal: AbortSignal.timeout(30_000),
+          method: "POST", headers: { Authorization: `Bearer ${token}`, ...tipoCuerpo }, body, signal: AbortSignal.timeout(30_000),
         });
         if ((r.headers.get("content-type") ?? "").startsWith("image/")) return { datos: new Uint8Array(await r.arrayBuffer()), tipo: r.headers.get("content-type")! };
         const d = await r.json().catch(() => ({})) as { result?: { image?: string }; errors?: { message?: string }[] };
