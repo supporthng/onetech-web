@@ -2,6 +2,9 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHmac, createCipheriv, createDecipheriv, randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { createGroq } from "@ai-sdk/groq";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { generateImage, type JSONValue } from "ai";
+import { conUso } from "@/lib/gasto-ia";
 import { SUPABASE_ANON, SUPABASE_URL, publico } from "@/lib/tienda";
 
 export const SECRETO = () => (process.env.ONETECH_VENTAS_SECRETO ?? "").trim();
@@ -11,27 +14,63 @@ export const MODELO_TEXTO = process.env.MK_MODELO_TEXTO || "anthropic/claude-son
  *  usan el principal (MODELO_TEXTO) por calidad. */
 export const MODELO_RESPALDO = process.env.MK_MODELO_RESPALDO || "anthropic/claude-haiku-5.5";
 export const MODELO_IMAGEN = process.env.MK_MODELO_IMAGEN || "bfl/flux-3.1-image";
-/** Texto: con GROQ_API_KEY usa Groq (gratis); si no, el modelo de Vercel AI Gateway. */
-export function modeloTexto() {
-  const k = process.env.GROQ_API_KEY?.trim();
-  return k ? createGroq({ apiKey: k })(process.env.MK_MODELO_GROQ || "openai/gpt-oss-120b") : MODELO_TEXTO;
+/** IA gratis primero, Vercel AI Gateway (con saldo) solo como último recurso:
+ *  · Groq (GROQ_API_KEY): rápido, ideal para chats; plan gratis con límite de tokens por minuto.
+ *  · Gemini (GOOGLE_GENERATIVE_AI_API_KEY, de Google AI Studio): gratis con límites amplios; aguanta la planificación.
+ *  · Gateway: se usa solo si los gratis fallan y MK_GATEWAY no es "0" (necesita saldo). */
+const groqModelo = () => { const k = process.env.GROQ_API_KEY?.trim(); return k ? createGroq({ apiKey: k })(process.env.MK_MODELO_GROQ || "openai/gpt-oss-120b") : null; };
+const geminiModelo = () => { const k = process.env.GOOGLE_GENERATIVE_AI_API_KEY?.trim(); return k ? createGoogleGenerativeAI({ apiKey: k })(process.env.MK_MODELO_GEMINI || "gemini-2.5-flash") : null; };
+export const usarGateway = () => process.env.MK_GATEWAY !== "0";
+type Modelo = NonNullable<ReturnType<typeof groqModelo>> | string;
+/** Modelo gratis principal (Groq o Gemini); si no hay ninguno, el del Gateway. */
+export function modeloTexto(): Modelo { return groqModelo() ?? geminiModelo() ?? MODELO_TEXTO; }
+/** Orden para tareas largas (planificar la semana, piezas): Gemini, Groq y al final el Gateway. */
+export function modelosLargos(respaldo: string = MODELO_TEXTO): Modelo[] {
+  return [geminiModelo(), groqModelo(), usarGateway() ? respaldo : null].filter((m): m is Modelo => !!m);
 }
-/** Llama al modelo rápido (Groq) y, si falla (por ejemplo, el límite de tokens por minuto del plan gratis), repite con el
- *  modelo principal. Así Valeria no se queda callada en medio de una conversación con un cliente. */
-export async function conRespaldo<T>(llamar: (modelo: ReturnType<typeof modeloTexto>) => Promise<T>, respaldo: string = MODELO_RESPALDO): Promise<T> {
-  try { return await llamar(modeloTexto()); }
-  catch (e) {
-    if (!process.env.GROQ_API_KEY?.trim()) throw e;
-    const m = (e as Error).message ?? "";
-    // Límite de tokens por minuto de Groq: si pide esperar poco, se espera y se repite gratis antes de pagar el respaldo.
-    const espera = Number(/try again in ([\d.]+)s/i.exec(m)?.[1] ?? NaN);
-    if (espera > 0 && espera <= 8) {
-      await new Promise((r) => setTimeout(r, espera * 1000 + 300));
-      try { return await llamar(modeloTexto()); } catch { /* sigue al respaldo */ }
+const esperaGroq = (e: unknown) => Number(/try again in ([\d.]+)s/i.exec((e as Error)?.message ?? "")?.[1] ?? NaN);
+/** Prueba Groq, luego Gemini (gratis) y, si los dos fallan, el respaldo del Gateway (con saldo).
+ *  Así Valeria no se queda callada en medio de una conversación con un cliente. */
+export async function conRespaldo<T>(llamar: (modelo: Modelo) => Promise<T>, respaldo: string = MODELO_RESPALDO): Promise<T> {
+  const lista: Modelo[] = [];
+  for (const m of [groqModelo(), geminiModelo()]) if (m) lista.push(m);
+  if (usarGateway() || !lista.length) lista.push(respaldo);
+  let ultimo: unknown;
+  for (const [i, m] of lista.entries()) {
+    try { return await llamar(m); }
+    catch (e) {
+      ultimo = e;
+      // Límite de tokens por minuto de Groq: si pide esperar poco, se espera y se repite gratis.
+      const espera = i === 0 ? esperaGroq(e) : NaN;
+      if (espera > 0 && espera <= 8) {
+        await new Promise((r) => setTimeout(r, espera * 1000 + 300));
+        try { return await llamar(m); } catch (e2) { ultimo = e2; }
+      }
+      console.warn(`IA ${typeof m === "string" ? m : "gratis"} falló:`, ((ultimo as Error)?.message ?? "").slice(0, 200));
     }
-    console.warn("Groq falló; uso el respaldo:", m.slice(0, 200));
-    return llamar(respaldo);
   }
+  throw ultimo;
+}
+/** Una foto con IA. Gratis con Cloudflare Workers AI (CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN, permiso «Workers AI»);
+ *  si no está o falla, el modelo del Gateway (con saldo). */
+export async function generarFoto(o: { prompt: string; aspectRatio?: `${number}:${number}`; size?: `${number}x${number}`; uso: Parameters<typeof conUso>[0]; modelo?: string; opciones?: Record<string, Record<string, JSONValue>> }): Promise<{ datos: Uint8Array; tipo: string }> {
+  const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID?.trim(), token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
+  let error: unknown;
+  if (cuenta && token) {
+    try {
+      const modelo = process.env.MK_MODELO_CF || "@cf/black-forest-labs/flux-1-schnell";
+      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo}`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: o.prompt.slice(0, 2000), steps: 8 }), signal: AbortSignal.timeout(60_000),
+      });
+      const d = await r.json().catch(() => ({})) as { result?: { image?: string }; errors?: { message?: string }[] };
+      if (!r.ok || !d.result?.image) throw new Error(d.errors?.[0]?.message ?? `Cloudflare respondió ${r.status}`);
+      return { datos: new Uint8Array(Buffer.from(d.result.image, "base64")), tipo: "image/jpeg" };
+    } catch (e) { error = e; console.warn("Foto gratis (Cloudflare) falló:", (e as Error).message); }
+  }
+  if (!usarGateway()) throw error ?? new Error("Falta CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN para las fotos gratis.");
+  const r = await generateImage({ model: o.modelo ?? MODELO_IMAGEN, prompt: o.prompt, ...(o.aspectRatio ? { aspectRatio: o.aspectRatio } : {}), ...(o.size ? { size: o.size } : {}), providerOptions: conUso(o.uso, o.opciones) });
+  return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
 }
 /** Imágenes con IA salvo MK_IMAGEN_IA=0. Si la IA falla se informa el error; la tarjeta de marca solo se usa con MK_IMAGEN_IA=0. */
 export const IMAGEN_IA = process.env.MK_IMAGEN_IA !== "0";

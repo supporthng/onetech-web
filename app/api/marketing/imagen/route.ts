@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import { generateImage } from "ai";
-import { IMAGEN_IA, MODELO_IMAGEN, adminDe, anotarFotoIa, cupoFotosIa } from "@/lib/marketing";
+import { IMAGEN_IA, MODELO_IMAGEN, adminDe, anotarFotoIa, cupoFotosIa, generarFoto } from "@/lib/marketing";
 import { imagenFestiva, imagenHistoria, imagenMarca, titularVisual, zonaFoto, ESTILOS } from "@/lib/imagen-marca";
 import { SUPABASE_URL } from "@/lib/tienda";
 import { capturaMarketing } from "@/lib/capturas-marketing";
 
 import { CAJA, FACTPOS, LECTOR, PREZCIO } from "@/lib/escenas";
-import { conUso } from "@/lib/gasto-ia";
 
 export const runtime = "nodejs";
 
@@ -70,9 +68,9 @@ export async function POST(req: Request) {
       let ultimo: unknown;
       for (let intento = 1; intento <= 2; intento++) {
         try {
-          const r = await generateImage({ model: MODELO_IMAGEN, prompt: texto, ...opciones, providerOptions: conUso("imagen") });
+          const r = await generarFoto({ prompt: texto, ...opciones, uso: "imagen" });
           await anotarFotoIa(sb, p.negocio_id as string, "publicacion").catch(() => {});
-          return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
+          return r;
         } catch (e) {
           ultimo = e;
           console.error(`[marketing/imagen] generación fallida (intento ${intento}/2, modelo ${MODELO_IMAGEN}, publicación ${p.id}):`, e);
