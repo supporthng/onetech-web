@@ -1,6 +1,6 @@
 -- Tienda: los productos sin existencia se venden «por pedido» (Onetech los pide al proveedor cuando el cliente compra).
 -- Se descuenta solo lo que hay; cada línea del pedido guarda de_existencia y por_pedido, y al cancelar se devuelve solo lo que salió del almacén.
-create or replace function public.tienda_crear_pedido(p_cliente jsonb, p_items jsonb, p_metodo text, p_nota text)
+create or replace function public.tienda_crear_pedido(p_cliente jsonb, p_items jsonb, p_metodo text, p_nota text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $fn$
 declare
   it jsonb; p record; z record; v_items jsonb := '[]'::jsonb; v_total numeric := 0; v_cant int; v_stock int; v_id uuid; v_num bigint; v_clave text;
@@ -48,7 +48,7 @@ begin
   return jsonb_build_object('id', v_id, 'numero', v_num, 'clave', v_clave, 'total', v_total + coalesce(z.costo, 0));
 end $fn$;
 
-create or replace function public.tienda_cambiar_estado(p_id uuid, p_estado text, p_nota text)
+create or replace function public.tienda_cambiar_estado(p_id uuid, p_estado text, p_nota text default null)
 returns void language plpgsql security definer set search_path = '' as $fn$
 declare v_antes text; it jsonb;
 begin
