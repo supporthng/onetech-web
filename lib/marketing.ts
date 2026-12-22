@@ -68,8 +68,10 @@ export async function generarFoto(o: { prompt: string; aspectRatio?: `${number}:
       return { datos: new Uint8Array(Buffer.from(d.result.image, "base64")), tipo: "image/jpeg" };
     } catch (e) { error = e; console.warn("Foto gratis (Cloudflare) falló:", (e as Error).message); }
   }
-  if (!usarGateway()) throw error ?? new Error("Falta CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_AI_TOKEN para las fotos gratis.");
-  const r = await generateImage({ model: o.modelo ?? MODELO_IMAGEN, prompt: o.prompt, ...(o.aspectRatio ? { aspectRatio: o.aspectRatio } : {}), ...(o.size ? { size: o.size } : {}), providerOptions: conUso(o.uso, o.opciones) });
+  const cf = !(cuenta && token) ? "Cloudflare: faltan CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_AI_TOKEN" : `Cloudflare: ${(error as Error)?.message ?? "error"}`;
+  if (!usarGateway()) throw new Error(cf);
+  // Si el Gateway también falla, el error dice primero lo que pasó con Cloudflare (la opción gratis).
+  const r = await generateImage({ model: o.modelo ?? MODELO_IMAGEN, prompt: o.prompt, ...(o.aspectRatio ? { aspectRatio: o.aspectRatio } : {}), ...(o.size ? { size: o.size } : {}), providerOptions: conUso(o.uso, o.opciones) }).catch((e) => { throw new Error(`${cf} | Gateway: ${(e as Error).message}`); });
   return { datos: r.image.uint8Array, tipo: r.image.mediaType || "image/png" };
 }
 /** Imágenes con IA salvo MK_IMAGEN_IA=0. Si la IA falla se informa el error; la tarjeta de marca solo se usa con MK_IMAGEN_IA=0. */
