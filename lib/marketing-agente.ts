@@ -1,5 +1,6 @@
 import { ORIGENES } from "@/lib/prospectos";
 import { laminasDe } from "@/lib/imagen-carrusel";
+import { revisarPlan } from "@/lib/marketing-revision";
 
 import { randomUUID } from "crypto";
 import { SECRETO, servidor } from "@/lib/marketing";
@@ -107,13 +108,15 @@ export async function correrAgente(forzar?: string) {
       todas.push({ id: randomUUID(), negocio_id: p.id, formato: "historia", redes: ["facebook", "instagram"], estado, tema, texto: tema, prompt_imagen: "", festivo: null,
         fecha: new Date(new Date(`${semana}T19:30:00-04:00`).getTime() + 2 * 86400000).toISOString(), imagen: `${SITIO}/materiales/historia-${archivo}.mp4` });
       todas.sort((a, b) => a.fecha.localeCompare(b.fecha));
+      // Revisión antes de guardar: arregla lo que puede y deja en borrador lo dudoso.
+      const { notas } = revisarPlan(todas);
       const r = await sb.rpc("mk_piloto_guardar", { p_secreto: SECRETO(), p_negocio: p.id, p_semana: semana, p_filas: todas });
       if (r.error) throw new Error(r.error.message);
       hechos.push({ negocio: p.nombre, total: todas.length });
       const lista = todas.map((f) => `<li><b>${fechaCorta(f.fecha)}</b> · ${f.formato === "historia" ? "Historia" : f.formato === "reel" ? "🎬 Reel" : f.festivo ? "🎉 Fecha especial" : "Publicación"} — ${f.tema.replace(/</g, "&lt;")}</li>`).join("");
       await avisarVentas(
         p.piloto_auto ? `Valeria: tu semana en redes · ${todas.length} publicaciones programadas` : `Valeria: tu semana en redes · ${todas.length} publicaciones esperan tu aprobación`,
-        `${reporteProspectos(resumenP)}${reporte(res)}<p>Hola 👋 Soy Valeria. Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
+        `${reporteProspectos(resumenP)}${reporte(res)}${notas.length ? `<h3 style="margin:0 0 6px">🔎 Revisé el plan</h3><ul>${notas.map((x) => `<li>${x.replace(/</g, "&lt;")}</li>`).join("")}</ul><hr>` : ""}<p>Hola 👋 Soy Valeria. Ya planifiqué la semana del <b>${semana}</b> para <b>${p.nombre}</b>:</p><ul>${lista}</ul>
         <p>${p.piloto_auto ? "Se publicarán solas a su hora. Si quieres cambiar o quitar alguna, entra al portal antes de esa hora." : "Están en borrador: revísalas y apruébalas en el portal para que salgan a su hora."}</p>
         ${n.conectado ? "" : "<p><b>Ojo:</b> la página de Facebook no está conectada; conéctala en Marketing para que se puedan publicar.</p>"}
         <p><a href="https://portal.onetechrd.com/?pestana=marketing">Abrir Marketing en el portal</a></p>`);
