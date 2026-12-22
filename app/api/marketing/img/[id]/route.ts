@@ -20,19 +20,20 @@ const ESCENAS: Record<string, string> = {
 };
 
 /** La foto de personas de la publicación: la guardada o, la primera vez, una nueva (gratis con Cloudflare) que se guarda. */
-async function fotoDe(id: string, p: { tema: string; texto: string; prompt_imagen: string }, producto: string | null, encuadre: string, proporcion: `${number}:${number}`) {
+async function fotoDe(nota: { foto: string }, id: string, p: { tema: string; texto: string; prompt_imagen: string }, producto: string | null, encuadre: string, proporcion: `${number}:${number}`) {
   const sb = publico();
   const { data } = await sb.rpc("mk_foto_leer", { p_secreto: SECRETO(), p_id: id });
   const guardada = (data as { datos: string; tipo: string }[] | null)?.[0];
-  if (guardada) return { datos: new Uint8Array(Buffer.from(guardada.datos, "base64")), tipo: guardada.tipo };
-  if (!IMAGEN_IA) return undefined;
+  if (guardada) { nota.foto = "guardada"; return { datos: new Uint8Array(Buffer.from(guardada.datos, "base64")), tipo: guardada.tipo }; }
+  if (!IMAGEN_IA) { nota.foto = "ia apagada"; return undefined; }
   const escena = (producto && ESCENAS[producto]) || "Dominican small business owner at work in a real local shop or office.";
   const prompt = `Documentary commercial photograph in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Dominican adults with natural expressions, candid everyday gestures, natural ambient light, realistic anatomy and hands, moderate colors, 35mm lens. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks.`;
   try {
     const f = await generarFoto({ prompt, aspectRatio: proporcion, uso: "imagen" });
-    await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: id, p_datos: Buffer.from(f.datos).toString("base64"), p_tipo: f.tipo });
+    const g = await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: id, p_datos: Buffer.from(f.datos).toString("base64"), p_tipo: f.tipo });
+    nota.foto = g.error ? `nueva, sin guardar: ${g.error.message}` : "nueva";
     return f;
-  } catch (e) { console.warn(`[img] sin foto para ${id}:`, (e as Error).message); return undefined; }
+  } catch (e) { nota.foto = `error: ${(e as Error).message}`; console.warn(`[img] sin foto para ${id}:`, (e as Error).message); return undefined; }
 }
 
 export const runtime = "nodejs";
@@ -58,13 +59,14 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const deOnetech = !p.festivo && !presentacion && !productoDe(`${p.tema} ${p.texto}`);
   const cuadrada = p.formato !== "historia";
   // Con foto de personas (si sale); si no, los diseños sin foto de siempre.
+  const nota = { foto: "sin foto (estilo)" };
   const conFoto = !presentacion && !p.festivo ? await (async () => {
     const estilo = CON_FOTO[variante % CON_FOTO.length];
     const z = zonaFoto(estilo, cuadrada);
     const producto = productoDe(`${p.tema} ${p.texto}`) ?? null;
     if (z.estilo === "pantalla" && producto) { const c = await capturaMarketing(req.url, producto, p.tema, variante); return c ? imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, c, estilo, cuadrada) : null; }
     if (!z.proporcion) return null;
-    const foto = await fotoDe(id, p, producto, z.encuadre ?? "", z.proporcion);
+    const foto = await fotoDe(nota, id, p, producto, z.encuadre ?? "", z.proporcion);
     return foto ? imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, foto, estilo, cuadrada) : null;
   })() : null;
   const png = conFoto ? conFoto
@@ -78,5 +80,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         const captura = producto && zonaFoto(estilo, cuadrada).estilo === "pantalla" ? await capturaMarketing(req.url, producto, p.tema, variante) : undefined;
         return imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, captura, estilo, cuadrada);
       })();
-  return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+  // X-Foto dice qué pasó con la foto (para revisar sin entrar a los registros del servidor).
+  return new Response(Buffer.from(png), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600, s-maxage=86400", "X-Foto": nota.foto.replace(/[^\x20-\x7E]/g, " ").slice(0, 200) } });
 }
