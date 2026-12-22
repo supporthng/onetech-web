@@ -3,9 +3,37 @@ import { imagenFestiva, imagenHistoria, productoDe, titularVisual, zonaFoto } fr
 import { capturaMarketing } from "@/lib/capturas-marketing";
 import { esPresentacion, imagenOnetech, imagenPresentacion } from "@/lib/imagen-presentacion";
 import { imagenLamina, laminasDe } from "@/lib/imagen-carrusel";
+import { CAJA, LECTOR } from "@/lib/escenas";
+import { IMAGEN_IA, SECRETO, generarFoto } from "@/lib/marketing";
 
-/** Estilos que no gastan crédito de imágenes, en el orden en que rota el agente: pantalla real (dos veces), editorial y minimalista. */
+/** Estilos que no usan foto (respaldo si la foto con IA no sale): pantalla real (dos veces), editorial y minimalista. */
 const GRATIS = [4, 1, 4, 3];
+/** Estilos con foto de personas, en el orden en que rota el agente: premium, dinámico, premium y pantalla real. */
+const CON_FOTO = [0, 2, 0, 4];
+export const maxDuration = 90;
+
+const ESCENAS: Record<string, string> = {
+  FactHome: "Dominican furniture and appliance showroom, sales advisor helping a family with financing on a computer.",
+  FactServi: "Dominican field service technician using a tablet, service vehicle and professional tools. Never a retail checkout or cash register.",
+  Prezcio: LECTOR,
+  FactPOS: CAJA,
+};
+
+/** La foto de personas de la publicación: la guardada o, la primera vez, una nueva (gratis con Cloudflare) que se guarda. */
+async function fotoDe(id: string, p: { tema: string; texto: string; prompt_imagen: string }, producto: string | null, encuadre: string, proporcion: `${number}:${number}`) {
+  const sb = publico();
+  const { data } = await sb.rpc("mk_foto_leer", { p_secreto: SECRETO(), p_id: id });
+  const guardada = (data as { datos: string; tipo: string }[] | null)?.[0];
+  if (guardada) return { datos: new Uint8Array(Buffer.from(guardada.datos, "base64")), tipo: guardada.tipo };
+  if (!IMAGEN_IA) return undefined;
+  const escena = (producto && ESCENAS[producto]) || "Dominican small business owner at work in a real local shop or office.";
+  const prompt = `Documentary commercial photograph in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Dominican adults with natural expressions, candid everyday gestures, natural ambient light, realistic anatomy and hands, moderate colors, 35mm lens. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks.`;
+  try {
+    const f = await generarFoto({ prompt, aspectRatio: proporcion, uso: "imagen" });
+    await sb.rpc("mk_foto_guardar", { p_secreto: SECRETO(), p_id: id, p_datos: Buffer.from(f.datos).toString("base64"), p_tipo: f.tipo });
+    return f;
+  } catch (e) { console.warn(`[img] sin foto para ${id}:`, (e as Error).message); return undefined; }
+}
 
 export const runtime = "nodejs";
 
@@ -28,13 +56,24 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // Presentaciones del lanzamiento y piezas de Onetech sin un producto: diseños propios, llenos (feed 4:5, historia 9:16).
   const presentacion = !p.festivo && esPresentacion(p.tema);
   const deOnetech = !p.festivo && !presentacion && !productoDe(`${p.tema} ${p.texto}`);
-  const png = presentacion ? await imagenPresentacion(p.tema, historia)
+  const cuadrada = p.formato !== "historia";
+  // Con foto de personas (si sale); si no, los diseños sin foto de siempre.
+  const conFoto = !presentacion && !p.festivo ? await (async () => {
+    const estilo = CON_FOTO[variante % CON_FOTO.length];
+    const z = zonaFoto(estilo, cuadrada);
+    const producto = productoDe(`${p.tema} ${p.texto}`) ?? null;
+    if (z.estilo === "pantalla" && producto) { const c = await capturaMarketing(req.url, producto, p.tema, variante); return c ? imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, c, estilo, cuadrada) : null; }
+    if (!z.proporcion) return null;
+    const foto = await fotoDe(id, p, producto, z.encuadre ?? "", z.proporcion);
+    return foto ? imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, foto, estilo, cuadrada) : null;
+  })() : null;
+  const png = conFoto ? conFoto
+    : presentacion ? await imagenPresentacion(p.tema, historia)
     : deOnetech ? await imagenOnetech(p.tema, p.texto, historia)
     : p.festivo
     ? await imagenFestiva(p.tema, new Date(new Date(p.fecha).getTime() - 4 * 3600000).toISOString().slice(0, 10), p.prompt_imagen.length < 90 ? p.prompt_imagen : "")
     : await (async () => {
         const estilo = GRATIS[variante % GRATIS.length];
-        const cuadrada = p.formato !== "historia";
         const producto = productoDe(`${p.tema} ${p.texto}`);
         const captura = producto && zonaFoto(estilo, cuadrada).estilo === "pantalla" ? await capturaMarketing(req.url, producto, p.tema, variante) : undefined;
         return imagenHistoria(titularVisual(p.tema), `${p.tema} ${p.texto}`, captura, estilo, cuadrada);
