@@ -57,16 +57,26 @@ export async function generarFoto(o: { prompt: string; aspectRatio?: `${number}:
   const cuenta = process.env.CLOUDFLARE_ACCOUNT_ID?.trim(), token = process.env.CLOUDFLARE_AI_TOKEN?.trim();
   let error: unknown;
   if (cuenta && token) {
-    try {
-      const modelo = process.env.MK_MODELO_CF || "@cf/black-forest-labs/flux-1-schnell";
-      const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo}`, {
-        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: o.prompt.slice(0, 2000), steps: 8 }), signal: AbortSignal.timeout(60_000),
-      });
-      const d = await r.json().catch(() => ({})) as { result?: { image?: string }; errors?: { message?: string }[] };
-      if (!r.ok || !d.result?.image) throw new Error(d.errors?.[0]?.message ?? `Cloudflare respondió ${r.status}`);
-      return { datos: new Uint8Array(Buffer.from(d.result.image, "base64")), tipo: "image/jpeg" };
-    } catch (e) { error = e; console.warn("Foto gratis (Cloudflare) falló:", (e as Error).message); }
+    // Primero FLUX schnell; si tarda o falla, SDXL Lightning (también gratis y más rápido). Cada intento dice su tiempo.
+    const modelos = [process.env.MK_MODELO_CF || "@cf/black-forest-labs/flux-1-schnell", "@cf/bytedance/stable-diffusion-xl-lightning"];
+    const fallos: string[] = [];
+    for (const modelo of modelos) {
+      const t0 = Date.now();
+      try {
+        const flux = modelo.includes("flux");
+        const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${cuenta}/ai/run/${modelo}`, {
+          method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify(flux ? { prompt: o.prompt.slice(0, 2000), steps: 4 } : { prompt: o.prompt.slice(0, 2000), width: 1024, height: 1024 }),
+          signal: AbortSignal.timeout(30_000),
+        });
+        if ((r.headers.get("content-type") ?? "").startsWith("image/")) return { datos: new Uint8Array(await r.arrayBuffer()), tipo: r.headers.get("content-type")! };
+        const d = await r.json().catch(() => ({})) as { result?: { image?: string }; errors?: { message?: string }[] };
+        if (!r.ok || !d.result?.image) throw new Error(d.errors?.[0]?.message ?? `respondió ${r.status}`);
+        return { datos: new Uint8Array(Buffer.from(d.result.image, "base64")), tipo: "image/jpeg" };
+      } catch (e) { fallos.push(`${modelo.split("/").pop()} (${Math.round((Date.now() - t0) / 1000)} s): ${(e as Error).message}`); }
+    }
+    error = new Error(fallos.join("; "));
+    console.warn("Foto gratis (Cloudflare) falló:", fallos.join("; "));
   }
   const cf = !(cuenta && token) ? "Cloudflare: faltan CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_AI_TOKEN" : `Cloudflare: ${(error as Error)?.message ?? "error"}`;
   if (!usarGateway()) throw new Error(cf);
