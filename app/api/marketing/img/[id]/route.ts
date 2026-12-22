@@ -3,7 +3,7 @@ import { imagenFestiva, imagenHistoria, productoDe, titularVisual, zonaFoto } fr
 import { capturaMarketing } from "@/lib/capturas-marketing";
 import { esPresentacion, imagenOnetech, imagenPresentacion } from "@/lib/imagen-presentacion";
 import { imagenLamina, laminasDe } from "@/lib/imagen-carrusel";
-import { CAJA, LECTOR, NATURAL, personasRd } from "@/lib/escenas";
+import { LECTOR, NATURAL, escenaNegocio, personasRd } from "@/lib/escenas";
 import { IMAGEN_IA, SECRETO, generarFoto } from "@/lib/marketing";
 
 /** Estilos que no usan foto (respaldo si la foto con IA no sale): pantalla real (dos veces), editorial y minimalista. */
@@ -14,9 +14,7 @@ export const maxDuration = 90;
 
 const ESCENAS: Record<string, string> = {
   FactHome: "Dominican furniture and appliance showroom, sales advisor helping a family with financing on a computer.",
-  FactServi: "Dominican field service technician using a tablet, service vehicle and professional tools. Never a retail checkout or cash register.",
   Prezcio: LECTOR,
-  FactPOS: CAJA,
 };
 
 /** La foto de personas de la publicación: la guardada o, la primera vez, una nueva (gratis con Cloudflare) que se guarda. */
@@ -26,7 +24,8 @@ async function fotoDe(nota: { foto: string }, id: string, p: { tema: string; tex
   const guardada = (data as { datos: string; tipo: string }[] | null)?.[0];
   if (guardada) { nota.foto = "guardada"; return { datos: new Uint8Array(Buffer.from(guardada.datos, "base64")), tipo: guardada.tipo }; }
   if (!IMAGEN_IA) { nota.foto = "ia apagada"; return undefined; }
-  const escena = (producto && ESCENAS[producto]) || "Dominican small business owner at work in a real local shop or office.";
+  // FactPOS y FactServi rotan el tipo de negocio (ferretería, tienda de ropa, licorería, taller, limpieza…), no siempre colmados.
+  const escena = escenaNegocio(producto, id) ?? (producto && ESCENAS[producto]) ?? "Dominican small business owner at work in a real local shop or office.";
   const prompt = `Candid everyday photo in a real business in the Dominican Republic. ${escena} ${p.prompt_imagen ? `Scene: ${p.prompt_imagen.slice(0, 500)}.` : ""} The headline determines the mood: «${p.tema}». Natural expressions, realistic anatomy and hands. ${encuadre} Screens seen from the side, not readable. No text, no letters, no logos, no watermarks. ${personasRd(id)} ${NATURAL}`;
   try {
     const f = await generarFoto({ prompt, aspectRatio: proporcion, uso: "imagen" });
