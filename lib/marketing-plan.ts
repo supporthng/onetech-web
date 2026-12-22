@@ -124,9 +124,14 @@ ${cuerpo}`
     });
     // Si Groq falla (por ejemplo, el límite de 8,000 tokens por minuto del plan gratis), se usa el modelo principal.
     // Gemini y Groq (gratis) primero; el Gateway (con saldo) solo si los dos fallan.
-    let r: Awaited<ReturnType<typeof pedir>> | null = null, fallo: unknown;
-    for (const m of modelosLargos()) { try { r = await pedir(m); break; } catch (e) { fallo = e; console.warn("Plan: modelo falló", (e as Error).message?.slice(0, 160)); } }
-    if (!r && vuelta === 0) throw fallo ?? new Error("No hay IA disponible: falta GOOGLE_GENERATIVE_AI_API_KEY o GROQ_API_KEY.");
+    let r: Awaited<ReturnType<typeof pedir>> | null = null;
+    const fallos: string[] = [];
+    for (const m of modelosLargos()) {
+      try { r = await pedir(m); break; }
+      catch (e) { const nombre = typeof m === "string" ? m : `${m.provider}/${m.modelId}`; fallos.push(`${nombre}: ${((e as Error).message ?? "").slice(0, 180)}`); console.warn("Plan: modelo falló", fallos.at(-1)); }
+    }
+    // Si todo falla se dice qué falló en cada uno (gratis y con saldo), no solo el último.
+    if (!r && vuelta === 0) throw new Error(fallos.length ? fallos.join(" | ") : "No hay IA disponible: falta GOOGLE_GENERATIVE_AI_API_KEY o GROQ_API_KEY.");
     if (!r) break;
     for (const x of r.output.publicaciones) {
       const f = x.formato === "historia" ? "historia" : x.formato === "reel" ? "reel" : x.formato === "carrusel" && x.laminas?.length >= 3 ? "carrusel" : "feed";
