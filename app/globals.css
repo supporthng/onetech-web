@@ -649,6 +649,15 @@ body:has(.portal) .agente-boton, body:has(.portal) .agente-panel { display: none
 /* Portal: Valeria para el equipo */
 .ve-burbuja { position: fixed; right: 18px; bottom: 18px; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 6px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 12px 34px rgba(0,0,0,.35); }
 .ve-burbuja img, .ve-cabeza img { border-radius: 50%; object-fit: cover; }
+/* La burbuja no tapa el contenido: la página deja espacio abajo para poder subir lo último por encima de ella,
+   y en el teléfono queda solo la foto, pequeña, en la esquina. */
+body:has(.ve-burbuja) { padding-bottom: 84px; }
+@media (max-width: 700px) {
+  .ve-burbuja { right: 12px; bottom: 12px; padding: 4px; gap: 0; }
+  .ve-burbuja span { display: none; }
+  .ve-burbuja img { width: 46px; height: 46px; }
+  body:has(.ve-burbuja) { padding-bottom: 72px; }
+}
 .ve-panel { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: min(420px, calc(100vw - 24px)); height: min(640px, calc(100dvh - 36px)); display: flex; flex-direction: column; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.45); overflow: hidden; }
 .ve-cabeza { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 14px; border-bottom: 1px solid var(--borde); }
 .ve-cabeza small { display: block; color: var(--texto-3); font-size: 12px; }
