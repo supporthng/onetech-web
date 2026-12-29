@@ -301,10 +301,10 @@ export const PRODUCTOS: Producto[] = [
     incluyeTodos: ["Administración desde el celular", "Carga de precios por Excel, Google Sheets o directo de tu sistema", "Ofertas en pantalla por día y hora", "Funciona sin internet", "Usuarios con permisos por sucursal", "Reporte de productos consultados", "Actualizaciones y soporte"],
     // Los mismos planes de la propuesta y la cotización de Prezcio: precio por negocio, el plan incluye lectores y sucursales.
     porNegocio: true,
-    precios: { mensual: 1990, anual: 1990 * MESES_ANUAL, unico: null },
+    precios: { mensual: 990, anual: 990 * MESES_ANUAL, unico: null },
     planes: { mensual: null, anual: null },
     niveles: [
-      nivelPrezcio("basico", "Básico", 1990, "Hasta 2 lectores · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
+      nivelPrezcio("basico", "Básico", 990, "1 lector · 1 sucursal · 3 usuarios · 1 PC con la app. Para el colmado o la tienda pequeña."),
       nivelPrezcio("negocio", "Negocio", 3490, "4 lectores · 2 sucursales · 5 usuarios · 2 PC. Para el supermercado o la farmacia con varios pasillos."),
       nivelPrezcio("profesional", "Profesional", 7990, "10 lectores · 5 sucursales · 10 usuarios · 3 PC. Para cadenas con varias sucursales."),
       nivelPrezcio("empresarial", "Empresarial", null, "Lectores, sucursales y usuarios sin límite · 5 PC. Desde 11 lectores o 6 sucursales: se cotiza a tu medida."),

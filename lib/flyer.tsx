@@ -21,7 +21,7 @@ export const FLYERS = {
     nombre: "Prezcio", logo: PREZCIO, fondo: "#0B1F33", tarjeta: "#13304C", acento: "#FFD23F",
     t1: "Que tus clientes vean", t2: "el precio al instante.",
     puntos: ["Escanean y ven el precio y tus ofertas", "Funciona aun sin internet", "Precios directo de tu sistema, solos"],
-    precio: "1,990", unidad: "al mes", url: "onetechrd.com/prezcio",
+    precio: "990", unidad: "al mes", url: "onetechrd.com/prezcio",
   },
 } as const;
 export type Flyer = keyof typeof FLYERS;
