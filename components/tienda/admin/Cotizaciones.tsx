@@ -92,9 +92,12 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
   }
 
   const [pendiente, setPendiente] = useState<Envio | null>(null);
+  const [mensaje, setMensaje] = useState<{ texto: string; tel?: string } | null>(null);
   async function mandar({ pdf, texto, tel }: Envio): Promise<boolean> {
     if (pdf && navigator.canShare?.({ files: [pdf] })) {
-      try { await navigator.share({ files: [pdf], text: texto }); setAviso("Listo: el PDF se compartió junto al mensaje."); return true; }
+      // WhatsApp suele descartar el texto cuando se comparte un archivo: el mensaje se copia y luego se manda aparte
+      navigator.clipboard?.writeText(texto).catch(() => {});
+      try { await navigator.share({ files: [pdf], text: texto, title: pdf.name }); setMensaje({ texto, tel }); setAviso(""); return true; }
       catch (e) { const n = (e as Error).name; if (n === "AbortError") { setAviso(""); return true; } if (n === "NotAllowedError") return false; }
     }
     const w = window.open(wa(tel, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
@@ -169,6 +172,13 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
         </div>
         <label className="campo-form">Condiciones (opcional, una por línea)<textarea rows={4} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder={"Garantía de los equipos\nTiempo de instalación\nForma de pago…"} /></label>
       </fieldset>
+      {mensaje && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: 12, borderRadius: 12, border: "1px solid #25D366" }}>
+          <span>PDF enviado. Ahora manda el mensaje con el enlace (también quedó copiado para pegarlo).</span>
+          <button className="btn btn-azul" onClick={() => { window.open(wa(mensaje.tel, mensaje.texto) ?? `https://wa.me/?text=${encodeURIComponent(mensaje.texto)}`, "_blank", "noopener"); setMensaje(null); }}>Enviar el mensaje</button>
+          <button className="btn btn-borde" onClick={() => setMensaje(null)}>Cerrar</button>
+        </div>
+      )}
       {pendiente && (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: 12, borderRadius: 12, border: "1px solid #25D366" }}>
           <span>El PDF está listo.</span>
