@@ -217,8 +217,9 @@ export const PRODUCTOS: Producto[] = [
       { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2290, 50900, NIVELES_FACTPOS) },
       { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2490, 55900, NIVELES_FACTPOS) },
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(1790, 40900, NIVELES_FACTPOS) },
-      // Discoteca: precio de Bar y Restaurante (es su misma base de mesas y comandas); suma su versión Lite antes de Básico.
-      ((b) => ({ id: "discoteca", nombre: "FactPOS Discoteca", ...b, niveles: [LITE_DISCOTECA, ...b.niveles] }))(niveles(2490, 55900, NIVELES_FACTPOS)),
+      // Discoteca: más cara que Bar y Restaurante (misma base de mesas y comandas, más puerta, reservas, botellas, promotores y varios equipos);
+      // suma su versión Lite (Emprendedores, RD$ 1,995) antes de Básico.
+      ((b) => ({ id: "discoteca", nombre: "FactPOS Discoteca", ...b, niveles: [LITE_DISCOTECA, ...b.niveles] }))(niveles(2990, 66900, NIVELES_FACTPOS)),
     ],
     dominio: "factpos.app",
     incluyeTodos: ["Tu negocio desde el celular o la computadora: inventario, ventas y reportes", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
