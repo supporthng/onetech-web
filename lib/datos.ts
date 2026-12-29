@@ -98,6 +98,24 @@ export const LITE: Nivel = {
   ],
 };
 
+/**
+ * FactPOS Discoteca Lite: el mismo plan Emprendedores (mismo nombre, mismo precio, 250 e-CF al mes) con la edición Discoteca.
+ * En FactPOS la edición Discoteca sube el tope de usuarios a 10 (caja, puerta, barra y meseras) y deja armar las terminales de meseras.
+ */
+export const LITE_DISCOTECA: Nivel = {
+  ...LITE,
+  incluye: "FactPOS Discoteca Lite · todo en una computadora: 1 sucursal, la caja y las terminales de meseras y barra · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y hasta 9 usuarios más · contrato anual",
+  funciones: [
+    "Puerta con aforo, tipos de entrada y entradas con código QR",
+    "Plano del salón con mesas y muebles, cuenta de la mesera y comanda a la barra",
+    "Pre-cuenta y cobro en caja, con propina",
+    "Botellas guardadas, pulseras de consumo y reservas con depósito",
+    "Promotores, comisión de meseras, control de tragos en ml y resumen de la noche",
+    ...LITE.funciones!.filter((f) => !f.startsWith("Ventas y facturación")),
+    "Ventas y facturación con e-CF y NCF ante la DGII",
+  ],
+};
+
 /** Pago anual en todos los sistemas: 12 meses por el precio de 11 (un mes gratis). */
 export const MESES_ANUAL = 11;
 
@@ -180,6 +198,7 @@ export const PRODUCTOS: Producto[] = [
         { edicion: "farmacia", nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
         { edicion: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
         { edicion: "auto-detailing", nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
+        { edicion: "discoteca", nombre: "FactPOS Discoteca", texto: "Puerta con aforo y entradas con QR, mesas y muebles, comandas a la barra, botellas guardadas, pulseras y reservas con depósito, para discotecas y bares nocturnos." },
       ],
     },
     // Precio de cada edición en RD$ por sucursal, con sus niveles Básico, Pro y Empresarial.
@@ -189,6 +208,8 @@ export const PRODUCTOS: Producto[] = [
       { id: "farmacia", nombre: "FactPOS Farmacia", ...niveles(2290, 50900, NIVELES_FACTPOS) },
       { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2490, 55900, NIVELES_FACTPOS) },
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(1790, 40900, NIVELES_FACTPOS) },
+      // Discoteca: precio de Bar y Restaurante (es su misma base de mesas y comandas); suma su versión Lite antes de Básico.
+      ((b) => ({ id: "discoteca", nombre: "FactPOS Discoteca", ...b, niveles: [LITE_DISCOTECA, ...b.niveles] }))(niveles(2490, 55900, NIVELES_FACTPOS)),
     ],
     dominio: "factpos.app",
     incluyeTodos: ["Tu negocio desde el celular o la computadora: inventario, ventas y reportes", "Caja rápida: escáner, pago mixto y ventas en pausa", "Facturación electrónica e-CF ante la DGII", "Ofertas, cupones y precios por cliente", "Inventario por sucursal, lotes y vencimientos", "Compras, traspasos y conteos de inventario", "Clientes con crédito y cuentas por cobrar", "Cuadre de caja con conteo ciego", "Vendedores desde PC o teléfono Android", "Sigue vendiendo sin internet", "Reportes y panel de ventas por sucursal", "Actualizaciones y soporte"],
