@@ -4,9 +4,28 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/sesion";
 import { rd } from "@/lib/tienda";
 import { fecha, wa, type Item } from "./comun";
+import { PERIODOS, PRODUCTOS } from "@/lib/datos";
 
 type Cot = { id: string; numero: number; clave: string; cliente: { nombre?: string; negocio?: string; telefono?: string; correo?: string }; items: Item[]; total: number; itbis?: boolean; vence: string; estado: string; nota: string | null; pedido_id: string | null; creado: string };
 type Prod = { id: string; nombre: string; precio: number; existencia: number };
+/** Licencias de los sistemas (cada edición, nivel y forma de pago con precio), con sus funciones como detalle de la línea */
+type Sistema = { clave: string; producto: string; nombre: string; precio: number; detalle: string };
+const SISTEMAS: Sistema[] = PRODUCTOS.flatMap((p) =>
+  (p.ediciones?.length ? p.ediciones : [null]).flatMap((e) =>
+    ((e ? e.niveles : p.niveles) ?? [null]).flatMap((n) => {
+      const precios = n?.precios ?? e?.precios ?? p.precios;
+      const funciones = n?.funciones ?? p.incluyeTodos ?? [];
+      const base = [e?.nombre ?? p.nombre, n?.nombre].filter(Boolean).join(" ");
+      return PERIODOS.filter((x) => precios[x.id] != null).map((x) => ({
+        clave: [p.slug, e?.id ?? "-", n?.id ?? "-", x.id].join(":"), producto: p.nombre,
+        nombre: `Licencia ${base} · ${x.id === "unico" ? "pago único" : x.nombre.toLowerCase()}`, precio: precios[x.id] as number,
+        detalle: [n?.incluye, funciones.join(" · ")].filter(Boolean).join("\n"),
+      }));
+    })));
+const INSTALACION: Item = {
+  producto_id: null, nombre: "Labor de instalación y configuración", precio: 0, cantidad: 1,
+  detalle: "Instalación del sistema en el servidor y las cajas · Configuración de la empresa, sucursales, impuestos y comprobantes e-CF · Usuarios y permisos · Conexión de impresoras, lectores y gavetas · Pruebas de funcionamiento",
+};
 const en15 = () => { const d = new Date(); d.setDate(d.getDate() + 15); return d.toISOString().slice(0, 10); };
 const enlaceDe = (c: Cot) => `${location.origin}/tienda/cotizacion?id=${c.id}&clave=${c.clave}`;
 
@@ -108,7 +127,14 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
               <option value="">+ Agregar producto de la tienda…</option>
               {prods.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {rd(p.precio)} · {p.existencia} disp.</option>)}
             </select>
-            <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { producto_id: null, nombre: "", precio: 0, cantidad: 1 }])}>+ Línea libre (servicio, instalación…)</button>
+            <select className="select-admin" value="" onChange={(e) => { const x = SISTEMAS.find((y) => y.clave === e.target.value); if (x) setItems([...items, { producto_id: null, nombre: x.nombre, precio: x.precio, cantidad: 1, detalle: x.detalle }]); }}>
+              <option value="">+ Agregar sistema (licencia)…</option>
+              {[...new Set(SISTEMAS.map((x) => x.producto))].map((pr) => (
+                <optgroup key={pr} label={pr}>{SISTEMAS.filter((x) => x.producto === pr).map((x) => <option key={x.clave} value={x.clave}>{x.nombre.replace(/^Licencia /, "")} · {rd(x.precio)}</option>)}</optgroup>
+              ))}
+            </select>
+            <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { ...INSTALACION }])}>+ Instalación y configuración</button>
+            <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { producto_id: null, nombre: "", precio: 0, cantidad: 1 }])}>+ Línea libre</button>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
