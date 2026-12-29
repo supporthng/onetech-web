@@ -98,26 +98,28 @@ export const LITE: Nivel = {
   ],
 };
 
+/** Pago anual en todos los sistemas: 12 meses por el precio de 11 (un mes gratis). */
+export const MESES_ANUAL = 11;
+
 /**
- * FactPOS Discoteca Lite: el mismo plan Emprendedores (mismo nombre, mismo precio, 250 e-CF al mes) con la edición Discoteca.
- * En FactPOS la edición Discoteca sube el tope de usuarios a 10 (caja, puerta, barra y meseras) y deja armar las terminales de meseras.
+ * FactPOS Discoteca Lite: el plan Emprendedores de la edición Discoteca, con solo las funciones básicas de la discoteca.
+ * Cuesta RD$ 1,995 al mes (no los 25 pesos al día de Lite): usa más de un equipo, porque las meseras y la barra trabajan con sus terminales.
+ * En FactPOS la edición Discoteca sube el tope de usuarios a 10 (caja, puerta, barra y meseras) y deja armar las terminales.
  */
 export const LITE_DISCOTECA: Nivel = {
   ...LITE,
-  incluye: "FactPOS Discoteca Lite · todo en una computadora: 1 sucursal, la caja y las terminales de meseras y barra · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y hasta 9 usuarios más · contrato anual",
+  incluye: "FactPOS Discoteca Lite · una computadora como servidor y caja, más las terminales de meseras y barra (celular o tableta) · 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y hasta 9 usuarios más",
+  // Precio propio de la discoteca (más funciones y varios equipos): RD$ 1,995 al mes; anual = 11 meses.
+  precios: { mensual: 1995, anual: 1995 * MESES_ANUAL, unico: null },
+  porDia: undefined,
   funciones: [
-    "Puerta con aforo, tipos de entrada y entradas con código QR",
-    "Plano del salón con mesas y muebles, cuenta de la mesera y comanda a la barra",
+    "Puerta con aforo y entradas",
+    "Plano del salón con mesas, cuenta de la mesera y comanda a la barra",
     "Pre-cuenta y cobro en caja, con propina",
-    "Botellas guardadas, pulseras de consumo y reservas con depósito",
-    "Promotores, comisión de meseras, control de tragos en ml y resumen de la noche",
     ...LITE.funciones!.filter((f) => !f.startsWith("Ventas y facturación")),
     "Ventas y facturación con e-CF y NCF ante la DGII",
   ],
 };
-
-/** Pago anual en todos los sistemas: 12 meses por el precio de 11 (un mes gratis). */
-export const MESES_ANUAL = 11;
 
 /** Nivel de Prezcio: anual = 11 meses (un mes gratis) y sin pago único. null = a medida. */
 const nivelPrezcio = (id: string, nombre: string, mensual: number | null, incluye: string): Nivel =>
