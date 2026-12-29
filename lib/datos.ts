@@ -108,14 +108,14 @@ export const MESES_ANUAL = 11;
  */
 export const LITE_DISCOTECA: Nivel = {
   ...LITE,
-  incluye: "FactPOS Discoteca Lite · una computadora como servidor y caja, más las terminales de meseras y barra (celular o tableta) · 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite) · 1 administrador y hasta 9 usuarios más",
+  incluye: "FactPOS Discoteca Lite · una computadora como servidor y caja, más las terminales de meseras y barra (celular o tableta) · 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite)",
   // Precio propio de la discoteca (más funciones y varios equipos): RD$ 1,995 al mes; anual = 11 meses.
   precios: { mensual: 1995, anual: 1995 * MESES_ANUAL, unico: null },
   porDia: undefined,
   funciones: [
-    "Puerta con aforo y entradas",
-    "Plano del salón con mesas, cuenta de la mesera y comanda a la barra",
+    "Plano del salón con mesas y muebles, cuenta de la mesera y comanda a la barra",
     "Pre-cuenta y cobro en caja, con propina",
+    "Botellas guardadas, pulseras de consumo y reservas con depósito",
     ...LITE.funciones!.filter((f) => !f.startsWith("Ventas y facturación")),
     "Ventas y facturación con e-CF y NCF ante la DGII",
   ],
