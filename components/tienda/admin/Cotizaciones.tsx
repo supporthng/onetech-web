@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/sesion";
 import { rd } from "@/lib/tienda";
 import { fecha, wa, type Item } from "./comun";
+import { PERIODOS, PRODUCTOS, tarifa, type Periodo } from "@/lib/datos";
+import { desglose } from "@/lib/desglose";
 
 type Cot = { id: string; numero: number; clave: string; cliente: { nombre?: string; negocio?: string; telefono?: string; correo?: string }; items: Item[]; total: number; itbis?: boolean; vence: string; estado: string; nota: string | null; pedido_id: string | null; creado: string };
 type Prod = { id: string; nombre: string; precio: number; existencia: number };
@@ -109,6 +111,8 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
               {prods.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {rd(p.precio)} · {p.existencia} disp.</option>)}
             </select>
             <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { producto_id: null, nombre: "", precio: 0, cantidad: 1 }])}>+ Línea libre (servicio, instalación…)</button>
+            <button type="button" className="btn btn-borde" onClick={() => setItems([...items, { producto_id: null, nombre: "Mano de obra: instalación y configuración", detalle: "Instalación del sistema, configuración inicial (empresa, usuarios, productos, impresoras y comprobantes) y capacitación básica del personal.", precio: 0, cantidad: 1 }])}>+ Labor de instalación y configuración</button>
+            <SelectorSistema agregar={(x) => setItems([...items, ...x])} />
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
@@ -133,6 +137,49 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
         {aviso && <span className="suave" role="status">{aviso}</span>}
       </div>
       {f.estado === "aceptada" && <p className="suave" style={{ margin: 0 }}>El cliente aceptó esta cotización y se creó su pedido. Búscalo en Pedidos.</p>}
+    </div>
+  );
+}
+
+/** Agrega un sistema (FactPOS, FactHome, FactServi, Prezcio) a la cotización con los precios del catálogo y su desglose. */
+function SelectorSistema({ agregar }: { agregar: (x: Item[]) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [slug, setSlug] = useState(PRODUCTOS[0].slug);
+  const p = PRODUCTOS.find((x) => x.slug === slug)!;
+  const [edicion, setEdicion] = useState<string>("");
+  const [nivel, setNivel] = useState<string>("");
+  const [periodo, setPeriodo] = useState<Periodo>("anual");
+  const [sucursales, setSucursales] = useState(1), [licencias, setLicencias] = useState(1);
+  const ed = p.ediciones?.find((e) => e.id === edicion) ? edicion : (p.ediciones?.[0]?.id ?? "");
+  const t = tarifa(p, ed, nivel);
+  const niv = t.nivel?.id ?? "";
+  const periodos = PERIODOS.filter((x) => t.precios[x.id] != null);
+  const per = periodos.some((x) => x.id === periodo) ? periodo : (periodos[0]?.id ?? "anual");
+  const d = desglose(slug, ed || null, niv || null, per, sucursales, {}, licencias, false);
+  if (!abierto) return <button type="button" className="btn btn-borde" onClick={() => setAbierto(true)}>+ Agregar sistema (FactPOS, FactHome…)</button>;
+  return (
+    <div className="tarjeta" style={{ padding: 14, gap: 10, flexBasis: "100%" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <label className="campo-form">Sistema<select className="select-admin" value={slug} onChange={(e) => { setSlug(e.target.value as typeof slug); setEdicion(""); setNivel(""); }}>
+          {PRODUCTOS.map((x) => <option key={x.slug} value={x.slug}>{x.nombre}</option>)}</select></label>
+        {p.ediciones && <label className="campo-form">Edición<select className="select-admin" value={ed} onChange={(e) => { setEdicion(e.target.value); setNivel(""); }}>
+          {p.ediciones.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}</select></label>}
+        {t.niveles && <label className="campo-form">Nivel<select className="select-admin" value={niv} onChange={(e) => setNivel(e.target.value)}>
+          {t.niveles.map((n) => <option key={n.id} value={n.id}>{n.nombre}</option>)}</select></label>}
+        <label className="campo-form">Pago<select className="select-admin" value={per} onChange={(e) => setPeriodo(e.target.value as Periodo)}>
+          {periodos.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+        {!p.porNegocio && <label className="campo-form">Sucursales<input type="number" min={1} max={50} value={sucursales} onChange={(e) => setSucursales(Math.max(1, Number(e.target.value) || 1))} /></label>}
+        <label className="campo-form">Licencias<input type="number" min={1} max={20} value={licencias} onChange={(e) => setLicencias(Math.max(1, Number(e.target.value) || 1))} /></label>
+      </div>
+      {d ? <span className="suave" style={{ fontSize: 14 }}>{d.plan} · {d.periodo}: <b>{rd(d.subtotal)}</b> sin ITBIS</span> : <span className="suave">Esa combinación no tiene precio.</span>}
+      <div style={{ display: "flex", gap: 10 }}>
+        <button type="button" className="btn btn-azul" disabled={!d} onClick={() => {
+          if (!d) return;
+          agregar(d.lineas.map((l) => ({ producto_id: null, nombre: `${l.concepto}`, detalle: l.detalle, precio: l.monto, cantidad: 1 })));
+          setAbierto(false);
+        }}>Agregar a la cotización</button>
+        <button type="button" className="btn btn-borde" onClick={() => setAbierto(false)}>Cancelar</button>
+      </div>
     </div>
   );
 }
