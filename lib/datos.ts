@@ -103,14 +103,14 @@ export const MESES_ANUAL = 11;
 
 /**
  * FactPOS Discoteca Lite: el plan Emprendedores de la edición Discoteca, con solo las funciones básicas de la discoteca.
- * Cuesta RD$ 1,995 al mes (no los 25 pesos al día de Lite): usa más de un equipo, porque las meseras y la barra trabajan con sus terminales.
+ * Cuesta RD$ 1,690 al mes (no los 25 pesos al día de Lite): usa más de un equipo, porque las meseras y la barra trabajan con sus terminales.
  * En FactPOS la edición Discoteca sube el tope de usuarios a 10 (caja, puerta, barra y meseras) y deja armar las terminales.
  */
 export const LITE_DISCOTECA: Nivel = {
   ...LITE,
   incluye: "FactPOS Discoteca Lite · una computadora como servidor y caja, más las terminales de meseras y barra (celular o tableta) · 1 sucursal y 1 caja · hasta 250 comprobantes e-CF al mes (las facturas sin comprobante no tienen límite)",
-  // Precio propio de la discoteca (más funciones y varios equipos): RD$ 1,995 al mes; anual = 11 meses.
-  precios: { mensual: 1995, anual: 1995 * MESES_ANUAL, unico: null },
+  // Precio propio de la discoteca (más funciones y varios equipos): RD$ 1,690 al mes; anual = 11 meses.
+  precios: { mensual: 1690, anual: 1690 * MESES_ANUAL, unico: null },
   porDia: undefined,
   funciones: [
     "Plano del salón con mesas y muebles, cuenta de la mesera y comanda a la barra",
@@ -218,7 +218,7 @@ export const PRODUCTOS: Producto[] = [
       { id: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", ...niveles(2490, 55900, NIVELES_FACTPOS) },
       { id: "auto-detailing", nombre: "FactPOS Auto Detailing", ...niveles(1790, 40900, NIVELES_FACTPOS) },
       // Discoteca: más cara que Bar y Restaurante (misma base de mesas y comandas, más puerta, reservas, botellas, promotores y varios equipos);
-      // suma su versión Lite (Emprendedores, RD$ 1,995) antes de Básico.
+      // suma su versión Lite (Emprendedores, RD$ 1,690) antes de Básico.
       ((b) => ({ id: "discoteca", nombre: "FactPOS Discoteca", ...b, niveles: [LITE_DISCOTECA, ...b.niveles] }))(niveles(2990, 66900, NIVELES_FACTPOS)),
     ],
     dominio: "factpos.app",
