@@ -5,8 +5,10 @@ import { sb } from "@/lib/sesion";
 import { rd } from "@/lib/tienda";
 import { fecha, wa, type Item } from "./comun";
 import { PERIODOS, PRODUCTOS } from "@/lib/datos";
+import { descargar, pdfCotizacion } from "@/lib/cotizacion-pdf";
 
 type Cot = { id: string; numero: number; clave: string; cliente: { nombre?: string; negocio?: string; telefono?: string; correo?: string }; items: Item[]; total: number; itbis?: boolean; vence: string; estado: string; nota: string | null; pedido_id: string | null; creado: string };
+type Envio = { pdf: File | null; texto: string; tel?: string };
 type Prod = { id: string; nombre: string; precio: number; existencia: number };
 /** Licencias de los sistemas (cada edición, nivel y forma de pago con precio), con sus funciones como detalle de la línea */
 type Sistema = { clave: string; producto: string; nombre: string; precio: number; detalle: string };
@@ -89,11 +91,32 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
     return r.data as Cot;
   }
 
+  const [pendiente, setPendiente] = useState<Envio | null>(null);
+  async function mandar({ pdf, texto, tel }: Envio): Promise<boolean> {
+    if (pdf && navigator.canShare?.({ files: [pdf] })) {
+      try { await navigator.share({ files: [pdf], text: texto }); setAviso("Listo: el PDF se compartió junto al mensaje."); return true; }
+      catch (e) { const n = (e as Error).name; if (n === "AbortError") { setAviso(""); return true; } if (n === "NotAllowedError") return false; }
+    }
+    const w = window.open(wa(tel, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank", "noopener");
+    if (!w && !pdf) return false;
+    if (pdf) descargar(pdf);
+    setAviso(pdf ? `PDF descargado (${pdf.name}): adjúntalo en el chat de WhatsApp que se abrió.` : "No se pudo crear el PDF; se envió solo el enlace.");
+    return true;
+  }
   async function enviar(medio: "wa" | "copiar") {
     const q = soloLectura ? (f as Cot) : await guardar(); if (!q) return;
     const texto = `Hola ${q.cliente.nombre}, le comparto la cotización #${q.numero} de Onetech por ${rd(q.total)}. Puede verla, aceptarla y pagarla aquí: ${enlaceDe(q)}`;
     if (medio === "copiar") navigator.clipboard?.writeText(enlaceDe(q)).then(() => setAviso("Enlace copiado."));
-    else { const w = wa(q.cliente.telefono, texto) ?? `https://wa.me/?text=${encodeURIComponent(texto)}`; window.open(w, "_blank", "noopener"); }
+    else {
+      // WhatsApp no recibe adjuntos por enlace: con el menú «Compartir» del equipo (celular, o Windows con WhatsApp
+      // instalado) va el PDF junto al mensaje; si no se puede, se descarga el PDF y se abre el chat para adjuntarlo.
+      setAviso("Preparando el PDF…");
+      let pdf: File | null = null;
+      try { pdf = await pdfCotizacion(q.id, q.clave, q.numero); } catch { /* se envía solo el enlace */ }
+      const envio = { pdf, texto, tel: q.cliente.telefono };
+      // El navegador solo deja compartir o abrir ventanas justo después de un toque: si el PDF tardó, se pide otro toque
+      if (!(await mandar(envio))) { setPendiente(envio); setAviso(""); }
+    }
   }
 
   return (
@@ -146,6 +169,13 @@ function Editor({ c, cerrar }: { c: Partial<Cot>; cerrar: () => void }) {
         </div>
         <label className="campo-form">Condiciones (opcional, una por línea)<textarea rows={4} value={f.nota ?? ""} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder={"Garantía de los equipos\nTiempo de instalación\nForma de pago…"} /></label>
       </fieldset>
+      {pendiente && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", padding: 12, borderRadius: 12, border: "1px solid #25D366" }}>
+          <span>El PDF está listo.</span>
+          <button className="btn btn-azul" onClick={async () => { const e = pendiente; setPendiente(null); await mandar(e); }}>Enviar PDF por WhatsApp</button>
+          <button className="btn btn-borde" onClick={() => setPendiente(null)}>Cancelar</button>
+        </div>
+      )}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         {!soloLectura && <button className="btn btn-azul" disabled={ocupado} onClick={guardar}>{ocupado ? "Guardando…" : "Guardar"}</button>}
         {f.estado !== "anulada" && <button className="btn btn-borde" onClick={() => enviar("wa")}>Enviar por WhatsApp</button>}
