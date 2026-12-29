@@ -115,7 +115,7 @@ export const LITE_DISCOTECA: Nivel = {
   funciones: [
     "Plano del salón con mesas y muebles, cuenta de la mesera y comanda a la barra",
     "Pre-cuenta y cobro en caja, con propina",
-    "Botellas guardadas, pulseras de consumo y reservas con depósito",
+    "Botellas guardadas y pulseras de consumo",
     ...LITE.funciones!.filter((f) => !f.startsWith("Ventas y facturación")),
     "Ventas y facturación con e-CF y NCF ante la DGII",
   ],
