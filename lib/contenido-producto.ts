@@ -42,14 +42,7 @@ export async function descargas(slug: Producto["slug"]): Promise<Grupo[]> {
   if (slug === "factpos") {
     return [
       { titulo: "Para la tienda", texto: "Instálalo en la computadora principal: guarda los datos y también sirve como caja.", items: [
-        { titulo: "FactPOS para Windows", detalle: "Instalador completo. Elige tu edición; cada una enciende las funciones de su tipo de negocio.", plataforma: "Windows", url: FACTPOS,
-          opciones: [
-            { texto: "Estándar", url: FACTPOS },
-            { texto: "Farmacia", url: `${FACTPOS}?edicion=farmacia` },
-            { texto: "Bar y Restaurante", url: `${FACTPOS}?edicion=bar-restaurante` },
-            { texto: "Auto Detailing", url: `${FACTPOS}?edicion=auto-detailing` },
-            { texto: "Discoteca", url: `${FACTPOS}?edicion=discoteca` },
-          ] },
+        { titulo: "FactPOS para Windows", detalle: "Un solo instalador para todos los rubros: al terminar de instalar eliges el tuyo (comercio, farmacia, bar y restaurante, discoteca, peluquería, ferretería…) y se muestran sus funciones.", plataforma: "Windows", url: FACTPOS },
         { titulo: "Caja adicional", detalle: "Para las demás computadoras de venta: se conectan al servidor de la tienda.", plataforma: "Windows", url: GH("factpos", "ultima", "FactPOS-Caja-Setup.exe") },
       ] },
       { titulo: "Apps", texto: "Se conectan solas a tu FactPOS con tu usuario.", items: [

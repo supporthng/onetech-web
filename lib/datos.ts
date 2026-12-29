@@ -192,13 +192,20 @@ export const PRODUCTOS: Producto[] = [
     ],
     ramas: {
       titulo: "Ediciones de FactPOS",
-      nota: "Un solo sistema y un solo instalador: la edición se activa con tu licencia y enciende las funciones de tu tipo de negocio.",
+      nota: "Un solo instalador para todos: al terminar de instalar eliges el rubro de tu negocio y se muestran solo las funciones que le corresponden. Tu licencia lo confirma.",
       items: [
         { edicion: "base", nombre: "FactPOS", texto: "La base: abarrotes, supermercados, colmados, licorerías y comercios parecidos." },
         { edicion: "farmacia", nombre: "FactPOS Farmacia", texto: "Ubicación en tramería, vencimientos con aviso y venta con receta para farmacias y droguerías." },
         { edicion: "bar-restaurante", nombre: "FactPOS Bar y Restaurante", texto: "Mesas, comandas, cuentas abiertas y propina para bares, restaurantes y discotecas." },
         { edicion: "auto-detailing", nombre: "FactPOS Auto Detailing", texto: "Recepción de vehículos, órdenes de lavado, bahías y comisión por lavado para autolavados." },
         { edicion: "discoteca", nombre: "FactPOS Discoteca", texto: "Puerta con aforo y entradas con QR, mesas y muebles, comandas a la barra, botellas guardadas, pulseras y reservas con depósito, para discotecas y bares nocturnos." },
+        { nombre: "FactPOS Peluquería", texto: "Citas por estilista, servicios con comisión y venta de productos para peluquerías, salones de belleza, uñas y spa." },
+        { nombre: "FactPOS Barbería", texto: "Turnos sin cita, citas por barbero y comisión por servicio para barberías." },
+        { nombre: "FactPOS Gomera", texto: "Neumáticos nuevos y usados por medida, DOT y ubicación, con servicios de reparación por tipo de vehículo." },
+        { nombre: "FactPOS Celulares", texto: "Equipos con IMEI y garantía, venta a cuotas con cobranza y servicio técnico para tiendas de celulares y electrónica." },
+        { nombre: "FactPOS Ferretería", texto: "Cotizaciones, venta a crédito a contratistas y entregas a la obra con chofer y hoja de ruta." },
+        { nombre: "FactPOS Boutique", texto: "Ropa, zapatos, carteras y accesorios por modelo, talla y color, con etiquetas de código de barras y apartados con abonos." },
+        { nombre: "FactPOS Lavandería", texto: "Recibo de ropa con ticket numerado, lavado por prenda o por libra, fecha de entrega y aviso por WhatsApp cuando está lista." },
       ],
     },
     // Precio de cada edición en RD$ por sucursal, con sus niveles Básico, Pro y Empresarial.
